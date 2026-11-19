@@ -1,0 +1,607 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:audio_service/audio_service.dart' show AudioServiceShuffleMode;
+import 'package:material_ui/material_ui.dart';
+
+import '../core/formatters.dart';
+import '../core/lyrics.dart';
+import '../data/artwork_cache.dart';
+import '../data/collections.dart';
+import '../data/library_repository.dart';
+import '../data/library_source.dart';
+import '../data/models.dart';
+import '../data/preferences_store.dart';
+import '../data/track.dart';
+import '../player/resonance_handler.dart';
+import 'browse_tree.dart';
+
+enum LibraryStatus { loading, ready, empty, denied, error }
+
+enum SortMode { title, artist, album }
+
+/// Listas automáticas, geradas pelo uso (não editáveis).
+enum AutoList { favorites, recentlyAdded, mostPlayed, recentlyPlayed }
+
+class AppController extends ChangeNotifier {
+  AppController({
+    required this.source,
+    required this.repository,
+    required this.prefs,
+    required this.handler,
+    required this.artwork,
+  });
+
+  final LibrarySource source;
+  final LibraryRepository repository;
+  final PreferencesStore prefs;
+  final ResonanceHandler handler;
+  final ArtworkProvider artwork;
+
+  LibraryStatus status = LibraryStatus.loading;
+  String? errorMessage;
+
+  /// Faixas com as edições do usuário já aplicadas.
+  List<Track> tracks = const [];
+  List<Track> _base = const [];
+  Map<String, TrackEdit> edits = {};
+
+  String query = '';
+  SortMode sort = SortMode.title;
+  bool favoritesOnly = false;
+  Set<String> favorites = {};
+  List<Playlist> playlists = [];
+  Map<String, PlayStat> stats = {};
+  ThemeMode themeMode = ThemeMode.system;
+  DateTime? lastScan;
+  bool permissionGranted = false;
+  String manufacturer = '';
+  bool _scanning = false;
+  bool _restored = false;
+  DateTime _lastAutoScan = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _changeTimer;
+  bool _disposed = false;
+
+  // ajustes de reprodução
+  int crossfadeSec = 0;
+  bool gapless = true;
+  AudioFx fx = const AudioFx();
+  bool coverColors = false;
+  bool visualizer = true;
+  Map<String, String> _lyrics = {};
+  final Map<String, Lyrics> _lyricsParsed = {};
+
+  List<TrackGroup>? _albums;
+  List<TrackGroup>? _artists;
+
+  Future<void> init() async {
+    favorites = prefs.readFavorites();
+    playlists = prefs.readPlaylists();
+    edits = prefs.readEdits();
+    stats = prefs.readStats();
+    _lyrics = prefs.readLyrics();
+    themeMode = _themeFrom(prefs.readTheme());
+    lastScan = prefs.readLastScan();
+    keepPlaying = prefs.readKeepPlaying();
+    handler.keepPlayingWhenClosed = keepPlaying;
+    crossfadeSec = prefs.readCrossfade();
+    gapless = prefs.readGapless();
+    fx = prefs.readAudioFx();
+    coverColors = prefs.readCoverColors();
+    visualizer = prefs.readVisualizer();
+    handler.gapless = gapless;
+    handler.crossfade = Duration(seconds: crossfadeSec);
+    unawaited(handler.setSpeed(prefs.readSpeed()));
+    unawaited(handler.applyEffects(fx));
+    final modes = prefs.readModes();
+    handler.applyModes(shuffle: modes.shuffle, repeat: modes.repeat);
+
+    handler.onTrackPlayed = _onPlayed;
+    final tree = BrowseTree(this);
+    handler.browseChildren = tree.children;
+    handler.browsePlay = tree.play;
+    source.eventHandler = _onNativeEvent;
+    _watchWidget();
+
+    notifyListeners();
+    try {
+      manufacturer = await source.manufacturer();
+    } catch (_) {}
+    await scan(requestPermission: true);
+    final action = await source.takeLaunchAction();
+    if (action != null) await runLaunchAction(action);
+  }
+
+  /// Nova verificação da pasta Music (sob demanda, ao abrir, ao voltar ao app
+  /// e quando o Android avisa que a mídia mudou).
+  Future<void> scan({bool requestPermission = false}) async {
+    if (_scanning) return;
+    _scanning = true;
+    status = LibraryStatus.loading;
+    notifyListeners();
+    try {
+      var granted = await source.hasPermission();
+      if (requestPermission) granted = await source.requestPermission();
+      permissionGranted = granted;
+      if (!granted) {
+        status = LibraryStatus.denied;
+        return;
+      }
+      _base = await repository.load();
+      _applyEdits();
+      lastScan = DateTime.now();
+      _lastAutoScan = lastScan!;
+      await prefs.saveLastScan(lastScan!);
+      status = tracks.isEmpty ? LibraryStatus.empty : LibraryStatus.ready;
+      errorMessage = null;
+      await _restorePlayback();
+    } on LibraryException catch (e) {
+      status = LibraryStatus.error;
+      errorMessage = e.message;
+    } catch (e) {
+      status = LibraryStatus.error;
+      errorMessage = 'Não foi possível ler a pasta Music.';
+    } finally {
+      _scanning = false;
+      notifyListeners();
+    }
+  }
+
+  /// App voltou ao primeiro plano: atualiza a biblioteca se já faz um tempo.
+  Future<void> onResumed() async {
+    if (_scanning || status == LibraryStatus.loading) return;
+    if (DateTime.now().difference(_lastAutoScan) < const Duration(seconds: 20)) return;
+    _lastAutoScan = DateTime.now();
+    await scan();
+  }
+
+  void _onNativeEvent(String event) {
+    if (event == 'libraryChanged') {
+      // Várias notificações seguidas viram uma só verificação.
+      _changeTimer?.cancel();
+      _changeTimer = Timer(const Duration(seconds: 2), () {
+        if (_disposed || _scanning) return;
+        if (DateTime.now().difference(_lastAutoScan) < const Duration(seconds: 5)) return;
+        unawaited(scan());
+      });
+    } else if (event.startsWith('launch:')) {
+      unawaited(runLaunchAction(event.substring(7)));
+    }
+  }
+
+  /// Atalhos do ícone do app: "shuffle" (tocar aleatório) e "resume" (continuar).
+  Future<void> runLaunchAction(String action) async {
+    switch (action) {
+      case 'shuffle':
+        if (tracks.isNotEmpty) await playAll(visible, shuffle: true);
+      case 'resume':
+        await handler.play();
+    }
+  }
+
+  void _applyEdits() {
+    tracks = [for (final t in _base) edits[t.key]?.applyTo(t) ?? t];
+    _albums = null;
+    _artists = null;
+  }
+
+  Future<void> _restorePlayback() async {
+    if (_restored) return;
+    _restored = true;
+    if (!handler.model.isEmpty) return; // serviço já tem uma sessão ativa
+    final snap = prefs.readPlayback();
+    if (snap == null) return;
+    final byKey = {for (final t in tracks) t.key: t};
+    final restored = [for (final k in snap.keys) if (byKey[k] != null) byKey[k]!];
+    if (restored.isEmpty) return;
+    final savedKey = snap.index >= 0 && snap.index < snap.keys.length ? snap.keys[snap.index] : null;
+    final idx = savedKey == null ? 0 : restored.indexWhere((t) => t.key == savedKey);
+    await handler.restore(
+      tracks: restored,
+      index: idx < 0 ? 0 : idx,
+      position: snap.position,
+      shuffle: snap.shuffle,
+      repeat: snap.repeat,
+    );
+  }
+
+  // ------------------------------------------------------------- listagem
+
+  List<Track> get visible {
+    final q = foldText(query.trim());
+    final list = tracks.where((t) {
+      if (favoritesOnly && !favorites.contains(t.key)) return false;
+      if (q.isEmpty) return true;
+      return foldText(t.title).contains(q) || foldText(t.artist).contains(q) || foldText(t.album).contains(q);
+    }).toList();
+    String keyOf(Track t) => foldText(switch (sort) {
+          SortMode.title => t.title,
+          SortMode.artist => t.artist,
+          SortMode.album => t.album,
+        });
+    list.sort((a, b) {
+      final c = keyOf(a).compareTo(keyOf(b));
+      return c != 0 ? c : foldText(a.title).compareTo(foldText(b.title));
+    });
+    return list;
+  }
+
+  /// Biblioteca inteira na ordem atual, sem filtros de busca/favoritas (carro, atalhos).
+  List<Track> get visibleAll {
+    final list = List.of(tracks);
+    list.sort((a, b) => foldText(a.title).compareTo(foldText(b.title)));
+    return list;
+  }
+
+  /// Texto usado para a letra do índice A–Z de uma faixa, conforme a ordenação.
+  String sortKeyOf(Track t) => switch (sort) {
+        SortMode.title => t.title,
+        SortMode.artist => t.artist,
+        SortMode.album => t.album,
+      };
+
+  List<Track> get favoriteTracks => [for (final t in tracks) if (favorites.contains(t.key)) t];
+
+  List<TrackGroup> get albums => _albums ??= groupAlbums(tracks);
+  List<TrackGroup> get artists => _artists ??= groupArtists(tracks);
+
+  TrackGroup? albumNamed(String name) {
+    final k = foldText(name);
+    for (final g in albums) {
+      if (foldText(g.name) == k) return g;
+    }
+    return null;
+  }
+
+  TrackGroup? artistNamed(String name) {
+    final k = foldText(name);
+    for (final g in artists) {
+      if (foldText(g.name) == k) return g;
+    }
+    return null;
+  }
+
+  Track? trackByKey(String key) {
+    for (final t in tracks) {
+      if (t.key == key) return t;
+    }
+    return null;
+  }
+
+  void setQuery(String v) {
+    query = v;
+    notifyListeners();
+  }
+
+  void setSort(SortMode m) {
+    sort = m;
+    notifyListeners();
+  }
+
+  void setFavoritesOnly(bool v) {
+    favoritesOnly = v;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------ listas automáticas
+
+  List<Track> autoTracks(AutoList list, {int limit = 100}) {
+    switch (list) {
+      case AutoList.favorites:
+        return favoriteTracks;
+      case AutoList.recentlyAdded:
+        final l = [for (final t in tracks) if (t.dateAdded > 0) t]
+          ..sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
+        return l.take(limit).toList();
+      case AutoList.mostPlayed:
+        final l = [for (final t in tracks) if ((stats[t.key]?.plays ?? 0) > 0) t]
+          ..sort((a, b) {
+            final c = stats[b.key]!.plays.compareTo(stats[a.key]!.plays);
+            return c != 0 ? c : stats[b.key]!.lastMs.compareTo(stats[a.key]!.lastMs);
+          });
+        return l.take(limit).toList();
+      case AutoList.recentlyPlayed:
+        final l = [for (final t in tracks) if ((stats[t.key]?.lastMs ?? 0) > 0) t]
+          ..sort((a, b) => stats[b.key]!.lastMs.compareTo(stats[a.key]!.lastMs));
+        return l.take(limit).toList();
+    }
+  }
+
+  static String autoTitle(AutoList l) => switch (l) {
+        AutoList.favorites => 'Favoritas',
+        AutoList.recentlyAdded => 'Adicionadas recentemente',
+        AutoList.mostPlayed => 'Mais tocadas',
+        AutoList.recentlyPlayed => 'Tocadas recentemente',
+      };
+
+  static String autoEmptyHint(AutoList l) => switch (l) {
+        AutoList.favorites => 'Marque músicas com o coração para vê-las aqui.',
+        AutoList.recentlyAdded => 'Quando novas músicas chegarem à pasta Music, elas aparecem aqui.',
+        AutoList.mostPlayed => 'Ouça algumas músicas: as que você mais toca aparecem aqui.',
+        AutoList.recentlyPlayed => 'As últimas músicas que você ouviu aparecem aqui.',
+      };
+
+  void _onPlayed(Track t) {
+    stats = {...stats, t.key: (stats[t.key] ?? const PlayStat()).bump(DateTime.now().millisecondsSinceEpoch)};
+    notifyListeners();
+    unawaited(prefs.saveStats(stats));
+  }
+
+  // ------------------------------------------------------------ favoritos
+
+  bool isFavorite(Track t) => favorites.contains(t.key);
+
+  Future<void> toggleFavorite(Track t) async {
+    favorites = isFavorite(t) ? (Set.of(favorites)..remove(t.key)) : (Set.of(favorites)..add(t.key));
+    notifyListeners();
+    await prefs.saveFavorites(favorites);
+  }
+
+  Future<void> addFavorites(Iterable<Track> list) async {
+    favorites = {...favorites, for (final t in list) t.key};
+    notifyListeners();
+    await prefs.saveFavorites(favorites);
+  }
+
+  // ------------------------------------------------------------ playlists
+
+  Playlist? playlistById(String id) {
+    for (final p in playlists) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  /// Faixas da playlist na ordem salva; faixas que sumiram da pasta são ignoradas
+  /// (continuam no JSON caso o arquivo volte).
+  List<Track> tracksOf(Playlist p) => [
+        for (final k in p.keys) if (trackByKey(k) != null) trackByKey(k)!
+      ];
+
+  /// Chaves da playlist cujos arquivos não estão mais na pasta Music.
+  List<String> missingOf(Playlist p) => [for (final k in p.keys) if (trackByKey(k) == null) k];
+
+  Future<Playlist> createPlaylist(String name, {List<String> keys = const []}) async {
+    final p = Playlist(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim().isEmpty ? 'Nova playlist' : name.trim(),
+      keys: List.of(keys),
+      createdMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    playlists = [...playlists, p];
+    await _savePlaylists();
+    return p;
+  }
+
+  Future<void> renamePlaylist(String id, String name) =>
+      _updatePlaylist(id, (p) => p.copyWith(name: name.trim().isEmpty ? p.name : name.trim()));
+
+  Future<void> deletePlaylist(String id) async {
+    playlists = [for (final p in playlists) if (p.id != id) p];
+    await _savePlaylists();
+  }
+
+  /// Adiciona sem duplicar. Retorna quantas faixas entraram.
+  Future<int> addToPlaylist(String id, Iterable<String> keys) async {
+    var added = 0;
+    await _updatePlaylist(id, (p) {
+      final next = List.of(p.keys);
+      for (final k in keys) {
+        if (!next.contains(k)) {
+          next.add(k);
+          added++;
+        }
+      }
+      return p.copyWith(keys: next);
+    });
+    return added;
+  }
+
+  Future<void> removeFromPlaylist(String id, String key) =>
+      _updatePlaylist(id, (p) => p.copyWith(keys: [for (final k in p.keys) if (k != key) k]));
+
+  /// Remove da playlist todas as chaves cujos arquivos sumiram.
+  Future<void> removeMissingFromPlaylist(String id) => _updatePlaylist(
+      id, (p) => p.copyWith(keys: [for (final k in p.keys) if (trackByKey(k) != null) k]));
+
+  /// [newIndex] já ajustado. Índices relativos às faixas visíveis (as ausentes são mantidas).
+  Future<void> movePlaylistItem(String id, int oldIndex, int newIndex) => _updatePlaylist(id, (p) {
+        final visibleKeys = [for (final k in p.keys) if (trackByKey(k) != null) k];
+        if (oldIndex < 0 || oldIndex >= visibleKeys.length) return p;
+        final moved = visibleKeys.removeAt(oldIndex);
+        visibleKeys.insert(newIndex.clamp(0, visibleKeys.length), moved);
+        final missing = [for (final k in p.keys) if (trackByKey(k) == null) k];
+        return p.copyWith(keys: [...visibleKeys, ...missing]);
+      });
+
+  Future<void> _updatePlaylist(String id, Playlist Function(Playlist) fn) async {
+    playlists = [for (final p in playlists) p.id == id ? fn(p) : p];
+    await _savePlaylists();
+  }
+
+  Future<void> _savePlaylists() async {
+    notifyListeners();
+    await prefs.savePlaylists(playlists);
+  }
+
+  // ------------------------------------------------------- edição de faixas
+
+  Track? baseOf(String key) {
+    for (final t in _base) {
+      if (t.key == key) return t;
+    }
+    return null;
+  }
+
+  /// Salva a edição (campos nulos = valor original). Atualiza biblioteca e fila.
+  Future<void> saveEdit(String key, TrackEdit edit) async {
+    final oldCover = edits[key]?.coverPath;
+    if (edit.isEmpty) {
+      edits = Map.of(edits)..remove(key);
+    } else {
+      edits = {...edits, key: edit};
+    }
+    if (oldCover != null && oldCover != edit.coverPath) _deleteFile(oldCover);
+    await prefs.saveEdits(edits);
+    _applyEdits();
+    handler.updateTracks({for (final t in tracks) t.key: t});
+    notifyListeners();
+  }
+
+  Future<void> resetEdit(String key) => saveEdit(key, const TrackEdit());
+
+  /// Nome único para a capa de uma faixa (evita cache de imagem desatualizado).
+  String newCoverFileName(String key) =>
+      'cover_${key.hashCode.toUnsigned(32)}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+
+  void _deleteFile(String path) {
+    try {
+      File(path).deleteSync();
+    } catch (_) {}
+  }
+
+  void deleteDraftFile(String path) => _deleteFile(path);
+
+  // ---------------------------------------------------------------- letras
+
+  String? lyricsText(String key) => _lyrics[key];
+
+  /// Letra interpretada da faixa (sincronizada se vier em LRC), ou null.
+  Lyrics? lyricsOf(Track t) {
+    final raw = _lyrics[t.key];
+    if (raw == null || raw.trim().isEmpty) return null;
+    return _lyricsParsed.putIfAbsent(t.key, () => parseLyrics(raw));
+  }
+
+  Future<void> setLyrics(String key, String text) async {
+    _lyricsParsed.remove(key);
+    if (text.trim().isEmpty) {
+      _lyrics = Map.of(_lyrics)..remove(key);
+    } else {
+      _lyrics = {..._lyrics, key: text};
+    }
+    notifyListeners();
+    await prefs.saveLyrics(_lyrics);
+  }
+
+  /// Escolhe um .lrc/.txt no aparelho e guarda o texto como letra da faixa.
+  /// Retorna false se cancelado ou vazio.
+  Future<bool> importLyrics(String key) async {
+    final text = await source.pickLyrics();
+    if (text == null || text.trim().isEmpty) return false;
+    await setLyrics(key, text);
+    return true;
+  }
+
+  // ----------------------------------------------------------- segundo plano
+
+  /// Continuar tocando depois de remover o app dos recentes.
+  bool keepPlaying = true;
+
+  Future<void> setKeepPlaying(bool v) async {
+    keepPlaying = v;
+    handler.keepPlayingWhenClosed = v;
+    notifyListeners();
+    await prefs.saveKeepPlaying(v);
+  }
+
+  // ------------------------------------------------- reprodução avançada
+
+  double get speed => handler.speed;
+
+  Future<void> setSpeed(double v) async {
+    await handler.setSpeed(v);
+    notifyListeners();
+  }
+
+  Future<void> setGapless(bool v) async {
+    gapless = v;
+    handler.gapless = v;
+    notifyListeners();
+    await prefs.saveGapless(v);
+  }
+
+  Future<void> setCrossfade(int sec) async {
+    crossfadeSec = sec.clamp(0, 12);
+    handler.crossfade = Duration(seconds: crossfadeSec);
+    notifyListeners();
+    await prefs.saveCrossfade(crossfadeSec);
+  }
+
+  Future<void> setAudioFx(AudioFx next) async {
+    fx = next;
+    notifyListeners();
+    await prefs.saveAudioFx(next);
+    await handler.applyEffects(next);
+  }
+
+  Future<void> setCoverColors(bool v) async {
+    coverColors = v;
+    notifyListeners();
+    await prefs.saveCoverColors(v);
+  }
+
+  Future<void> setVisualizer(bool v) async {
+    visualizer = v;
+    notifyListeners();
+    await prefs.saveVisualizer(v);
+  }
+
+  // ---------------------------------------------------------------- tema
+
+  Future<void> setThemeMode(ThemeMode m) async {
+    themeMode = m;
+    notifyListeners();
+    await prefs.saveTheme(switch (m) {
+      ThemeMode.dark => 'dark',
+      ThemeMode.light => 'light',
+      ThemeMode.system => 'system',
+    });
+  }
+
+  static ThemeMode _themeFrom(String s) => switch (s) {
+        'dark' => ThemeMode.dark,
+        'light' => ThemeMode.light,
+        _ => ThemeMode.system,
+      };
+
+  // ------------------------------------------------------------ reprodução
+
+  Future<void> playList(List<Track> list, int index) => handler.playQueue(list, index);
+
+  Future<void> playAll(List<Track> list, {bool shuffle = false}) async {
+    if (list.isEmpty) return;
+    await handler.setShuffleMode(
+        shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none);
+    await handler.playQueue(list, 0);
+  }
+
+  // ------------------------------------------------------- widget da tela inicial
+
+  String? _widgetKey;
+
+  void _watchWidget() {
+    void push() {
+      final item = handler.mediaItem.value;
+      final playing = handler.playbackState.value.playing;
+      final key = '${item?.id}|${item?.title}|${item?.artist}|$playing';
+      if (key == _widgetKey) return;
+      _widgetKey = key;
+      unawaited(source.updateWidget(
+        title: item?.title ?? '',
+        artist: item?.artist ?? '',
+        playing: playing,
+      ));
+    }
+
+    handler.mediaItem.listen((_) => push());
+    handler.playbackState.map((s) => s.playing).distinct().listen((_) => push());
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _changeTimer?.cancel();
+    super.dispose();
+  }
+}

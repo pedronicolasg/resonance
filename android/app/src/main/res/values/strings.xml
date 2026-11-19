@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_shuffle">Aleatório</string>
+    <string name="shortcut_shuffle_long">Tocar tudo em ordem aleatória</string>
+    <string name="shortcut_resume">Continuar</string>
+    <string name="shortcut_resume_long">Continuar de onde parou</string>
+</resources>

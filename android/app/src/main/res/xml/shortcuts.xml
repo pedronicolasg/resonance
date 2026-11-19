@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="shuffle"
+        android:shortcutLongLabel="@string/shortcut_shuffle_long"
+        android:shortcutShortLabel="@string/shortcut_shuffle">
+        <intent
+            android:action="br.resonance.action.SHUFFLE"
+            android:targetClass="br.resonance.resonance.MainActivity"
+            android:targetPackage="br.resonance.resonance" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="resume"
+        android:shortcutLongLabel="@string/shortcut_resume_long"
+        android:shortcutShortLabel="@string/shortcut_resume">
+        <intent
+            android:action="br.resonance.action.RESUME"
+            android:targetClass="br.resonance.resonance.MainActivity"
+            android:targetPackage="br.resonance.resonance" />
+    </shortcut>
+</shortcuts>

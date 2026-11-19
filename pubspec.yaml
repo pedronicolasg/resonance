@@ -1,0 +1,30 @@
+name: resonance
+description: "RESONANCE — player de música offline para a pasta Music do Android."
+publish_to: 'none'
+
+# Mantenha a versão igual a appVersion em lib/ui/screens/settings_screen.dart
+# (há um teste que confere). O número depois do + é o versionCode do Android.
+version: 2.1.0+3
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+  just_audio: ^0.10.6
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
