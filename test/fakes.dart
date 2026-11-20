@@ -139,6 +139,11 @@ class FakeEngine implements PlayerEngine {
   @override
   Future<void> setSpeed(double s) async => speed = s;
 
+  @override
+  double volume = 1.0;
+  @override
+  Future<void> setVolume(double v) async => volume = v;
+
   /// Última faixa preparada para transição sem pausa (null = nenhuma).
   String? prepared;
   final List<String?> prepareCalls = [];

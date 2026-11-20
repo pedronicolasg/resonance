@@ -67,7 +67,8 @@ extension RThemeContext on BuildContext {
 
 const _tabular = [FontFeature.tabularFigures()];
 
-ThemeData buildTheme(RTheme c) {
+/// [desktop] ajusta densidade, rolagem, dicas e foco para mouse e teclado.
+ThemeData buildTheme(RTheme c, {bool desktop = false}) {
   final brightness = c.isDark ? Brightness.dark : Brightness.light;
   final scheme = ColorScheme(
     brightness: brightness,
@@ -122,7 +123,7 @@ ThemeData buildTheme(RTheme c) {
       BeveledRectangleBorder(borderRadius: BorderRadius.only(topLeft: const Radius.circular(14), bottomRight: const Radius.circular(14))));
   const buttonSize = WidgetStatePropertyAll(Size(64, 48));
 
-  return ThemeData(
+  final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
@@ -274,5 +275,73 @@ ThemeData buildTheme(RTheme c) {
           (s) => s.contains(WidgetState.selected) ? c.text : c.outline),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.text, linearTrackColor: c.outline),
+  );
+  return desktop ? _desktopTweaks(base, c, textTheme) : base;
+}
+
+ThemeData _desktopTweaks(ThemeData base, RTheme c, TextTheme textTheme) {
+  const compact = WidgetStatePropertyAll(Size(56, 40));
+  final cutButton = WidgetStatePropertyAll<OutlinedBorder>(BeveledRectangleBorder(
+      borderRadius: BorderRadius.only(topLeft: const Radius.circular(10), bottomRight: const Radius.circular(10))));
+  return base.copyWith(
+    visualDensity: VisualDensity.compact,
+    hoverColor: c.text.withValues(alpha: 0.07),
+    focusColor: c.text.withValues(alpha: 0.12),
+    splashFactory: NoSplash.splashFactory,
+    scrollbarTheme: ScrollbarThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+          (s) => c.textDim.withValues(alpha: s.contains(WidgetState.hovered) ? 0.7 : 0.4)),
+      thickness: const WidgetStatePropertyAll(8),
+      radius: Radius.zero,
+      thumbVisibility: const WidgetStatePropertyAll(false),
+      interactive: true,
+    ),
+    tooltipTheme: TooltipThemeData(
+      waitDuration: const Duration(milliseconds: 450),
+      decoration: ShapeDecoration(color: c.text, shape: c.cut(6)),
+      textStyle: textTheme.labelMedium!.copyWith(color: c.inverse, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: c.text, minimumSize: const Size(36, 36), iconSize: 22),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: base.filledButtonTheme.style!.copyWith(
+        minimumSize: compact,
+        shape: cutButton,
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: base.outlinedButtonTheme.style!.copyWith(
+        minimumSize: compact,
+        shape: cutButton,
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(style: base.textButtonTheme.style!.copyWith(minimumSize: compact)),
+    popupMenuTheme: base.popupMenuTheme.copyWith(
+      elevation: 0,
+      shape: BeveledRectangleBorder(
+        borderRadius: BorderRadius.only(topLeft: const Radius.circular(12), bottomRight: const Radius.circular(12)),
+        side: BorderSide(color: c.outline),
+      ),
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      shape: BeveledRectangleBorder(
+        borderRadius: BorderRadius.only(topLeft: const Radius.circular(22), bottomRight: const Radius.circular(22)),
+        side: BorderSide(color: c.outline),
+      ),
+    ),
+    sliderTheme: SliderThemeData(
+      trackHeight: 4,
+      activeTrackColor: c.text,
+      inactiveTrackColor: c.outline,
+      thumbColor: c.text,
+      overlayColor: c.text.withValues(alpha: 0.1),
+      trackShape: const RectangularSliderTrackShape(),
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6, elevation: 0, pressedElevation: 0),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+    ),
   );
 }

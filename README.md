@@ -1,6 +1,6 @@
 # RESONANCE
 
-Player de música **offline** para Android, feito em Flutter. Lê somente a pasta `Music/` do armazenamento interno, toca em segundo plano com controles na tela de bloqueio e não usa internet, anúncios nem telemetria.
+Player de música **offline** para **Android, Windows, Linux e macOS**, feito em Flutter num único repositório. Lê somente a pasta `Music` (no celular, a do armazenamento interno; no computador, a do usuário), toca em segundo plano e não usa internet, anúncios nem telemetria.
 
 > Interface em português do Brasil, preto e branco, inspirada na logo.
 
@@ -30,6 +30,16 @@ Player de música **offline** para Android, feito em Flutter. Lê somente a past
 - Layout em duas colunas e navegação lateral em tablets, dobráveis e paisagem.
 - Tema escuro, claro ou automático, e tom opcional tirado da capa.
 
+## App de computador (Windows, Linux e macOS)
+
+Mesmas funções do app de celular, com interface própria para mouse e teclado, no mesmo estilo preto e branco chanfrado.
+
+- **Biblioteca:** `C:\Users\<usuário>\Music` no Windows, `~/Music` no Linux (respeita `XDG_MUSIC_DIR`) e no macOS, com subpastas. Lê as tags (mp3, flac, m4a, ogg, opus, wav, wma, aiff e outros) e usa a capa embutida ou `cover.jpg`/`folder.jpg` da pasta. Atualiza sozinha quando a pasta muda. Para testar com outra pasta: `RESONANCE_MUSIC_DIR`.
+- **Áudio:** mpv (via `media_kit`) com gapless, transição suave, velocidade, volume, equalizador de 5 bandas e reforço de volume.
+- **Segundo plano:** fechar a janela manda o app para a bandeja do sistema, e a música continua. O menu da bandeja tem Reproduzir/Pausar, Anterior, Próxima e Sair. Há instância única (abrir de novo traz a janela) e "Iniciar com o sistema" (Windows e Linux). As teclas de mídia do teclado funcionam pelo sistema (`audio_service`).
+- **Interface:** barra de título própria, navegação lateral (Músicas, Álbuns, Artistas, listas automáticas e playlists), tabela de músicas com seleção (Ctrl/Shift), duplo clique para tocar, botão direito, arrastar para uma playlist, painéis de fila/letra/Tocando agora e barra do player com busca e volume.
+- **Atalhos:** Espaço (tocar/pausar), Ctrl+→/← (próxima/anterior), Ctrl+↑/↓ (volume), M (silenciar), Ctrl+F (buscar), Ctrl+L (letra), Ctrl+J (fila). No macOS, ⌘ no lugar de Ctrl.
+
 ## Regras do projeto
 
 | Regra | Como é cumprida |
@@ -58,7 +68,9 @@ Mais detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Como rodar
 
-Requisitos: Flutter 3.50 (Dart 3.14), Android SDK com NDK 28.2.13676358 e um aparelho Android.
+Requisitos: Flutter 3.50 (Dart 3.14).
+
+**Android:** Android SDK com NDK 28.2.13676358 e um aparelho Android.
 
 ```powershell
 flutter pub get
@@ -67,6 +79,29 @@ flutter build apk --release      # build/app/outputs/flutter-apk/app-release.apk
 ```
 
 Coloque músicas em `Armazenamento Interno/Music/` (subpastas valem) e abra o app.
+
+**Windows:** Visual Studio com "Desenvolvimento para desktop com C++" e o Modo de Desenvolvedor do Windows ligado (os plugins usam symlinks).
+
+```powershell
+flutter run -d windows
+flutter build windows --release  # build/windows/x64/runner/Release/resonance.exe
+```
+
+**Linux:** `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev mpv libayatana-appindicator3-dev`
+
+```bash
+flutter run -d linux
+flutter build linux --release    # build/linux/x64/release/bundle/
+```
+
+**macOS:** Xcode.
+
+```bash
+flutter run -d macos
+flutter build macos --release
+```
+
+O app de computador abre a pasta Music do usuário (no Windows, `C:\Users\<usuário>\Music`).
 
 ## Qualidade
 
@@ -78,6 +113,11 @@ flutter test
 Os testes cobrem fila, handler (com um motor falso), biblioteca, playlists, edições, letras, estatísticas, árvore do Android Auto e as telas principais.
 
 ## Limitações conhecidas
+
+- O app de computador foi testado no Windows (build, motor mpv, biblioteca, interface, atalhos e bandeja). Linux e macOS usam o mesmo código e os mesmos pacotes multiplataforma, e o CI compila os três, mas ainda não foram executados em máquinas reais.
+- Linux: precisa de `libmpv` instalado; o ícone da bandeja depende de `libayatana-appindicator` (alguns ambientes GNOME precisam da extensão AppIndicator). "Iniciar com o sistema" cria um `.desktop` em `~/.config/autostart`.
+- macOS: o app roda sem App Sandbox (para ler `~/Music` e abrir o soquete de instância única), então não serve como está para a Mac App Store. "Iniciar com o sistema" não está disponível.
+- No desktop o equalizador usa filtros do mpv (5 bandas, ±12 dB); no Android usa o equalizador do aparelho.
 
 - O que depende do aparelho real (gapless/crossfade, equalizador, widget, atalhos, Android Auto, parar ao remover dos recentes) não é coberto pelos testes automáticos e precisa de conferência no celular.
 - O widget só controla a reprodução com o app ativo (tocando ou nos recentes), pois usa o mesmo caminho dos botões do fone.

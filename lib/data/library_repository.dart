@@ -3,8 +3,10 @@ import 'music_scope.dart';
 import 'track.dart';
 
 class LibraryRepository {
-  LibraryRepository(this.source);
+  LibraryRepository(this.source, {bool Function(String uri) uriValidator = isMediaStoreUri})
+      : _validUri = uriValidator;
   final LibrarySource source;
+  final bool Function(String uri) _validUri;
 
   /// Retorna apenas faixas dentro de Music/ (volume primário). Qualquer item fora
   /// do escopo, ou com metadados inválidos, é descartado — mesmo que a fonte o envie.
@@ -25,7 +27,7 @@ class LibraryRepository {
       } on FormatException {
         continue;
       }
-      if (!isMediaStoreUri(track.uri) || !seen.add(track.key)) continue;
+      if (!_validUri(track.uri) || !seen.add(track.key)) continue;
       tracks.add(track);
     }
     return tracks;

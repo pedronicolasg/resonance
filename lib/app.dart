@@ -4,14 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme.dart';
+import 'desktop/desktop_shell.dart';
+import 'desktop/window_host.dart';
 import 'state/app_controller.dart';
 import 'state/app_scope.dart';
 import 'ui/screens/shell_screen.dart';
 import 'ui/screens/splash_screen.dart';
 
 class ResonanceApp extends StatefulWidget {
-  const ResonanceApp({super.key, required this.controller});
+  /// Com [host] o app abre a interface de computador (janela, bandeja, teclado);
+  /// sem ele, a interface de celular/tablet.
+  const ResonanceApp({super.key, required this.controller, this.host});
   final AppController controller;
+  final WindowHost? host;
 
   @override
   State<ResonanceApp> createState() => _ResonanceAppState();
@@ -19,7 +24,7 @@ class ResonanceApp extends StatefulWidget {
 
 class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
-  bool _splash = true;
+  late bool _splash = widget.host == null;
   Timer? _timer;
   StreamSubscription<String>? _errors;
 
@@ -34,9 +39,11 @@ class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller.init();
-    _timer = Timer(const Duration(milliseconds: 1700), () {
-      if (mounted) setState(() => _splash = false);
-    });
+    if (_splash) {
+      _timer = Timer(const Duration(milliseconds: 1700), () {
+        if (mounted) setState(() => _splash = false);
+      });
+    }
     _errors = widget.controller.handler.errors.listen((msg) {
       _messenger.currentState
         ?..hideCurrentSnackBar()
@@ -54,6 +61,8 @@ class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
+    final host = widget.host;
+    final desktop = host != null;
     return AppScope(
       controller: widget.controller,
       child: ListenableBuilder(
@@ -63,8 +72,8 @@ class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: _messenger,
           themeMode: widget.controller.themeMode,
-          theme: buildTheme(RTheme.light),
-          darkTheme: buildTheme(RTheme.dark),
+          theme: buildTheme(RTheme.light, desktop: desktop),
+          darkTheme: buildTheme(RTheme.dark, desktop: desktop),
           builder: (context, child) {
             final dark = context.rt.isDark;
             final icons = dark ? Brightness.light : Brightness.dark;
@@ -79,12 +88,14 @@ class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver
               child: child!,
             );
           },
-          home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 400),
-            child: _splash
-                ? const SplashScreen(key: ValueKey('splash'))
-                : const ShellScreen(key: ValueKey('shell')),
-          ),
+          home: host != null
+              ? DesktopShell(host: host)
+              : AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 400),
+                  child: _splash
+                      ? const SplashScreen(key: ValueKey('splash'))
+                      : const ShellScreen(key: ValueKey('shell')),
+                ),
         ),
       ),
     );

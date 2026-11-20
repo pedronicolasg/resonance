@@ -50,6 +50,10 @@ abstract class PlayerEngine {
   double get speed;
   Future<void> setSpeed(double speed);
 
+  /// Volume geral de 0.0 a 1.0 (no desktop; no Android vale o volume do aparelho).
+  double get volume;
+  Future<void> setVolume(double volume);
+
   /// Prepara a próxima faixa para uma transição sem pausa (gapless) ou com
   /// crossfade. `null` cancela. Quando o motor passa sozinho para ela, emite em [advanced].
   Future<void> prepareNext(String? uri);

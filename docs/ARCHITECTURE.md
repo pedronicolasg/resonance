@@ -14,6 +14,23 @@ UI (lib/ui)  ──►  AppController (lib/state)  ──►  ResonanceHandler (
 - **ResonanceHandler** é o único serviço de reprodução (`audio_service`). Controla fila, timer de sono, velocidade, contagem de plays e a árvore de navegação do Android Auto.
 - **PlayerEngine** é a fronteira com o decodificador. `JustAudioEngine` é a implementação real e `FakeEngine` (em `test/`) permite testar o handler sem plugin nativo.
 
+## Desktop (Windows, Linux e macOS)
+
+O mesmo `AppController`, `ResonanceHandler` e modelos servem às duas famílias de plataforma; só mudam as pontas:
+
+```
+UI desktop (lib/desktop)  ──►  AppController  ──►  ResonanceHandler  ──►  PlayerEngine
+                                    │                                       └─ MediaKitEngine (mpv)
+                                    ├─ LibraryRepository ─► DesktopLibrarySource (dart:io + audio_metadata_reader)
+                                    └─ PreferencesStore
+```
+
+- `main.dart` escolhe o caminho por `isDesktopPlatform`. O desktop registra o handler no `audio_service` (SMTC no Windows via `audio_service_win`, MPRIS no Linux via `audio_service_mpris`, Now Playing no macOS). Se o registro falhar, o handler funciona sem ele.
+- `DesktopLibrarySource` implementa `LibrarySource` varrendo a pasta Music do usuário num isolate, com cache em JSON no diretório de suporte do app e observador de pasta. Ela gera os mesmos mapas do MediaStore (`relativePath` = `Music/<subpasta>/`), então `Track.key`, favoritos, playlists e edições valem nos dois mundos. `LibraryRepository` recebe um validador de URI (`file:///` no desktop).
+- `MediaKitEngine` espelha o `JustAudioEngine`: playlist `[atual, próxima]` do mpv para gapless; um segundo player para o crossfade; `af=lavfi=[equalizer…,volume…]` para equalizador e reforço de volume.
+- `WindowHost` é a fronteira com a janela. `DesktopWindowHost` (window_manager, tray_manager, launch_at_startup) cuida da barra de título própria, da bandeja, do "fechar = segundo plano" e da instância única; `NoopWindowHost` serve aos testes.
+- A interface fica em `lib/desktop`: `DesktopShell` (atalhos), `DesktopNav` (histórico e painel lateral), `DesktopTrackTable`, barra do player, painéis e Ajustes. Telas do celular reaproveitadas (editar música, equalizador, seletor de músicas) abrem em diálogos.
+
 ## Escopo da biblioteca
 
 1. `MainActivity.queryMusic` consulta o MediaStore só em `external_primary` com `RELATIVE_PATH LIKE 'Music/%'`.
@@ -50,3 +67,7 @@ O canal `br.resonance/library` leva chamadas do Dart ao Android (consulta, capa,
 - `queue_model_test`, `player_test`, `features_test`: lógica pura e handler com motor falso.
 - `library_test`, `playlists_edits_test`: biblioteca, escopo, playlists e edições.
 - `ui_smoke_test`, `ui_features_test`: telas em tema escuro e claro, seleção em lote, Tocando agora, paisagem e edição de faixa.
+- `desktop_library_test`: varredura da pasta Music, cache, ids, capas, observador e filtros do motor mpv.
+- `desktop_ui_test`: interface de computador (tabela, seleção, atalhos, menu de contexto, painéis, playlists, arrastar e soltar, Ajustes, janela mínima).
+- `integration_test/` (roda de verdade no desktop, com `-d windows|linux|macos`): `desktop_engine_test` (mpv real: gapless, crossfade, formatos, efeitos, tags e capas) e `desktop_app_test` (percorre o app inteiro tocando áudio).
+  `RESONANCE_TEST_AUDIO=<pasta com áudios> flutter test integration_test/desktop_engine_test.dart -d windows`

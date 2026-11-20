@@ -25,7 +25,7 @@ Future<void> showTrackActions(
   void say(String m) => messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(m)));
-  return showModalBottomSheet<void>(
+  return showAdaptiveSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) {
@@ -92,7 +92,7 @@ Future<void> showTrackActions(
 Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
   final app = AppScope.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final choice = await showModalBottomSheet<String>(
+  final choice = await showAdaptiveSheet<String>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) => SafeArea(

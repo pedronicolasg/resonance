@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Size;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,6 +61,29 @@ class PreferencesStore implements PlaybackPersistence {
   static const _kGapless = 'gapless';
   static const _kCoverColors = 'coverColors';
   static const _kVisualizer = 'visualizer';
+
+  static const _kVolume = 'volume';
+  static const _kSidebar = 'desktopPanel';
+
+  double readVolume() => (_prefs.getDouble(_kVolume) ?? 1.0).clamp(0.0, 1.0);
+  Future<void> saveVolume(double v) => _prefs.setDouble(_kVolume, v);
+
+  /// Painel lateral do desktop: 'queue', 'lyrics', 'playing' ou vazio (fechado).
+  String readPanel() => _prefs.getString(_kSidebar) ?? '';
+  Future<void> savePanel(String v) => _prefs.setString(_kSidebar, v);
+
+  /// Tamanho da janela do desktop da última vez (largura, altura).
+  Size? readWindowSize() {
+    final w = _prefs.getDouble('winW');
+    final h = _prefs.getDouble('winH');
+    if (w == null || h == null || w < 900 || h < 560) return null;
+    return Size(w, h);
+  }
+
+  Future<void> saveWindowSize(Size size) async {
+    await _prefs.setDouble('winW', size.width);
+    await _prefs.setDouble('winH', size.height);
+  }
 
   double readSpeed() => (_prefs.getDouble(_kSpeed) ?? 1.0).clamp(0.5, 2.0);
 
