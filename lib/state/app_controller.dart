@@ -92,6 +92,7 @@ class AppController extends ChangeNotifier {
     handler.gapless = gapless;
     handler.crossfade = Duration(seconds: crossfadeSec);
     unawaited(handler.setSpeed(prefs.readSpeed()));
+    unawaited(handler.setVolume(prefs.readVolume()));
     unawaited(handler.applyEffects(fx));
     final modes = prefs.readModes();
     handler.applyModes(shuffle: modes.shuffle, repeat: modes.repeat);
@@ -512,6 +513,15 @@ class AppController extends ChangeNotifier {
   Future<void> setSpeed(double v) async {
     await handler.setSpeed(v);
     notifyListeners();
+  }
+
+  double get volume => handler.volume;
+
+  /// Volume geral do desktop (0 a 1).
+  Future<void> setVolume(double v) async {
+    await handler.setVolume(v.clamp(0.0, 1.0));
+    notifyListeners();
+    await prefs.saveVolume(handler.volume);
   }
 
   Future<void> setGapless(bool v) async {

@@ -286,6 +286,10 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     _scheduleNext();
   }
 
+  /// Volume geral (0 a 1). Só o desktop usa; no Android vale o volume do aparelho.
+  double get volume => _engine.volume;
+  Future<void> setVolume(double v) => _engine.setVolume(v);
+
   Future<void> applyEffects(AudioFx fx) => _engine.applyEffects(fx);
   Future<EqualizerInfo?> equalizerInfo() => _engine.equalizerInfo();
 

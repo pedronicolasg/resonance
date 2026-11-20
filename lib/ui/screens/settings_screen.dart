@@ -7,7 +7,7 @@ import '../../state/app_scope.dart';
 import 'equalizer_screen.dart';
 
 /// Mantenha igual à versão do pubspec.yaml (há um teste que confere).
-const appVersion = '2.1.0';
+const appVersion = '2.2.0';
 const appCreator = 'Pedro Nícolas Gomes de Souza';
 
 class SettingsScreen extends StatelessWidget {

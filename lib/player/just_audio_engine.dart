@@ -210,6 +210,19 @@ class JustAudioEngine implements PlayerEngine {
     await _fadeSlot?.player.setSpeed(_speed);
   }
 
+  // ---------------------------------------------------------------- volume
+
+  double _volume = 1.0;
+
+  @override
+  double get volume => _volume;
+
+  @override
+  Future<void> setVolume(double volume) async {
+    _volume = volume.clamp(0.0, 1.0);
+    if (_fadeSlot == null) await _slot.player.setVolume(_volume);
+  }
+
   // ------------------------------------------------- gapless e crossfade
 
   @override
@@ -273,8 +286,8 @@ class JustAudioEngine implements PlayerEngine {
       if (!old.player.playing) return; // em pausa, a rampa espera
       elapsed += 100;
       final f = (elapsed / total).clamp(0.0, 1.0);
-      unawaited(old.player.setVolume(1 - f));
-      unawaited(next.player.setVolume(f));
+      unawaited(old.player.setVolume((1 - f) * _volume));
+      unawaited(next.player.setVolume(f * _volume));
       if (f >= 1.0) {
         t.cancel();
         _finishCrossfade(old, next);
@@ -313,7 +326,7 @@ class JustAudioEngine implements PlayerEngine {
           await fade.player.dispose();
         } catch (_) {}
       }());
-      unawaited(_slot.player.setVolume(1));
+      unawaited(_slot.player.setVolume(_volume));
     }
   }
 

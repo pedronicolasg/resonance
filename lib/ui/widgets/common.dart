@@ -329,3 +329,25 @@ class PlayBlock extends StatelessWidget {
     );
   }
 }
+
+/// Painel de opções: bottom sheet no celular; caixa centralizada no computador
+/// (telas largas), onde uma folha colada na base ficaria distante do mouse.
+Future<T?> showAdaptiveSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+}) {
+  final size = MediaQuery.sizeOf(context);
+  if (size.width >= 900) {
+    return showDialog<T>(
+      context: context,
+      builder: (dialog) => Dialog(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 480, maxHeight: size.height * 0.8),
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: builder(dialog)),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<T>(context: context, isScrollControlled: isScrollControlled, builder: builder);
+}

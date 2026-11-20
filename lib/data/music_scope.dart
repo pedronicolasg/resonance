@@ -4,7 +4,10 @@ library;
 
 const String musicRootFolder = 'Music';
 const String primaryVolume = 'external_primary';
-const String musicDisplayPath = 'Armazenamento Interno/Music/';
+
+/// Texto mostrado ao usuário para dizer onde ficam as músicas. No desktop, o
+/// [DesktopLibrarySource] troca pelo caminho real da pasta Music do usuário.
+String musicDisplayPath = 'Armazenamento Interno/Music/';
 
 /// `relativePath` no formato do MediaStore (ex.: `Music/`, `Music/Rock/`).
 bool isInsideMusicFolder({required String? relativePath, required String? volume}) {
@@ -19,3 +22,6 @@ bool isInsideMusicFolder({required String? relativePath, required String? volume
 
 /// Content URIs aceitas: somente as do MediaStore.
 bool isMediaStoreUri(String uri) => uri.startsWith('content://media/');
+
+/// URIs aceitas no desktop: somente arquivos locais (`file:`).
+bool isFileUri(String uri) => uri.startsWith('file:///');

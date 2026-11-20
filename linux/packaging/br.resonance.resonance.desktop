@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=RESONANCE
+GenericName=Player de música
+Comment=Player de música offline para a sua pasta Music
+Exec=resonance
+Icon=br.resonance.resonance
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=br.resonance.resonance

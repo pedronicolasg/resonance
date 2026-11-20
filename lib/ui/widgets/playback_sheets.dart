@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../data/track.dart';
 import '../../player/resonance_handler.dart';
 import '../../state/app_scope.dart';
+import 'common.dart';
 import 'track_sheets.dart';
 
 String formatSpeed(double v) {
@@ -55,7 +56,7 @@ class _SleepCountdownState extends State<SleepCountdown> {
 /// Timer de sono: parar em 15, 30 ou 60 min, ou ao fim da faixa.
 Future<void> showSleepTimerSheet(BuildContext context) {
   final handler = AppScope.of(context).handler;
-  return showModalBottomSheet<void>(
+  return showAdaptiveSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
       child: ValueListenableBuilder<SleepState>(
@@ -99,7 +100,7 @@ Future<void> showSleepTimerSheet(BuildContext context) {
 /// Velocidade de reprodução (0,5× a 2×), útil para podcasts e audiolivros.
 Future<void> showSpeedSheet(BuildContext context) {
   final app = AppScope.of(context);
-  return showModalBottomSheet<void>(
+  return showAdaptiveSheet<void>(
     context: context,
     builder: (sheet) => SafeArea(
       child: ListenableBuilder(
@@ -143,7 +144,7 @@ Future<void> showSpeedSheet(BuildContext context) {
 Future<void> showLyricsEditor(BuildContext context, Track track) {
   final app = AppScope.of(context);
   final ctrl = TextEditingController(text: app.lyricsText(track.key) ?? '');
-  return showModalBottomSheet<void>(
+  return showAdaptiveSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) => Padding(

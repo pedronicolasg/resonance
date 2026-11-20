@@ -2,6 +2,18 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [2.2.0] - 2026-11-20
+
+### Adicionado
+- **App de computador para Windows, Linux e macOS**, no mesmo repositório e com a mesma lógica do app de celular.
+  - Lê a pasta `Music` do usuário (`C:\Users\<usuário>\Music` no Windows, `~/Music` no Linux e no macOS, ou a pasta definida em `user-dirs.dirs`), com subpastas, tags (mp3, flac, m4a, ogg, opus, wav e outros) e capas embutidas ou `cover.jpg` da pasta. A biblioteca atualiza sozinha quando a pasta muda.
+  - Motor de áudio próprio sobre o mpv (`media_kit`): gapless, transição suave, velocidade, volume, equalizador de 5 bandas e reforço de volume.
+  - Interface própria para o computador, no mesmo estilo preto e branco chanfrado: barra de título desenhada pelo app, navegação lateral, tabela de músicas (seleção com Ctrl/Shift, duplo clique, botão direito, arrastar para uma playlist), painéis de fila, letra e Tocando agora, e barra do player com busca e volume.
+  - Segundo plano: ao fechar a janela o app vai para a bandeja do sistema e continua tocando (menu com Reproduzir/Pausar, Anterior, Próxima e Sair), instância única, "Iniciar com o sistema" (Windows e Linux) e controles de mídia do sistema (teclas de mídia).
+  - Atalhos de teclado: Espaço, Ctrl+setas, M, Ctrl+F, Ctrl+L e Ctrl+J.
+- Volume geral no motor de áudio (usado no desktop).
+- O CI compila o app nos três sistemas.
+
 ## [2.1.0] - 2026-11-18
 
 ### Adicionado

@@ -52,7 +52,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         final path = track?.coverPath ?? (art != null && art.scheme == 'file' ? art.toFilePath() : null);
         return ListenableBuilder(
           listenable: app,
-          builder: (context, _) => _Tint(
+          builder: (context, _) => CoverTint(
             path: app.coverColors ? path : null,
             child: Scaffold(
               backgroundColor: Colors.transparent,
@@ -207,16 +207,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 }
 
 /// Fundo que adota um tom da capa (quando "Cores da capa" está ligado).
-class _Tint extends StatefulWidget {
-  const _Tint({required this.path, required this.child});
+class CoverTint extends StatefulWidget {
+  const CoverTint({super.key, required this.path, required this.child});
   final String? path;
   final Widget child;
 
   @override
-  State<_Tint> createState() => _TintState();
+  State<CoverTint> createState() => _CoverTintState();
 }
 
-class _TintState extends State<_Tint> {
+class _CoverTintState extends State<CoverTint> {
   Color? _accent;
   String? _loaded;
 
@@ -227,7 +227,7 @@ class _TintState extends State<_Tint> {
   }
 
   @override
-  void didUpdateWidget(_Tint old) {
+  void didUpdateWidget(CoverTint old) {
     super.didUpdateWidget(old);
     if (old.path != widget.path) _load();
   }

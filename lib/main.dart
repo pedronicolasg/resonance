@@ -1,19 +1,35 @@
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
 
 import 'app.dart';
+import 'core/platform.dart';
 import 'data/artwork_cache.dart';
+import 'data/desktop_library_source.dart';
 import 'data/library_repository.dart';
 import 'data/library_source.dart';
+import 'data/music_scope.dart';
 import 'data/preferences_store.dart';
+import 'desktop/desktop_window_host.dart';
 import 'player/just_audio_engine.dart';
+import 'player/media_kit_engine.dart';
+import 'player/player_engine.dart';
 import 'player/resonance_handler.dart';
 import 'state/app_controller.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (isDesktopPlatform) {
+    await _runDesktop(args);
+  } else {
+    await _runMobile();
+  }
+}
 
+Future<void> _runMobile() async {
   final session = await AudioSession.instance;
   await session.configure(const AudioSessionConfiguration.music());
 
@@ -44,4 +60,45 @@ Future<void> main() async {
       artwork: artwork,
     ),
   ));
+}
+
+/// Windows, Linux e macOS: biblioteca na pasta Music do usuário, motor mpv, janela
+/// própria, bandeja do sistema e controles de mídia do sistema (via audio_service).
+Future<void> _runDesktop(List<String> args) async {
+  MediaKit.ensureInitialized();
+  final prefs = await PreferencesStore.open();
+
+  // Só uma janela do RESONANCE por vez: abrir de novo mostra a que já existe.
+  DesktopWindowHost? host;
+  final primary = await SingleInstance.claim(() => host?.show());
+  if (!primary) exit(0);
+  host = await DesktopWindowHost.init(prefs: prefs, startHidden: args.contains(backgroundFlag));
+
+  final source = DesktopLibrarySource();
+  final artwork = ArtworkCache(source);
+  final PlayerEngine engine = MediaKitEngine();
+
+  ResonanceHandler build() => ResonanceHandler(engine: engine, artwork: artwork, persistence: prefs);
+  ResonanceHandler handler;
+  try {
+    // Registra o player nos controles de mídia do sistema (teclas de mídia, tela de bloqueio).
+    handler = await AudioService.init<ResonanceHandler>(
+      builder: build,
+      config: const AudioServiceConfig(androidNotificationChannelId: 'br.resonance.resonance.playback'),
+    );
+  } catch (e) {
+    // Sem integração com o sistema (ex.: Linux sem D-Bus): o player funciona do mesmo jeito.
+    debugPrint('RESONANCE: controles de mídia do sistema indisponíveis ($e)');
+    handler = build();
+  }
+
+  final controller = AppController(
+    source: source,
+    repository: LibraryRepository(source, uriValidator: isFileUri),
+    prefs: prefs,
+    handler: handler,
+    artwork: artwork,
+  );
+  await host.attach(controller);
+  runApp(ResonanceApp(controller: controller, host: host));
 }
