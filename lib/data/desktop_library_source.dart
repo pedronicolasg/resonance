@@ -180,28 +180,36 @@ class DesktopLibrarySource implements LibrarySource {
 
   @override
   Future<String?> pickCover(String fileName) async {
-    final picked = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp']),
-      ],
-    );
-    if (picked == null) return null;
-    final dir = Directory(p.join((await _supportDir()).path, 'covers'));
-    await dir.create(recursive: true);
-    final out = File(p.join(dir.path, fileName));
-    await out.writeAsBytes(await picked.readAsBytes());
-    return out.path;
+    try {
+      final picked = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp']),
+        ],
+      );
+      if (picked == null) return null;
+      final dir = Directory(p.join((await _supportDir()).path, 'covers'));
+      await dir.create(recursive: true);
+      final out = File(p.join(dir.path, fileName));
+      await out.writeAsBytes(await picked.readAsBytes());
+      return out.path;
+    } catch (_) {
+      return null; // seletor indisponível ou arquivo ilegível: igual a cancelar
+    }
   }
 
   @override
   Future<String?> pickLyrics() async {
-    final picked = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Letras', extensions: ['lrc', 'txt']),
-      ],
-    );
-    if (picked == null) return null;
-    return utf8.decode(await picked.readAsBytes(), allowMalformed: true);
+    try {
+      final picked = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Letras', extensions: ['lrc', 'txt']),
+        ],
+      );
+      if (picked == null) return null;
+      return utf8.decode(await picked.readAsBytes(), allowMalformed: true);
+    } catch (_) {
+      return null;
+    }
   }
 
   // ------------------------------------------------------------------- sistema
