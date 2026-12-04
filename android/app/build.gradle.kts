@@ -29,11 +29,22 @@ android {
         versionName = flutter.versionName
     }
 
+    // yt-dlp, Python e FFmpeg do youtubedl-android são executáveis dentro de jniLibs:
+    // precisam ser extraídos na instalação (equivale a extractNativeLibs="true").
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            // Python/FFmpeg/aria2c viajam como zips com sufixo .so: nao ha o que 'strip'.
+            keepDebugSymbols += "**/*.zip.so"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles("proguard-rules.pro")
         }
     }
 }
@@ -41,6 +52,25 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+// ----------------------------------------------------------------- yt-dlp (PIN)
+// youtubedl-android traz um yt-dlp, um Python e um FFmpeg embutidos. A versão fica
+// fixada aqui (o plugin `extractor` declara a mesma).
+//
+// ONDE ISTO APODRECE: o YouTube muda (PO token, SABR) e o yt-dlp embutido envelhece em
+// semanas. O app atualiza o yt-dlp em tempo de execução (DownloadManager, após uma falha
+// de extração), mas Python, FFmpeg e o runtime JavaScript só mudam com um novo APK.
+//
+// COMO ATUALIZAR: veja https://github.com/yausername/youtubedl-android/releases, troque o
+// número abaixo, confira a versão pedida pelo `extractor` (pubspec.yaml) e baixe uma
+// música de verdade num aparelho antes de publicar.
+val youtubedlAndroid = "0.18.1"
+
+configurations.all {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "io.github.junkfood02.youtubedl-android") useVersion(youtubedlAndroid)
     }
 }
 

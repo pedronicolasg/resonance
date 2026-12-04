@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Não lançado]
+
+### Adicionado
+- Android: **Baixar para ouvir offline** (link do YouTube para MP3 192 kbps com tags e capa), com progresso, cancelamento, nova tentativa e escolha opcional de playlist.
+
+### Alterado
+- O app Android passa a declarar a permissão `INTERNET`, usada só pelos downloads.
+
 ## [2.2.0] - 2026-11-20
 
 ### Adicionado

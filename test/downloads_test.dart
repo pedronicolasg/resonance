@@ -1,0 +1,174 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:resonance/data/library_repository.dart';
+import 'package:resonance/downloads/audio_extractor.dart';
+import 'package:resonance/downloads/download_errors.dart';
+import 'package:resonance/downloads/download_manager.dart';
+import 'package:resonance/downloads/downloaded_library.dart';
+import 'package:resonance/data/preferences_store.dart';
+import 'package:resonance/player/resonance_handler.dart';
+import 'package:resonance/state/app_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
+
+const _url = 'https://youtu.be/abc';
+const _sabr = 'WARNING: SABR\nERROR: unable to download video data: HTTP Error 403: Forbidden';
+
+/// ID3v2.3 com TIT2 ("Oi!"), seguido de um quadro MPEG vazio.
+final _mp3 = <int>[
+  0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 14, //
+  0x54, 0x49, 0x54, 0x32, 0, 0, 0, 4, 0, 0, 0, 0x4f, 0x69, 0x21,
+  0xff, 0xfb, 0x90, 0x00, ...List.filled(413, 0),
+];
+
+class _Extractor implements AudioExtractor {
+  _Extractor(this.results);
+
+  /// Um resultado por tentativa (null = sucesso).
+  final List<String?> results;
+  int updates = 0;
+  int attempts = 0;
+  Completer<void>? hold;
+  final started = Completer<void>();
+
+  @override
+  Future<String?> download({
+    required String url,
+    required String outputDir,
+    required String processId,
+    required void Function(double) onProgress,
+  }) async {
+    final result = results[attempts++];
+    File('$outputDir/musica [abc].jpg').writeAsStringSync('capa solta');
+    onProgress(40);
+    if (!started.isCompleted) started.complete();
+    if (hold != null) await hold!.future;
+    if (result == null) File('$outputDir/musica [abc].mp3').writeAsBytesSync(_mp3);
+    return result;
+  }
+
+  @override
+  Future<void> cancel(String processId) async => hold?.complete();
+
+  @override
+  Future<bool> update() async {
+    updates++;
+    return true;
+  }
+}
+
+class _Silent implements DownloadNotifier {
+  @override
+  Future<void> show(String text, int percent) async {}
+  @override
+  Future<void> hide() async {}
+  int kills = 0;
+  @override
+  Future<void> killChildren(String workPath) async => kills++;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory root;
+  setUp(() => root = Directory.systemTemp.createTempSync('dl'));
+  tearDown(() => root.deleteSync(recursive: true));
+
+  DownloadManager manager(_Extractor e) => DownloadManager(
+        extractor: e,
+        dir: '${root.path}/Downloads',
+        coverDir: '${root.path}/art',
+        notifier: _Silent(),
+      );
+
+  List<String> files() => [
+        for (final f in root.listSync(recursive: true).whereType<File>()) f.uri.pathSegments.last,
+      ];
+
+  test('sucesso deixa só o MP3 e avisa a chave e a playlist', () async {
+    final m = manager(_Extractor([null]));
+    final calls = <String>[];
+    m.onDownloaded = (key, playlist) async => calls.add('$key|$playlist');
+    await m.start(_url, playlistId: 'p1');
+    expect(m.status, DownloadStatus.done);
+    expect(files(), ['musica [abc].mp3']);
+    expect(calls, ['Music/Downloads/musica [abc].mp3|p1']);
+  });
+
+  test('cancelar não deixa arquivo nem chama a biblioteca', () async {
+    final e = _Extractor([null])..hold = Completer<void>();
+    final m = manager(e);
+    var added = false;
+    m.onDownloaded = (_, _) async => added = true;
+    final run = m.start(_url);
+    await e.started.future;
+    await m.cancel();
+    await run;
+    expect(m.status, DownloadStatus.idle);
+    expect(files(), isEmpty);
+    expect(added, isFalse);
+    expect((m.notifier as _Silent).kills, 1);
+  });
+
+  test('download concluído entra na biblioteca e na playlist escolhida', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await PreferencesStore.open();
+    final source = FakeLibrarySource(raw: [rawTrack(1)]);
+    final handler = ResonanceHandler(engine: FakeEngine(), artwork: NoArtwork(), persistence: prefs);
+    addTearDown(handler.dispose);
+    final m = manager(_Extractor([null]));
+    final app = AppController(
+      source: source,
+      repository: LibraryRepository(source),
+      prefs: prefs,
+      handler: handler,
+      artwork: NoArtwork(),
+      downloads: m,
+    );
+    await app.init();
+    final playlist = await app.createPlaylist('Offline');
+    await m.start(_url, playlistId: playlist.id);
+    expect(app.playlistById(playlist.id)!.keys, ['Music/Downloads/musica [abc].mp3']);
+    expect(app.tracks.map((t) => t.key), contains('Music/Downloads/musica [abc].mp3'));
+  });
+
+  test('SABR/403 atualiza o yt-dlp e tenta de novo', () async {
+    final e = _Extractor([_sabr, null]);
+    final m = manager(e);
+    await m.start(_url);
+    expect(e.updates, 1);
+    expect(m.status, DownloadStatus.done);
+  });
+
+  test('SABR persistente vira erro legível e "tentar de novo" funciona', () async {
+    final e = _Extractor([_sabr, _sabr, null]);
+    final m = manager(e);
+    await m.start(_url);
+    expect(m.status, DownloadStatus.failed);
+    expect(m.error, contains('SABR/403'));
+    expect(files(), isEmpty);
+    await m.retry();
+    expect(m.status, DownloadStatus.done);
+  });
+
+  test('só aceita links do YouTube', () {
+    expect(youtubeUrl('Olha: http://youtu.be/abc'), 'https://youtu.be/abc');
+    expect(youtubeUrl('https://exemplo.com/a'), isNull);
+    expect(youtubeUrl('--exec rm'), isNull);
+    expect(isExtractionError('WARNING: SABR\nERROR: Video unavailable'), isFalse);
+  });
+
+  test('biblioteca inclui as baixadas além do MediaStore', () async {
+    final dir = Directory('${root.path}/Downloads')..createSync();
+    File('${dir.path}/x.mp3').writeAsBytesSync(_mp3);
+    final repo = LibraryRepository(FakeLibrarySource(raw: [rawTrack(1)]))
+      ..downloaded = () => scanDownloads(dir.path, '${root.path}/art');
+    final tracks = await repo.load();
+    expect(tracks.map((t) => t.key), ['Music/faixa1.mp3', 'Music/Downloads/x.mp3']);
+    expect(tracks.last.title, 'Oi!');
+    expect(tracks.last.id, isNegative);
+    expect(tracks.last.uri, startsWith('file:///'));
+  });
+}

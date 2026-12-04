@@ -90,7 +90,8 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
       album: diff(_album.text, _base.album),
       year: diffInt(_year.text, _base.year),
       trackNumber: diffInt(_number.text, _base.trackNumber),
-      coverPath: _cover,
+      // A capa original (faixas baixadas) não é edição: nunca pode ser apagada como tal.
+      coverPath: _cover == _base.coverPath ? null : _cover,
     );
   }
 
