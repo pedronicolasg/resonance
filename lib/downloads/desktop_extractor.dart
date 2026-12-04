@@ -18,7 +18,18 @@ List<String> ytDlpArguments(String url, String outputDir, ToolPaths tools) => [
       '-f', 'bestaudio[audio_channels<=?2]/bestaudio',
       '-x', '--audio-format', 'mp3', '--audio-quality', '192K',
       '--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg',
+      '--postprocessor-args', coverPostprocessorArgs,
       '--parse-metadata', '%(channel)s:%(meta_artist)s',
+      '--', url,
+    ];
+
+/// Argumentos para listar os vídeos de uma playlist.
+List<String> ytDlpListArguments(String url) => [
+      '--ignore-config',
+      '--no-update',
+      '--yes-playlist',
+      '--flat-playlist',
+      '--print', listPrintTemplate,
       '--', url,
     ];
 
@@ -37,7 +48,30 @@ class DesktopExtractor extends AudioExtractor {
     required String outputDir,
     required String processId,
     required void Function(double percent) onProgress,
-  }) async {
+  }) {
+    final progress = RegExp(r'^\[download\]\s+([\d.]+)%');
+    return _run(processId, (tools) => ytDlpArguments(url, outputDir, tools), (line) {
+      final match = progress.firstMatch(line);
+      if (match != null) onProgress(double.parse(match.group(1)!));
+      if (line.startsWith('[ExtractAudio]')) onProgress(100);
+    });
+  }
+
+  @override
+  Future<Listing> list({required String url, required String outputDir, required String processId}) async {
+    final ids = <String>[];
+    final error = await _run(processId, (_) => ytDlpListArguments(url), (line) {
+      final id = listedId(line);
+      if (id != null) ids.add(id);
+    });
+    return (ids: ids, error: error);
+  }
+
+  Future<String?> _run(
+    String processId,
+    List<String> Function(ToolPaths) arguments,
+    void Function(String line) onLine,
+  ) async {
     _id = processId;
     bool cancelled() => _cancelled.contains(processId);
     try {
@@ -47,7 +81,7 @@ class DesktopExtractor extends AudioExtractor {
 
       final process = await Process.start(
         paths.ytDlp,
-        ytDlpArguments(url, outputDir, paths),
+        arguments(paths),
         environment: {'PYTHONIOENCODING': 'utf-8'},
       );
       _process = process;
@@ -55,12 +89,7 @@ class DesktopExtractor extends AudioExtractor {
 
       final errors = StringBuffer();
       const utf = Utf8Decoder(allowMalformed: true);
-      final progress = RegExp(r'^\[download\]\s+([\d.]+)%');
-      final out = process.stdout.transform(utf).transform(const LineSplitter()).forEach((line) {
-        final match = progress.firstMatch(line);
-        if (match != null) onProgress(double.parse(match.group(1)!));
-        if (line.startsWith('[ExtractAudio]')) onProgress(100);
-      });
+      final out = process.stdout.transform(utf).transform(const LineSplitter()).forEach(onLine);
       final err = process.stderr.transform(utf).transform(const LineSplitter()).forEach(errors.writeln);
       final code = await process.exitCode;
       await Future.wait([out, err]);

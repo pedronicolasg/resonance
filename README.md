@@ -37,7 +37,8 @@ Downloads are for personal offline playback. YouTube ToS gray area; not endorsed
 **Android**
 
 - Na Biblioteca, toque no ícone de download, cole um link do YouTube e, se quiser, escolha uma playlist.
-- Só o áudio é baixado; vira MP3 192 kbps com título, artista (nome do canal) e capa.
+- Só o áudio é baixado; vira MP3 192 kbps com título, artista (nome do canal) e capa quadrada (até 720×720, recorte central da miniatura).
+- Link de playlist baixa todas as faixas, uma por vez; num vídeo aberto dentro de uma playlist, marque "Baixar a playlist inteira". "Mix" automático conta como vídeo avulso. Cancelar mantém as faixas prontas, e repetir não baixa de novo o que já existe.
 - Os arquivos ficam na pasta própria do app (`Android/data/br.resonance.resonance/files/Downloads`) e **são apagados se o app for desinstalado**. Ainda não há botão para excluir uma música baixada.
 - Se o YouTube recusar (SABR/403), o app atualiza o yt-dlp e tenta de novo.
 - yt-dlp, Python e FFmpeg vêm do [youtubedl-android](https://github.com/yausername/youtubedl-android) (**GPL-3.0**; considere isso ao distribuir o APK). A versão está fixada em `android/app/build.gradle.kts`, com o passo a passo para atualizar.

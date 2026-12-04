@@ -36,10 +36,11 @@ List<Track> _scan(String dir, String coverDir) {
     try {
       final id = _idFor(name);
       final cover = File(p.join(coverDir, '${-id}.jpg'));
-      final needsCover = !cover.existsSync();
+      final stat = file.statSync();
+      // Baixar de novo troca o arquivo: a capa em cache é refeita.
+      final needsCover = !cover.existsSync() || cover.lastModifiedSync().isBefore(stat.modified);
       final md = readMetadata(file, getImage: needsCover);
       if (needsCover && md.pictures.isNotEmpty) cover.writeAsBytesSync(md.pictures.first.bytes);
-      final stat = file.statSync();
       final title = md.title?.trim() ?? '';
       final artist = md.artist?.trim() ?? '';
       out.add(Track(
