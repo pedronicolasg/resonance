@@ -147,6 +147,24 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "br.resonance/downloads")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "show" -> DownloadService.show(
+                            applicationContext,
+                            call.argument<String>("text") ?: "",
+                            call.argument<Int>("percent") ?: -1
+                        )
+                        "hide" -> DownloadService.hide(applicationContext)
+                        "killChildren" -> DownloadService.killChildren(call.argument<String>("path") ?: "")
+                        else -> return@setMethodCallHandler result.notImplemented()
+                    }
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("DOWNLOAD_SERVICE", e.message, null)
+                }
+            }
         val methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
         channel = methodChannel
         methodChannel.setMethodCallHandler { call, result ->

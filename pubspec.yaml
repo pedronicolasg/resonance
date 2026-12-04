@@ -33,6 +33,7 @@ dependencies:
   media_kit_libs_macos_audio: ^1.1.4
   audio_service_win: ^0.0.6
   audio_service_mpris: ^0.2.1
+  extractor: 1.0.0
 
 dev_dependencies:
   flutter_test:
