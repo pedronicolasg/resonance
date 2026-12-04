@@ -36,7 +36,8 @@ class AppController extends ChangeNotifier {
   }) {
     final manager = downloads;
     if (manager == null) return;
-    repository.downloaded = () => scanDownloads(manager.dir, manager.coverDir);
+    final covers = manager.coverDir;
+    if (covers != null) repository.downloaded = () => scanDownloads(manager.dir, covers);
     manager.onDownloaded = (key, playlistId) async {
       if (playlistId != null && playlistById(playlistId) != null) await addToPlaylist(playlistId, [key]);
       await scan();

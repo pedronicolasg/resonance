@@ -4,6 +4,9 @@ library;
 import 'package:extractor/extractor.dart';
 
 abstract class AudioExtractor {
+  /// Aviso de preparação (ex.: "Baixando ffmpeg…"); null limpa.
+  void Function(String? note)? onNote;
+
   /// Baixa só o áudio de [url] para [outputDir] como MP3 etiquetado.
   /// Devolve null se deu certo ou o texto de erro do yt-dlp.
   Future<String?> download({
@@ -19,7 +22,7 @@ abstract class AudioExtractor {
   Future<bool> update();
 }
 
-class YtDlpExtractor implements AudioExtractor {
+class YtDlpExtractor extends AudioExtractor {
   final _yt = YoutubeDLFlutter.instance;
   bool _ready = false;
 

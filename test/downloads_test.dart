@@ -2,8 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:resonance/core/theme.dart';
+import 'package:resonance/downloads/download_sheet.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/downloads/audio_extractor.dart';
+import 'package:resonance/downloads/desktop_extractor.dart';
+import 'package:resonance/downloads/desktop_tools.dart';
 import 'package:resonance/downloads/download_errors.dart';
 import 'package:resonance/downloads/download_manager.dart';
 import 'package:resonance/downloads/downloaded_library.dart';
@@ -24,7 +29,7 @@ final _mp3 = <int>[
   0xff, 0xfb, 0x90, 0x00, ...List.filled(413, 0),
 ];
 
-class _Extractor implements AudioExtractor {
+class _Extractor extends AudioExtractor {
   _Extractor(this.results);
 
   /// Um resultado por tentativa (null = sucesso).
@@ -151,6 +156,47 @@ void main() {
     expect(files(), isEmpty);
     await m.retry();
     expect(m.status, DownloadStatus.done);
+  });
+
+  test('computador: publicações oficiais e conferência de SHA-256', () {
+    expect(releaseFor('yt-dlp', 'windows', arm: false)!.fileName, 'yt-dlp.exe');
+    expect(releaseFor('ffmpeg', 'macos', arm: true), isNull);
+    final hash = 'a' * 64;
+    expect(expectedSha256('${'b' * 64}  outro\n$hash *yt-dlp.exe\n', 'yt-dlp.exe'), hash);
+    expect(expectedSha256('Algorithm : SHA256\nHash      : ${'A' * 64}\n', 'deno.zip'), hash);
+    expect(expectedSha256('${'b' * 64}  x\n$hash  y\n', 'z'), isNull);
+    final args = ytDlpArguments(_url, 'saida', const ToolPaths(ytDlp: 'y', ffmpegDir: 'f', deno: 'd'));
+    expect(args.sublist(args.length - 2), ['--', _url]);
+    expect(args, contains('--ignore-config'));
+  });
+
+  testWidgets('computador: o diálogo de download abre e valida o link', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await PreferencesStore.open();
+    final source = FakeLibrarySource();
+    final handler = ResonanceHandler(engine: FakeEngine(), artwork: NoArtwork(), persistence: prefs);
+    addTearDown(handler.dispose);
+    final app = AppController(
+      source: source,
+      repository: LibraryRepository(source),
+      prefs: prefs,
+      handler: handler,
+      artwork: NoArtwork(),
+      downloads: manager(_Extractor([null])),
+    );
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(RTheme.light, desktop: true),
+      home: Builder(
+        builder: (context) => TextButton(onPressed: () => showDownloadDialog(context, app), child: const Text('abrir')),
+      ),
+    ));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'https://exemplo.com');
+    await tester.tap(find.text('Baixar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cole um link do YouTube.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   test('só aceita links do YouTube', () {

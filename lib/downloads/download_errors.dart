@@ -30,6 +30,8 @@ bool isExtractionError(String raw) {
 }
 
 String friendlyDownloadError(String raw) {
+  // Falha ao preparar as ferramentas (computador): a mensagem já é para o usuário.
+  if (raw.startsWith('SETUP: ') && !_network.hasMatch(raw)) return raw.substring(7);
   final e = _errorsOnly(raw);
   if (_unavailable.hasMatch(e)) {
     return 'Este vídeo não está disponível para download (privado, removido ou restrito).';
