@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
@@ -16,6 +17,8 @@ import 'data/music_scope.dart';
 import 'data/preferences_store.dart';
 import 'desktop/desktop_window_host.dart';
 import 'downloads/audio_extractor.dart';
+import 'downloads/desktop_extractor.dart';
+import 'downloads/desktop_tools.dart';
 import 'downloads/download_manager.dart';
 import 'player/just_audio_engine.dart';
 import 'player/media_kit_engine.dart';
@@ -107,7 +110,16 @@ Future<void> _runDesktop(List<String> args) async {
     handler = build();
   }
 
+  final support = await getApplicationSupportDirectory();
+  final downloads = DownloadManager(
+    extractor: DesktopExtractor(DesktopTools(p.join(support.path, 'tools'))),
+    dir: p.join(source.musicDir.path, 'Downloads'),
+    stagingDir: p.join(support.path, 'downloads_parciais'),
+    notifier: NoDownloadNotifier(),
+  );
+
   final controller = AppController(
+    downloads: downloads,
     source: source,
     repository: LibraryRepository(source, uriValidator: isFileUri),
     prefs: prefs,

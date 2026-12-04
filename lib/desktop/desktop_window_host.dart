@@ -144,6 +144,8 @@ class DesktopWindowHost with WindowListener, TrayListener implements WindowHost 
   Future<void> quit() async {
     if (_quitting) return;
     _quitting = true;
+    // Não deixa yt-dlp/FFmpeg rodando depois que o app fecha.
+    await _app?.downloads?.cancel();
     // Garante o fim do processo mesmo se algum passo travar.
     Timer(const Duration(seconds: 3), () => exit(0));
     try {

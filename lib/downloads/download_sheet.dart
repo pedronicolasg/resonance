@@ -11,6 +11,12 @@ Future<void> openDownloadSheet(BuildContext context, AppController app) => showM
       builder: (_) => DownloadSheet(app: app),
     );
 
+/// A mesma tela, em diálogo, no computador.
+Future<void> showDownloadDialog(BuildContext context, AppController app) => showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(child: SizedBox(width: 480, child: DownloadSheet(app: app))),
+    );
+
 /// "Baixar para ouvir offline". Fechar a folha não interrompe o download.
 class DownloadSheet extends StatefulWidget {
   const DownloadSheet({super.key, required this.app});

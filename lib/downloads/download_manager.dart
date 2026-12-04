@@ -19,6 +19,16 @@ abstract class DownloadNotifier {
   Future<void> killChildren(String workPath);
 }
 
+/// Computador: sem serviço nem notificação (o app continua na bandeja).
+class NoDownloadNotifier implements DownloadNotifier {
+  @override
+  Future<void> show(String text, int percent) async {}
+  @override
+  Future<void> hide() async {}
+  @override
+  Future<void> killChildren(String workPath) async {}
+}
+
 class ServiceDownloadNotifier implements DownloadNotifier {
   static const _channel = MethodChannel('br.resonance/downloads');
 
@@ -48,15 +58,25 @@ class DownloadManager extends ChangeNotifier {
   DownloadManager({
     required this.extractor,
     required this.dir,
-    required this.coverDir,
+    this.coverDir,
+    String? stagingDir,
     DownloadNotifier? notifier,
-  }) : notifier = notifier ?? ServiceDownloadNotifier() {
+  })  : notifier = notifier ?? ServiceDownloadNotifier(),
+        _staging = Directory(stagingDir ?? '$dir.partial') {
     _delete(_staging); // sobras de um app encerrado no meio de um download
+    extractor.onNote = (value) {
+      note = value;
+      if (busy) _set(status);
+    };
   }
 
   final AudioExtractor extractor;
   final String dir;
-  final String coverDir;
+  /// Pasta das capas das baixadas que ficam fora da biblioteca do sistema (Android).
+  /// Null no computador: [dir] fica dentro de Music e a varredura normal já as acha.
+  final String? coverDir;
+
+  String? note;
   final DownloadNotifier notifier;
 
   /// Chamado quando um MP3 novo está em [dir].
@@ -71,8 +91,8 @@ class DownloadManager extends ChangeNotifier {
   bool _cancelled = false;
   int _shown = -1;
 
-  /// Fora de [dir], no mesmo volume (para o rename funcionar).
-  Directory get _staging => Directory('$dir.partial');
+  /// Fora de [dir] (e, no computador, fora de Music, para a varredura não ver parciais).
+  final Directory _staging;
 
   bool get busy => const {
         DownloadStatus.preparing,
@@ -124,7 +144,7 @@ class DownloadManager extends ChangeNotifier {
       }
       await Directory(dir).create(recursive: true);
       final name = p.basename(mp3.path);
-      await mp3.rename(p.join(dir, name));
+      await _move(mp3, p.join(dir, name));
       await onDownloaded?.call(downloadKey(name), _playlistId);
       _set(DownloadStatus.done);
     } catch (e) {
@@ -149,6 +169,7 @@ class DownloadManager extends ChangeNotifier {
     if (_cancelled) return Future.value('cancelado');
     final id = 'dl${DateTime.now().microsecondsSinceEpoch}';
     _processId = id;
+    note = null;
     percent = 0;
     _shown = -1;
     _set(DownloadStatus.preparing);
@@ -183,7 +204,17 @@ class DownloadManager extends ChangeNotifier {
     if (link != null) await start(link, playlistId: _playlistId);
   }
 
-  String get statusText => switch (status) {
+  Future<void> _move(File file, String target) async {
+    try {
+      await file.rename(target);
+    } on FileSystemException {
+      // Outro disco: copia com nome provisório e só então renomeia.
+      final partial = await file.copy('$target.part');
+      await partial.rename(target);
+    }
+  }
+
+  String get statusText => note != null && busy ? note! : switch (status) {
         DownloadStatus.idle => '',
         DownloadStatus.preparing => 'Preparando…',
         DownloadStatus.downloading => 'Baixando ${percent.floor()}%',
