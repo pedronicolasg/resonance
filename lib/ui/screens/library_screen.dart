@@ -4,6 +4,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../data/collections.dart';
 import '../../data/music_scope.dart';
+import '../../downloads/download_sheet.dart';
 import '../../state/app_controller.dart';
 import '../../state/app_scope.dart';
 import '../widgets/common.dart';
@@ -47,6 +48,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       PopupMenuItem(value: SortMode.artist, child: Text('Por artista')),
                       PopupMenuItem(value: SortMode.album, child: Text('Por álbum')),
                     ],
+                  ),
+                if (app.downloads != null)
+                  IconButton(
+                    tooltip: 'Baixar para ouvir offline',
+                    icon: const Icon(Icons.download_rounded),
+                    onPressed: () => openDownloadSheet(context, app),
                   ),
                 IconButton(
                   tooltip: 'Atualizar biblioteca',

@@ -37,6 +37,20 @@ UI desktop (lib/desktop)  ──►  AppController  ──►  ResonanceHandler 
 2. `LibraryRepository.load` revalida cada item (`isInsideMusicFolder`) e descarta o que fugir do escopo ou vier incompleto.
 3. `Track.key` (`relativePath + displayName`) identifica a música em favoritos, playlists, edições, letras e estatísticas. Não depende do id do MediaStore.
 
+## Downloads
+
+```
+DownloadSheet ─► DownloadManager ─► AudioExtractor (plugin `extractor`: yt-dlp + FFmpeg)
+                      │          └─► DownloadService.kt (notificação em primeiro plano, dataSync)
+                      └─► files/Downloads ─► scanDownloads ─► LibraryRepository.downloaded
+```
+
+- Tudo é feito em `files/Downloads.partial`; só o MP3 pronto é movido para `files/Downloads`. Os próprios arquivos são o índice.
+- As baixadas entram na biblioteca como `Music/Downloads/<arquivo>`, com URI `file:` e id negativo.
+- Ao cancelar, o FFmpeg filho é encerrado por `DownloadService.killChildren` (a biblioteca só mata o Python).
+- No Android o progresso chega pelos streams do plugin (canal Pigeon), não por um `EventChannel` próprio.
+- No computador, `DesktopExtractor` executa o yt-dlp como processo e `DesktopTools` acha ou baixa as ferramentas. As parciais ficam no diretório de suporte (fora de Music) e o MP3 pronto vai para `Music/Downloads`, onde a varredura normal o encontra.
+
 ## Reprodução sem pausa
 
 `ResonanceHandler._scheduleNext` informa ao motor qual é a próxima faixa sempre que a fila, o repetir ou os ajustes mudam.

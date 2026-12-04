@@ -13,6 +13,8 @@ import '../data/library_source.dart';
 import '../data/models.dart';
 import '../data/preferences_store.dart';
 import '../data/track.dart';
+import '../downloads/download_manager.dart';
+import '../downloads/downloaded_library.dart';
 import '../player/resonance_handler.dart';
 import 'browse_tree.dart';
 
@@ -30,7 +32,20 @@ class AppController extends ChangeNotifier {
     required this.prefs,
     required this.handler,
     required this.artwork,
-  });
+    this.downloads,
+  }) {
+    final manager = downloads;
+    if (manager == null) return;
+    final covers = manager.coverDir;
+    if (covers != null) repository.downloaded = () => scanDownloads(manager.dir, covers);
+    manager.onDownloaded = (key, playlistId) async {
+      if (playlistId != null && playlistById(playlistId) != null) await addToPlaylist(playlistId, [key]);
+      await scan();
+    };
+  }
+
+  /// "Baixar para ouvir offline"; null onde não existe (computador, testes).
+  final DownloadManager? downloads;
 
   final LibrarySource source;
   final LibraryRepository repository;
@@ -57,6 +72,7 @@ class AppController extends ChangeNotifier {
   bool permissionGranted = false;
   String manufacturer = '';
   bool _scanning = false;
+  bool _rescan = false;
   bool _restored = false;
   DateTime _lastAutoScan = DateTime.fromMillisecondsSinceEpoch(0);
   Timer? _changeTimer;
@@ -116,7 +132,10 @@ class AppController extends ChangeNotifier {
   /// Nova verificação da pasta Music (sob demanda, ao abrir, ao voltar ao app
   /// e quando o Android avisa que a mídia mudou).
   Future<void> scan({bool requestPermission = false}) async {
-    if (_scanning) return;
+    if (_scanning) {
+      _rescan = true; // algo pode ter mudado durante a leitura: lê de novo ao terminar
+      return;
+    }
     _scanning = true;
     status = LibraryStatus.loading;
     notifyListeners();
@@ -145,6 +164,10 @@ class AppController extends ChangeNotifier {
     } finally {
       _scanning = false;
       notifyListeners();
+    }
+    if (_rescan && !_disposed) {
+      _rescan = false;
+      await scan();
     }
   }
 

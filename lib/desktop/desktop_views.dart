@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../downloads/download_sheet.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../data/collections.dart';
@@ -171,6 +172,12 @@ class DesktopSongsView extends StatelessWidget {
                       showCheckmark: false,
                       onSelected: app.setFavoritesOnly,
                     ),
+                    if (app.downloads != null)
+                      IconButton(
+                        tooltip: 'Baixar para ouvir offline',
+                        icon: const Icon(Icons.download_rounded),
+                        onPressed: () => showDownloadDialog(context, app),
+                      ),
                     IconButton(
                       tooltip: 'Atualizar biblioteca',
                       icon: const Icon(Icons.refresh_rounded),
@@ -225,6 +232,8 @@ Widget? _libraryState(BuildContext context, AppController app) {
         actions: [
           FilledButton(onPressed: app.source.openAppSettings, child: const Text('Abrir pasta')),
           OutlinedButton(onPressed: () => app.scan(), child: const Text('Atualizar biblioteca')),
+          if (app.downloads != null)
+            FilledButton(onPressed: () => showDownloadDialog(context, app), child: const Text('Baixar uma música')),
         ],
       );
     case LibraryStatus.ready:

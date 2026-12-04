@@ -4,6 +4,8 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'core/platform.dart';
@@ -14,6 +16,10 @@ import 'data/library_source.dart';
 import 'data/music_scope.dart';
 import 'data/preferences_store.dart';
 import 'desktop/desktop_window_host.dart';
+import 'downloads/audio_extractor.dart';
+import 'downloads/desktop_extractor.dart';
+import 'downloads/desktop_tools.dart';
+import 'downloads/download_manager.dart';
 import 'player/just_audio_engine.dart';
 import 'player/media_kit_engine.dart';
 import 'player/player_engine.dart';
@@ -51,6 +57,17 @@ Future<void> _runMobile() async {
     ),
   );
 
+  // Downloads ficam na pasta própria do app (não exige permissão de armazenamento).
+  final external = await getExternalStorageDirectory();
+  final cache = await getApplicationCacheDirectory();
+  final downloads = external == null
+      ? null
+      : DownloadManager(
+          extractor: YtDlpExtractor(),
+          dir: '${external.path}/Downloads',
+          coverDir: '${cache.path}/download_art',
+        );
+
   runApp(ResonanceApp(
     controller: AppController(
       source: source,
@@ -58,6 +75,7 @@ Future<void> _runMobile() async {
       prefs: prefs,
       handler: handler,
       artwork: artwork,
+      downloads: downloads,
     ),
   ));
 }
@@ -92,7 +110,16 @@ Future<void> _runDesktop(List<String> args) async {
     handler = build();
   }
 
+  final support = await getApplicationSupportDirectory();
+  final downloads = DownloadManager(
+    extractor: DesktopExtractor(DesktopTools(p.join(support.path, 'tools'))),
+    dir: p.join(source.musicDir.path, 'Downloads'),
+    stagingDir: p.join(support.path, 'downloads_parciais'),
+    notifier: NoDownloadNotifier(),
+  );
+
   final controller = AppController(
+    downloads: downloads,
     source: source,
     repository: LibraryRepository(source, uriValidator: isFileUri),
     prefs: prefs,

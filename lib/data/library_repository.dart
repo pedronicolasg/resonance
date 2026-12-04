@@ -6,6 +6,9 @@ class LibraryRepository {
   LibraryRepository(this.source, {bool Function(String uri) uriValidator = isMediaStoreUri})
       : _validUri = uriValidator;
   final LibrarySource source;
+
+  /// Faixas baixadas pelo app (pasta própria, fora do MediaStore). Só no Android.
+  Future<List<Track>> Function()? downloaded;
   final bool Function(String uri) _validUri;
 
   /// Retorna apenas faixas dentro de Music/ (volume primário). Qualquer item fora
@@ -29,6 +32,9 @@ class LibraryRepository {
       }
       if (!_validUri(track.uri) || !seen.add(track.key)) continue;
       tracks.add(track);
+    }
+    for (final track in await downloaded?.call() ?? const <Track>[]) {
+      if (seen.add(track.key)) tracks.add(track);
     }
     return tracks;
   }
