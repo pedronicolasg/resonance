@@ -62,7 +62,9 @@ class CoverArt extends StatelessWidget {
               return Image.file(
                 File(path),
                 fit: BoxFit.cover,
-                cacheWidth: (size * dpr).round(),
+                // Folga para capas 16:9: o corte quadrado usa a altura, que não pode ser esticada.
+                cacheWidth: (size * dpr * 16 / 9).round(),
+                filterQuality: FilterQuality.medium,
                 gaplessPlayback: true,
                 errorBuilder: (_, _, _) => fallback,
               );

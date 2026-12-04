@@ -45,6 +45,7 @@ DownloadSheet ─► DownloadManager ─► AudioExtractor (plugin `extractor`: 
                       └─► files/Downloads ─► scanDownloads ─► LibraryRepository.downloaded
 ```
 
+- Playlist: `AudioExtractor.list` (`--flat-playlist`) devolve os ids e o `DownloadManager` baixa um por vez, pelo mesmo caminho do vídeo avulso. No Android os ids chegam pelo `onLog` do plugin.
 - Tudo é feito em `files/Downloads.partial`; só o MP3 pronto é movido para `files/Downloads`. Os próprios arquivos são o índice.
 - As baixadas entram na biblioteca como `Music/Downloads/<arquivo>`, com URI `file:` e id negativo.
 - Ao cancelar, o FFmpeg filho é encerrado por `DownloadService.killChildren` (a biblioteca só mata o Python).

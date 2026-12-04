@@ -8,7 +8,7 @@ import 'audio_extractor.dart';
 import 'download_errors.dart';
 import 'downloaded_library.dart';
 
-enum DownloadStatus { idle, preparing, downloading, converting, updating, done, failed }
+enum DownloadStatus { idle, listing, preparing, downloading, converting, updating, done, failed }
 
 /// Notificação do serviço em primeiro plano (DownloadService.kt), que mantém o processo vivo.
 abstract class DownloadNotifier {
@@ -52,7 +52,7 @@ class ServiceDownloadNotifier implements DownloadNotifier {
   }
 }
 
-/// Um download por vez. Tudo é feito numa pasta temporária; só o MP3 pronto é movido
+/// Um download por vez (playlists vão faixa a faixa). Tudo é feito numa pasta temporária; só o MP3 pronto é movido
 /// para [dir], então cancelar ou falhar não deixa nada na biblioteca.
 class DownloadManager extends ChangeNotifier {
   DownloadManager({
@@ -90,11 +90,19 @@ class DownloadManager extends ChangeNotifier {
   String? _processId;
   bool _cancelled = false;
   int _shown = -1;
+  bool _wholePlaylist = false;
+  bool _updated = false;
+
+  /// Faixa atual e total de uma playlist (0 = download avulso).
+  int item = 0;
+  int total = 0;
+  int failures = 0;
 
   /// Fora de [dir] (e, no computador, fora de Music, para a varredura não ver parciais).
   final Directory _staging;
 
   bool get busy => const {
+        DownloadStatus.listing,
         DownloadStatus.preparing,
         DownloadStatus.downloading,
         DownloadStatus.converting,
@@ -103,7 +111,8 @@ class DownloadManager extends ChangeNotifier {
 
   bool get cancelling => _cancelled && busy;
 
-  Future<void> start(String input, {String? playlistId}) async {
+  /// [wholePlaylist] só importa quando o link é de um vídeo dentro de uma playlist.
+  Future<void> start(String input, {String? playlistId, bool wholePlaylist = false}) async {
     if (busy) return;
     final clean = youtubeUrl(input);
     if (clean == null) {
@@ -112,41 +121,27 @@ class DownloadManager extends ChangeNotifier {
       _set(DownloadStatus.failed);
       return;
     }
+    final kind = playlistLink(clean);
+    final all = kind == PlaylistLink.only || (kind == PlaylistLink.optional && wholePlaylist);
     url = clean;
     _playlistId = playlistId;
+    _wholePlaylist = all;
     _cancelled = false;
+    _updated = false;
     error = null;
     percent = 0;
-    _set(DownloadStatus.preparing);
+    item = total = failures = 0;
+    _set(all ? DownloadStatus.listing : DownloadStatus.preparing);
 
     final work = Directory(p.join(_staging.path, '${DateTime.now().microsecondsSinceEpoch}'));
     try {
-      await work.create(recursive: true);
-      var failure = await _attempt(clean, work);
-      // SABR/403: o yt-dlp embutido envelheceu. Atualiza e tenta uma vez mais.
-      if (failure != null && !_cancelled && isExtractionError(failure)) {
-        _set(DownloadStatus.updating);
-        if (await extractor.update() && !_cancelled) {
-          _delete(work);
-          await work.create(recursive: true);
-          failure = await _attempt(clean, work);
-        }
+      if (all) {
+        await _playlist(clean, work);
+      } else {
+        final failure = await _one(clean, work);
+        if (_cancelled) return;
+        failure == null ? _set(DownloadStatus.done) : _fail(failure);
       }
-      if (_cancelled) return;
-      if (failure != null) {
-        _fail(failure);
-        return;
-      }
-      final mp3 = work.listSync().whereType<File>().where((f) => f.path.endsWith('.mp3')).firstOrNull;
-      if (mp3 == null) {
-        _fail('nenhum MP3 gerado');
-        return;
-      }
-      await Directory(dir).create(recursive: true);
-      final name = p.basename(mp3.path);
-      await _move(mp3, p.join(dir, name));
-      await onDownloaded?.call(downloadKey(name), _playlistId);
-      _set(DownloadStatus.done);
     } catch (e) {
       if (!_cancelled) _fail('$e');
     } finally {
@@ -157,6 +152,98 @@ class DownloadManager extends ChangeNotifier {
       if (_cancelled) _set(DownloadStatus.idle);
       await notifier.hide();
     }
+  }
+
+  /// Baixa um vídeo e o põe na biblioteca. Devolve null ou o texto do erro.
+  Future<String?> _one(String link, Directory work) async {
+    _delete(work);
+    await work.create(recursive: true);
+    final failure = await _withUpdate(() async {
+      _delete(work);
+      await work.create(recursive: true);
+      return _attempt(link, work);
+    });
+    if (_cancelled || failure != null) return failure;
+    final mp3 = work.listSync().whereType<File>().where((f) => f.path.endsWith('.mp3')).firstOrNull;
+    if (mp3 == null) return 'nenhum MP3 gerado';
+    await Directory(dir).create(recursive: true);
+    final name = p.basename(mp3.path);
+    await _move(mp3, p.join(dir, name));
+    await onDownloaded?.call(downloadKey(name), _playlistId);
+    return null;
+  }
+
+  /// SABR/403: o yt-dlp embutido envelheceu. Atualiza (uma vez por download) e repete.
+  Future<String?> _withUpdate(Future<String?> Function() run) async {
+    var failure = await run();
+    if (failure != null && !_cancelled && !_updated && isExtractionError(failure)) {
+      _updated = true;
+      _set(DownloadStatus.updating);
+      if (await extractor.update() && !_cancelled) failure = await run();
+    }
+    return failure;
+  }
+
+  Future<void> _playlist(String link, Directory work) async {
+    await work.create(recursive: true);
+    var ids = <String>[];
+    final listError = await _withUpdate(() async {
+      if (_cancelled) return 'cancelado';
+      final id = _processId = 'ls${DateTime.now().microsecondsSinceEpoch}';
+      _set(DownloadStatus.listing);
+      final listing = await extractor.list(url: link, outputDir: work.path, processId: id);
+      ids = listing.ids.toSet().toList();
+      return listing.error;
+    });
+    if (_cancelled) return;
+    // Com vídeos listados, um erro parcial não impede de baixar o que veio.
+    if (ids.isEmpty) {
+      _fail(listError ?? 'playlist vazia');
+      return;
+    }
+
+    total = ids.length;
+    String? last;
+    for (final id in ids) {
+      if (_cancelled) return;
+      item++;
+      percent = 0;
+      // Já baixada (ex.: "Tentar de novo"): só garante que está na playlist.
+      final existing = _downloaded(id);
+      if (existing != null) {
+        await onDownloaded?.call(downloadKey(existing), _playlistId);
+        continue;
+      }
+      final failure = await _one('https://www.youtube.com/watch?v=$id', work);
+      if (_cancelled) return;
+      if (failure == null) continue;
+      debugPrint('RESONANCE download $id: $failure');
+      failures++;
+      last = failure;
+      // Sem internet ou sem espaço, as próximas falhariam do mesmo jeito.
+      // O mesmo se as três primeiras são recusadas (o yt-dlp não pôde ser atualizado).
+      final refused = failures == 3 && item == 3 && isExtractionError(failure);
+      if (isFatalError(failure) || refused) {
+        _fail(failure);
+        return;
+      }
+    }
+    if (failures == total) {
+      _fail(last!);
+    } else {
+      _set(DownloadStatus.done);
+    }
+  }
+
+  String? _downloaded(String id) {
+    final folder = Directory(dir);
+    if (!folder.existsSync()) return null;
+    return folder
+        .listSync()
+        .whereType<File>()
+        .map((f) => p.basename(f.path))
+        .where((name) => name.endsWith('[$id].mp3'))
+        .firstOrNull;
   }
 
   void _fail(String raw) {
@@ -201,7 +288,7 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> retry() async {
     final link = url;
-    if (link != null) await start(link, playlistId: _playlistId);
+    if (link != null) await start(link, playlistId: _playlistId, wholePlaylist: _wholePlaylist);
   }
 
   Future<void> _move(File file, String target) async {
@@ -214,13 +301,28 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  String get statusText => note != null && busy ? note! : switch (status) {
+  String get statusText {
+    if (note != null && busy) return note!;
+    final text = _statusText;
+    return busy && total > 0 ? '$item de $total · $text' : text;
+  }
+
+  String get _summary {
+    if (total == 0) return 'Download concluído. A música está na biblioteca.';
+    final ok = total - failures;
+    return failures == 0
+        ? 'Playlist concluída: $ok de $total músicas na biblioteca.'
+        : 'Playlist concluída: $ok de $total músicas na biblioteca; $failures não puderam ser baixadas.';
+  }
+
+  String get _statusText => switch (status) {
         DownloadStatus.idle => '',
+        DownloadStatus.listing => 'Lendo a playlist…',
         DownloadStatus.preparing => 'Preparando…',
         DownloadStatus.downloading => 'Baixando ${percent.floor()}%',
         DownloadStatus.converting => 'Convertendo para MP3…',
         DownloadStatus.updating => 'Atualizando o yt-dlp…',
-        DownloadStatus.done => 'Download concluído. A música está na biblioteca.',
+        DownloadStatus.done => _summary,
         DownloadStatus.failed => error ?? 'Falha no download.',
       };
 

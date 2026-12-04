@@ -23,6 +23,12 @@ String _errorsOnly(String raw) {
   return lines.isEmpty ? raw : lines;
 }
 
+/// Falhas que se repetiriam em todas as faixas de uma playlist.
+bool isFatalError(String raw) {
+  final e = _errorsOnly(raw);
+  return _network.hasMatch(e) || e.contains('No space left') || raw.startsWith('SETUP: ');
+}
+
 /// Falhas que um yt-dlp mais novo pode resolver (SABR, PO token, 403, mudança no site).
 bool isExtractionError(String raw) {
   final e = _errorsOnly(raw);
@@ -42,6 +48,26 @@ String friendlyDownloadError(String raw) {
   }
   if (e.contains('No space left')) return 'Sem espaço no aparelho.';
   return 'Não foi possível baixar este link. Tente de novo.';
+}
+
+enum PlaylistLink {
+  /// Um vídeo só.
+  none,
+
+  /// Um vídeo aberto dentro de uma playlist: o usuário escolhe.
+  optional,
+
+  /// O link é da própria playlist.
+  only,
+}
+
+/// "Mix" automático (list=RD…) não tem fim: conta como vídeo avulso.
+PlaylistLink playlistLink(String input) {
+  final uri = Uri.tryParse(youtubeUrl(input) ?? '');
+  final list = uri?.queryParameters['list'];
+  if (list == null || list.isEmpty) return PlaylistLink.none;
+  if (uri!.path == '/playlist') return PlaylistLink.only;
+  return list.startsWith('RD') ? PlaylistLink.none : PlaylistLink.optional;
 }
 
 /// Aceita só links do YouTube (o resto do app não usa a rede).

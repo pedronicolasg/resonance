@@ -47,13 +47,20 @@ class _Extractor extends AudioExtractor {
     required void Function(double) onProgress,
   }) async {
     final result = results[attempts++];
+    final video = Uri.parse(url).queryParameters['v'] ?? 'abc';
     File('$outputDir/musica [abc].jpg').writeAsStringSync('capa solta');
     onProgress(40);
     if (!started.isCompleted) started.complete();
     if (hold != null) await hold!.future;
-    if (result == null) File('$outputDir/musica [abc].mp3').writeAsBytesSync(_mp3);
+    if (result == null) File('$outputDir/musica [$video].mp3').writeAsBytesSync(_mp3);
     return result;
   }
+
+  Listing listing = (ids: const [], error: null);
+
+  @override
+  Future<Listing> list({required String url, required String outputDir, required String processId}) async =>
+      listing;
 
   @override
   Future<void> cancel(String processId) async => hold?.complete();
@@ -197,6 +204,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cole um link do YouTube.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  const list = 'https://www.youtube.com/playlist?list=PL1';
+
+  test('playlist baixa faixa a faixa, pula a que falha e "tentar de novo" não repete as prontas', () async {
+    final e = _Extractor([null, 'ERROR: Video unavailable', null])..listing = (ids: ['a', 'b', 'c'], error: null);
+    final m = manager(e);
+    final keys = <String>[];
+    m.onDownloaded = (key, playlist) async => keys.add('$key|$playlist');
+    await m.start(list, playlistId: 'p1');
+    expect(m.status, DownloadStatus.done);
+    expect(m.statusText, contains('2 de 3'));
+    expect(files(), unorderedEquals(['musica [a].mp3', 'musica [c].mp3']));
+    expect(keys, ['Music/Downloads/musica [a].mp3|p1', 'Music/Downloads/musica [c].mp3|p1']);
+
+    e.results.add(null);
+    await m.retry();
+    expect(e.attempts, 4);
+    expect(m.failures, 0);
+    expect(files(), hasLength(3));
+  });
+
+  test('cancelar a playlist mantém só as faixas prontas', () async {
+    final e = _Extractor([null, null])..listing = (ids: ['a', 'b'], error: null);
+    final m = manager(e);
+    m.onDownloaded = (_, _) async => e.hold = Completer<void>(); // segura a segunda
+    final run = m.start(list);
+    while (e.attempts < 2) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    await m.cancel();
+    await run;
+    expect(m.status, DownloadStatus.idle);
+    expect(files(), ['musica [a].mp3']);
+  });
+
+  test('sem internet a playlist para na primeira falha', () async {
+    final e = _Extractor(['ERROR: getaddrinfo failed'])..listing = (ids: ['a', 'b'], error: null);
+    final m = manager(e);
+    await m.start(list);
+    expect(m.status, DownloadStatus.failed);
+    expect(e.attempts, 1);
+  });
+
+  test('três recusas seguidas no começo param a playlist', () async {
+    final e = _Extractor(List.filled(6, _sabr))..listing = (ids: ['a', 'b', 'c', 'd'], error: null);
+    final m = manager(e);
+    await m.start(list);
+    expect(m.status, DownloadStatus.failed);
+    expect(m.item, 3);
+    expect(e.updates, 1);
+  });
+
+  test('reconhece links de playlist', () {
+    expect(playlistLink(list), PlaylistLink.only);
+    expect(playlistLink('https://youtu.be/abc?list=PL1'), PlaylistLink.optional);
+    expect(playlistLink('https://www.youtube.com/watch?v=abc&list=RDabc'), PlaylistLink.none);
+    expect(playlistLink(_url), PlaylistLink.none);
+    expect(listedId('RESONANCE-ID:abc\r'), 'abc');
   });
 
   test('só aceita links do YouTube', () {
