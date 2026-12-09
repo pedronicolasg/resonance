@@ -31,11 +31,15 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }) : _q = queueModel ?? QueueModel() {
     _engine.states.listen(_onEngineState);
     _engine.advanced.listen((_) => _onAdvanced());
-    _engine.advanceFailed.listen((_) => unawaited(_loadCurrent(autoplay: true)));
+    _engine.advanceFailed.listen(
+      (_) => unawaited(_loadCurrent(autoplay: true)),
+    );
     _engine.positionStream.listen(_onPosition);
     _publish(_engine.state);
     _saveTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (_engine.state.playing) _persistence?.savePosition(_engine.state.position);
+      if (_engine.state.playing) {
+        _persistence?.savePosition(_engine.state.position);
+      }
     });
   }
 
@@ -175,7 +179,8 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
     _q.repeat = switch (repeatMode) {
       AudioServiceRepeatMode.one => RepeatMode.one,
-      AudioServiceRepeatMode.all || AudioServiceRepeatMode.group => RepeatMode.all,
+      AudioServiceRepeatMode.all ||
+      AudioServiceRepeatMode.group => RepeatMode.all,
       AudioServiceRepeatMode.none => RepeatMode.off,
     };
     _publish(_engine.state);
@@ -298,7 +303,10 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   void _scheduleNext() {
     String? uri;
     final wantsPrepared = _gapless || _engine.crossfade > Duration.zero;
-    if (wantsPrepared && !_sleep.value.atTrackEnd && _q.repeat != RepeatMode.one && !_q.isEmpty) {
+    if (wantsPrepared &&
+        !_sleep.value.atTrackEnd &&
+        _q.repeat != RepeatMode.one &&
+        !_q.isEmpty) {
       final n = _q.nextIndex(auto: true);
       if (n != null && n != _q.index) uri = _q.items[n].uri;
     }
@@ -388,12 +396,16 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   @override
-  Future<List<MediaItem>> getChildren(String parentMediaId, [Map<String, dynamic>? options]) async =>
-      browseChildren?.call(parentMediaId) ?? const [];
+  Future<List<MediaItem>> getChildren(
+    String parentMediaId, [
+    Map<String, dynamic>? options,
+  ]) async => browseChildren?.call(parentMediaId) ?? const [];
 
   @override
-  Future<void> playFromMediaId(String mediaId, [Map<String, dynamic>? extras]) async =>
-      browsePlay?.call(mediaId);
+  Future<void> playFromMediaId(
+    String mediaId, [
+    Map<String, dynamic>? extras,
+  ]) async => browsePlay?.call(mediaId);
 
   // ------------------------------------------------------------- internos
 
@@ -401,21 +413,24 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       _persistence?.saveModes(shuffle: _q.shuffle, repeat: _q.repeat);
 
   MediaItem _toItem(Track t, {Uri? art}) => MediaItem(
-        id: t.uri,
-        title: t.title,
-        artist: t.artist,
-        album: t.album,
-        duration: t.duration,
-        artUri: art,
-        extras: {'key': t.key},
-      );
+    id: t.uri,
+    title: t.title,
+    artist: t.artist,
+    album: t.album,
+    duration: t.duration,
+    artUri: art,
+    extras: {'key': t.key},
+  );
 
   void _publishQueue() {
     queue.add(_q.items.map(_toItem).toList());
     _persistence?.saveQueue(_q.items.map((t) => t.key).toList(), _q.index);
   }
 
-  Future<void> _loadCurrent({required bool autoplay, Duration position = Duration.zero}) async {
+  Future<void> _loadCurrent({
+    required bool autoplay,
+    Duration position = Duration.zero,
+  }) async {
     final token = ++_loadToken;
     final track = _q.current;
     if (track == null) return;
@@ -445,8 +460,10 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   Future<void> _handleFailure(Track track, bool autoplay) async {
-    _errors.add('Não foi possível reproduzir "${track.title}". O arquivo pode ter sido '
-        'removido ou o formato não é compatível com este aparelho.');
+    _errors.add(
+      'Não foi possível reproduzir "${track.title}". O arquivo pode ter sido '
+      'removido ou o formato não é compatível com este aparelho.',
+    );
     _failures++;
     if (!autoplay) return;
     final next = _q.nextIndex();
@@ -465,7 +482,8 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final t = _q.current;
     if (t == null) return;
     final half = t.duration ~/ 2;
-    final threshold = t.duration > Duration.zero && half < const Duration(seconds: 30)
+    final threshold =
+        t.duration > Duration.zero && half < const Duration(seconds: 30)
         ? half
         : const Duration(seconds: 30);
     if (p < threshold) {
@@ -520,33 +538,37 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   }
 
   void _publish(EngineState s) {
-    playbackState.add(PlaybackState(
-      controls: [
-        MediaControl.skipToPrevious,
-        s.playing ? MediaControl.pause : MediaControl.play,
-        MediaControl.skipToNext,
-      ],
-      systemActions: const {MediaAction.seek},
-      androidCompactActionIndices: const [0, 1, 2],
-      processingState: switch (s.processing) {
-        EngineProcessing.idle => AudioProcessingState.idle,
-        EngineProcessing.loading => AudioProcessingState.loading,
-        EngineProcessing.buffering => AudioProcessingState.buffering,
-        EngineProcessing.ready || EngineProcessing.completed => AudioProcessingState.ready,
-      },
-      playing: s.playing,
-      updatePosition: s.position,
-      bufferedPosition: s.buffered,
-      speed: _engine.speed,
-      queueIndex: _q.index < 0 ? null : _q.index,
-      repeatMode: switch (_q.repeat) {
-        RepeatMode.off => AudioServiceRepeatMode.none,
-        RepeatMode.all => AudioServiceRepeatMode.all,
-        RepeatMode.one => AudioServiceRepeatMode.one,
-      },
-      shuffleMode:
-          _q.shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
-    ));
+    playbackState.add(
+      PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          s.playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.skipToNext,
+        ],
+        systemActions: const {MediaAction.seek},
+        androidCompactActionIndices: const [0, 1, 2],
+        processingState: switch (s.processing) {
+          EngineProcessing.idle => AudioProcessingState.idle,
+          EngineProcessing.loading => AudioProcessingState.loading,
+          EngineProcessing.buffering => AudioProcessingState.buffering,
+          EngineProcessing.ready ||
+          EngineProcessing.completed => AudioProcessingState.ready,
+        },
+        playing: s.playing,
+        updatePosition: s.position,
+        bufferedPosition: s.buffered,
+        speed: _engine.speed,
+        queueIndex: _q.index < 0 ? null : _q.index,
+        repeatMode: switch (_q.repeat) {
+          RepeatMode.off => AudioServiceRepeatMode.none,
+          RepeatMode.all => AudioServiceRepeatMode.all,
+          RepeatMode.one => AudioServiceRepeatMode.one,
+        },
+        shuffleMode: _q.shuffle
+            ? AudioServiceShuffleMode.all
+            : AudioServiceShuffleMode.none,
+      ),
+    );
   }
 
   Future<void> dispose() async {

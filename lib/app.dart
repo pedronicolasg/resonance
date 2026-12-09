@@ -22,7 +22,8 @@ class ResonanceApp extends StatefulWidget {
   State<ResonanceApp> createState() => _ResonanceAppState();
 }
 
-class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver {
+class _ResonanceAppState extends State<ResonanceApp>
+    with WidgetsBindingObserver {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
   late bool _splash = widget.host == null;
   Timer? _timer;
@@ -47,7 +48,9 @@ class _ResonanceAppState extends State<ResonanceApp> with WidgetsBindingObserver
     _errors = widget.controller.handler.errors.listen((msg) {
       _messenger.currentState
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 5)));
+        ..showSnackBar(
+          SnackBar(content: Text(msg), duration: const Duration(seconds: 5)),
+        );
     });
   }
 

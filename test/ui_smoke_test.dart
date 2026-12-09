@@ -20,8 +20,14 @@ void main() {
 
       SharedPreferences.setMockInitialValues({'theme': mode});
       final prefs = await PreferencesStore.open();
-      final source = FakeLibrarySource(raw: [for (var i = 1; i <= 12; i++) rawTrack(i)]);
-      final handler = ResonanceHandler(engine: FakeEngine(), artwork: NoArtwork(), persistence: prefs);
+      final source = FakeLibrarySource(
+        raw: [for (var i = 1; i <= 12; i++) rawTrack(i)],
+      );
+      final handler = ResonanceHandler(
+        engine: FakeEngine(),
+        artwork: NoArtwork(),
+        persistence: prefs,
+      );
       final app = AppController(
         source: source,
         repository: LibraryRepository(source),
@@ -43,7 +49,10 @@ void main() {
       expect(handler.currentTrack?.id, 1);
       await tester.tap(find.byTooltip('Próxima').first);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(handler.currentTrack?.id, 10); // ordem por título: "Faixa 1", "Faixa 10"...
+      expect(
+        handler.currentTrack?.id,
+        10,
+      ); // ordem por título: "Faixa 1", "Faixa 10"...
 
       await tester.tap(find.byType(MiniPlayer));
       await tester.pump();

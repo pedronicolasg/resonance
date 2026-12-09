@@ -23,7 +23,8 @@ int _idFor(String name) {
   return -h - 1;
 }
 
-Future<List<Track>> scanDownloads(String dir, String coverDir) => Isolate.run(() => _scan(dir, coverDir));
+Future<List<Track>> scanDownloads(String dir, String coverDir) =>
+    Isolate.run(() => _scan(dir, coverDir));
 
 List<Track> _scan(String dir, String coverDir) {
   final folder = Directory(dir);
@@ -38,25 +39,31 @@ List<Track> _scan(String dir, String coverDir) {
       final cover = File(p.join(coverDir, '${-id}.jpg'));
       final stat = file.statSync();
       // Baixar de novo troca o arquivo: a capa em cache é refeita.
-      final needsCover = !cover.existsSync() || cover.lastModifiedSync().isBefore(stat.modified);
+      final needsCover =
+          !cover.existsSync() ||
+          cover.lastModifiedSync().isBefore(stat.modified);
       final md = readMetadata(file, getImage: needsCover);
-      if (needsCover && md.pictures.isNotEmpty) cover.writeAsBytesSync(md.pictures.first.bytes);
+      if (needsCover && md.pictures.isNotEmpty) {
+        cover.writeAsBytesSync(md.pictures.first.bytes);
+      }
       final title = md.title?.trim() ?? '';
       final artist = md.artist?.trim() ?? '';
-      out.add(Track(
-        id: id,
-        uri: file.uri.toString(),
-        displayName: name,
-        title: title.isEmpty ? p.basenameWithoutExtension(name) : title,
-        artist: artist.isEmpty ? unknownArtist : artist,
-        album: 'Downloads',
-        duration: md.duration ?? Duration.zero,
-        relativePath: downloadsRelativePath,
-        mimeType: 'audio/mpeg',
-        size: stat.size,
-        dateAdded: stat.modified.millisecondsSinceEpoch ~/ 1000,
-        coverPath: cover.existsSync() ? cover.path : null,
-      ));
+      out.add(
+        Track(
+          id: id,
+          uri: file.uri.toString(),
+          displayName: name,
+          title: title.isEmpty ? p.basenameWithoutExtension(name) : title,
+          artist: artist.isEmpty ? unknownArtist : artist,
+          album: 'Downloads',
+          duration: md.duration ?? Duration.zero,
+          relativePath: downloadsRelativePath,
+          mimeType: 'audio/mpeg',
+          size: stat.size,
+          dateAdded: stat.modified.millisecondsSinceEpoch ~/ 1000,
+          coverPath: cover.existsSync() ? cover.path : null,
+        ),
+      );
     } catch (_) {
       // arquivo ilegível não entra na biblioteca
     }

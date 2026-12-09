@@ -26,11 +26,20 @@ EqPreset? presetById(String id) {
 }
 
 /// Distribui a curva do preset em [bands] bandas (interpolação linear), limitada a [min,max] dB.
-List<double> expandPreset(List<double> shape, int bands, {double min = -12, double max = 12}) {
+List<double> expandPreset(
+  List<double> shape,
+  int bands, {
+  double min = -12,
+  double max = 12,
+}) {
   if (bands <= 0) return const [];
   if (bands == 1) return [shape[shape.length ~/ 2].clamp(min, max).toDouble()];
   return [
-    for (var i = 0; i < bands; i++) _sample(shape, i / (bands - 1) * (shape.length - 1)).clamp(min, max).toDouble()
+    for (var i = 0; i < bands; i++)
+      _sample(
+        shape,
+        i / (bands - 1) * (shape.length - 1),
+      ).clamp(min, max).toDouble(),
   ];
 }
 
@@ -40,5 +49,6 @@ double _sample(List<double> shape, double pos) {
   return shape[lo] + (shape[hi] - shape[lo]) * (pos - lo);
 }
 
-String formatHz(double hz) =>
-    hz >= 1000 ? '${(hz / 1000).toStringAsFixed(hz >= 10000 ? 0 : 1)} kHz' : '${hz.round()} Hz';
+String formatHz(double hz) => hz >= 1000
+    ? '${(hz / 1000).toStringAsFixed(hz >= 10000 ? 0 : 1)} kHz'
+    : '${hz.round()} Hz';

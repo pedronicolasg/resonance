@@ -25,9 +25,19 @@ class DesktopTitleBar extends StatelessWidget {
           SizedBox(width: host.nativeControls ? 84 : 14),
           const LogoMark(size: 28),
           const SizedBox(width: 10),
-          Text('RESONANCE', style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800, letterSpacing: 2.4)),
+          Text(
+            'RESONANCE',
+            style: context.tt.titleSmall!.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: 2.4,
+            ),
+          ),
           const SizedBox(width: 18),
-          _NavArrow(icon: Icons.arrow_back_rounded, tooltip: 'Voltar', onPressed: nav.canBack ? nav.back : null),
+          _NavArrow(
+            icon: Icons.arrow_back_rounded,
+            tooltip: 'Voltar',
+            onPressed: nav.canBack ? nav.back : null,
+          ),
           _NavArrow(
             icon: Icons.arrow_forward_rounded,
             tooltip: 'Avançar',
@@ -49,7 +59,11 @@ class DesktopTitleBar extends StatelessWidget {
 }
 
 class _NavArrow extends StatelessWidget {
-  const _NavArrow({required this.icon, required this.tooltip, required this.onPressed});
+  const _NavArrow({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
@@ -77,13 +91,22 @@ class WindowButtons extends StatelessWidget {
       valueListenable: host.maximized,
       builder: (context, maxed, _) => Row(
         children: [
-          _CaptionButton(kind: _Glyph.minimize, tooltip: 'Minimizar', onPressed: host.minimize),
+          _CaptionButton(
+            kind: _Glyph.minimize,
+            tooltip: 'Minimizar',
+            onPressed: host.minimize,
+          ),
           _CaptionButton(
             kind: maxed ? _Glyph.restore : _Glyph.maximize,
             tooltip: maxed ? 'Restaurar' : 'Maximizar',
             onPressed: host.toggleMaximize,
           ),
-          _CaptionButton(kind: _Glyph.close, tooltip: 'Fechar', onPressed: host.close, danger: true),
+          _CaptionButton(
+            kind: _Glyph.close,
+            tooltip: 'Fechar',
+            onPressed: host.close,
+            danger: true,
+          ),
         ],
       ),
     );
@@ -93,7 +116,12 @@ class WindowButtons extends StatelessWidget {
 enum _Glyph { minimize, maximize, restore, close }
 
 class _CaptionButton extends StatefulWidget {
-  const _CaptionButton({required this.kind, required this.tooltip, required this.onPressed, this.danger = false});
+  const _CaptionButton({
+    required this.kind,
+    required this.tooltip,
+    required this.onPressed,
+    this.danger = false,
+  });
   final _Glyph kind;
   final String tooltip;
   final VoidCallback onPressed;
@@ -122,9 +150,14 @@ class _CaptionButtonState extends State<_CaptionButton> {
           child: Container(
             width: 48,
             height: DesktopTitleBar.height,
-            color: _hover ? (widget.danger ? const Color(0xFFC42B1C) : c.surfaceHigh) : Colors.transparent,
+            color: _hover
+                ? (widget.danger ? const Color(0xFFC42B1C) : c.surfaceHigh)
+                : Colors.transparent,
             alignment: Alignment.center,
-            child: CustomPaint(size: const Size(10, 10), painter: _GlyphPainter(widget.kind, fg)),
+            child: CustomPaint(
+              size: const Size(10, 10),
+              painter: _GlyphPainter(widget.kind, fg),
+            ),
           ),
         ),
       ),
@@ -145,11 +178,21 @@ class _GlyphPainter extends CustomPainter {
       ..strokeWidth = 1.1;
     switch (kind) {
       case _Glyph.minimize:
-        canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), p);
+        canvas.drawLine(
+          Offset(0, size.height / 2),
+          Offset(size.width, size.height / 2),
+          p,
+        );
       case _Glyph.maximize:
-        canvas.drawRect(Rect.fromLTWH(0.5, 0.5, size.width - 1, size.height - 1), p);
+        canvas.drawRect(
+          Rect.fromLTWH(0.5, 0.5, size.width - 1, size.height - 1),
+          p,
+        );
       case _Glyph.restore:
-        canvas.drawRect(Rect.fromLTWH(0.5, 2.5, size.width - 2.5, size.height - 2.5), p);
+        canvas.drawRect(
+          Rect.fromLTWH(0.5, 2.5, size.width - 2.5, size.height - 2.5),
+          p,
+        );
         canvas.drawPath(
           Path()
             ..moveTo(2.5, 2.5)
@@ -166,5 +209,6 @@ class _GlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GlyphPainter old) => old.kind != kind || old.color != color;
+  bool shouldRepaint(_GlyphPainter old) =>
+      old.kind != kind || old.color != color;
 }

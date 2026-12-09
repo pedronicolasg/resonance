@@ -14,7 +14,8 @@ class BrowseTree {
 
   static String _enc(String s) => Uri.encodeComponent(s);
 
-  static String trackId(String context, String key) => 'trk:${_enc(context)}:${_enc(key)}';
+  static String trackId(String context, String key) =>
+      'trk:${_enc(context)}:${_enc(key)}';
 
   MediaItem _folder(String id, String title, [String? subtitle]) =>
       MediaItem(id: id, title: title, album: subtitle, playable: false);
@@ -27,8 +28,12 @@ class BrowseTree {
     if (ctx == 'recent') return app.autoTracks(AutoList.recentlyAdded);
     if (ctx == 'most') return app.autoTracks(AutoList.mostPlayed);
     if (ctx == 'played') return app.autoTracks(AutoList.recentlyPlayed);
-    if (ctx.startsWith('album:')) return app.albumNamed(ctx.substring(6))?.tracks ?? const [];
-    if (ctx.startsWith('artist:')) return app.artistNamed(ctx.substring(7))?.tracks ?? const [];
+    if (ctx.startsWith('album:')) {
+      return app.albumNamed(ctx.substring(6))?.tracks ?? const [];
+    }
+    if (ctx.startsWith('artist:')) {
+      return app.artistNamed(ctx.substring(7))?.tracks ?? const [];
+    }
     if (ctx.startsWith('pl:')) {
       final p = app.playlistById(ctx.substring(3));
       return p == null ? const [] : app.tracksOf(p);
@@ -51,9 +56,15 @@ class BrowseTree {
     }
     switch (parentId) {
       case 'albums':
-        return [for (final g in app.albums.take(_maxItems)) _folder('album:${g.name}', g.name, g.subtitle)];
+        return [
+          for (final g in app.albums.take(_maxItems))
+            _folder('album:${g.name}', g.name, g.subtitle),
+        ];
       case 'artists':
-        return [for (final g in app.artists.take(_maxItems)) _folder('artist:${g.name}', g.name, g.subtitle)];
+        return [
+          for (final g in app.artists.take(_maxItems))
+            _folder('artist:${g.name}', g.name, g.subtitle),
+        ];
       case 'playlists':
         return [for (final p in app.playlists) _folder('pl:${p.id}', p.name)];
     }
@@ -66,7 +77,7 @@ class BrowseTree {
           artist: t.artist,
           album: t.album,
           duration: t.duration,
-        )
+        ),
     ];
   }
 

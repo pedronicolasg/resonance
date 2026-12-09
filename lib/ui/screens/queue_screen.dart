@@ -7,7 +7,8 @@ import '../../state/app_scope.dart';
 import '../widgets/common.dart';
 
 void openQueue(BuildContext context) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const QueueScreen()));
+  Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const QueueScreen()));
 }
 
 class QueueScreen extends StatelessWidget {
@@ -56,30 +57,57 @@ class QueueScreen extends StatelessWidget {
                     child: InkWell(
                       onTap: () => handler.skipToQueueItem(i),
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
-                        child: Row(children: [
-                          CoverArt(track: t, size: 48, cut: 9, playing: isCurrent ? playing : null),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(t.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.titleMedium!.copyWith(
-                                      fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600)),
-                              Text(t.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
-                            ]),
-                          ),
-                          Text(formatDuration(t.duration), style: context.tt.labelMedium),
-                          ReorderableDragStartListener(
-                            index: i,
-                            child: const SizedBox(
-                              width: 48,
-                              height: 48,
-                              child: Icon(Icons.drag_handle_rounded),
+                        padding: const EdgeInsets.only(
+                          left: 16,
+                          top: 8,
+                          bottom: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            CoverArt(
+                              track: t,
+                              size: 48,
+                              cut: 9,
+                              playing: isCurrent ? playing : null,
                             ),
-                          ),
-                        ]),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.tt.titleMedium!.copyWith(
+                                      fontWeight: isCurrent
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    t.artist,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.tt.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              formatDuration(t.duration),
+                              style: context.tt.labelMedium,
+                            ),
+                            ReorderableDragStartListener(
+                              index: i,
+                              child: const SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Icon(Icons.drag_handle_rounded),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

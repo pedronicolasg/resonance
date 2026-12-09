@@ -53,7 +53,10 @@ class _NowPlayingInfo extends StatelessWidget {
         if (item == null || track == null) {
           return Align(
             alignment: Alignment.centerLeft,
-            child: Text('Escolha uma música para começar', style: context.dimStyle),
+            child: Text(
+              'Escolha uma música para começar',
+              style: context.dimStyle,
+            ),
           );
         }
         return Row(
@@ -78,7 +81,9 @@ class _NowPlayingInfo extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800),
+                    style: context.tt.titleSmall!.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   MouseRegion(
@@ -103,7 +108,9 @@ class _NowPlayingInfo extends StatelessWidget {
                 return IconButton(
                   tooltip: fav ? 'Remover dos favoritos' : 'Favoritar',
                   icon: Icon(
-                    fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    fav
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
                     color: fav ? c.text : c.textDim,
                   ),
                   onPressed: () => app.toggleFavorite(track),
@@ -133,7 +140,9 @@ class _Center extends StatelessWidget {
             final has = handler.currentTrack != null;
             final playing = s?.playing ?? false;
             final loading = s?.processingState == AudioProcessingState.loading;
-            final shuffle = (s?.shuffleMode ?? AudioServiceShuffleMode.none) != AudioServiceShuffleMode.none;
+            final shuffle =
+                (s?.shuffleMode ?? AudioServiceShuffleMode.none) !=
+                AudioServiceShuffleMode.none;
             final repeat = s?.repeatMode ?? AudioServiceRepeatMode.none;
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -145,8 +154,11 @@ class _Center extends StatelessWidget {
                       tip: shuffle ? 'Desativar aleatório' : 'Ativar aleatório',
                       icon: Icons.shuffle_rounded,
                       on: shuffle,
-                      onTap: () =>
-                          handler.setShuffleMode(shuffle ? AudioServiceShuffleMode.none : AudioServiceShuffleMode.all),
+                      onTap: () => handler.setShuffleMode(
+                        shuffle
+                            ? AudioServiceShuffleMode.none
+                            : AudioServiceShuffleMode.all,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     IconButton(
@@ -160,7 +172,9 @@ class _Center extends StatelessWidget {
                       size: 46,
                       playing: playing,
                       loading: loading,
-                      onPressed: !has ? () {} : (playing ? handler.pause : handler.play),
+                      onPressed: !has
+                          ? () {}
+                          : (playing ? handler.pause : handler.play),
                     ),
                     const SizedBox(width: 6),
                     IconButton(
@@ -176,12 +190,18 @@ class _Center extends StatelessWidget {
                         AudioServiceRepeatMode.one => 'Desativar repetição',
                         _ => 'Repetir esta música',
                       },
-                      icon: repeat == AudioServiceRepeatMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                      icon: repeat == AudioServiceRepeatMode.one
+                          ? Icons.repeat_one_rounded
+                          : Icons.repeat_rounded,
                       on: repeat != AudioServiceRepeatMode.none,
                       onTap: () => handler.setRepeatMode(switch (repeat) {
-                        AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
-                        AudioServiceRepeatMode.all || AudioServiceRepeatMode.group => AudioServiceRepeatMode.one,
-                        AudioServiceRepeatMode.one => AudioServiceRepeatMode.none,
+                        AudioServiceRepeatMode.none =>
+                          AudioServiceRepeatMode.all,
+                        AudioServiceRepeatMode.all ||
+                        AudioServiceRepeatMode.group =>
+                          AudioServiceRepeatMode.one,
+                        AudioServiceRepeatMode.one =>
+                          AudioServiceRepeatMode.none,
                       }),
                     ),
                   ],
@@ -191,7 +211,10 @@ class _Center extends StatelessWidget {
                   stream: handler.mediaItem,
                   builder: (context, item) => _SeekRow(
                     key: ValueKey(handler.currentTrack?.key),
-                    duration: item.data?.duration ?? handler.currentTrack?.duration ?? Duration.zero,
+                    duration:
+                        item.data?.duration ??
+                        handler.currentTrack?.duration ??
+                        Duration.zero,
                     enabled: has,
                   ),
                 ),
@@ -206,7 +229,12 @@ class _Center extends StatelessWidget {
 
 /// Embaralhar e repetir: ativo = ícone cheio + traço inclinado embaixo (como no celular).
 class _Toggle extends StatelessWidget {
-  const _Toggle({required this.tip, required this.icon, required this.on, required this.onTap});
+  const _Toggle({
+    required this.tip,
+    required this.icon,
+    required this.on,
+    required this.onTap,
+  });
   final String tip;
   final IconData icon;
   final bool on;
@@ -225,7 +253,11 @@ class _Toggle extends StatelessWidget {
           children: [
             Icon(icon, size: 22, color: on ? c.text : c.textDim),
             const SizedBox(height: 2),
-            SizedBox(width: 14, height: 3, child: on ? CustomPaint(painter: _Dash(c.text)) : null),
+            SizedBox(
+              width: 14,
+              height: 3,
+              child: on ? CustomPaint(painter: _Dash(c.text)) : null,
+            ),
           ],
         ),
       ),
@@ -277,7 +309,8 @@ class _SeekRowState extends State<_SeekRow> {
       stream: handler.positionStream,
       builder: (context, snap) {
         final pos = snap.data?.inMilliseconds ?? 0;
-        final frac = _drag ?? (total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0));
+        final frac =
+            _drag ?? (total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0));
         final shown = Duration(milliseconds: (total * frac).round());
         return Row(
           children: [
@@ -291,8 +324,10 @@ class _SeekRowState extends State<_SeekRow> {
             ),
             Expanded(
               child: SliderTheme(
-                data: SliderTheme.of(context)
-                    .copyWith(thumbShape: const _SlantThumb(), overlayShape: SliderComponentShape.noOverlay),
+                data: SliderTheme.of(context).copyWith(
+                  thumbShape: const _SlantThumb(),
+                  overlayShape: SliderComponentShape.noOverlay,
+                ),
                 child: Slider(
                   semanticFormatterCallback: (v) =>
                       '${formatDuration(Duration(milliseconds: (total * v).round()))} de ${formatDuration(widget.duration)}',
@@ -300,7 +335,9 @@ class _SeekRowState extends State<_SeekRow> {
                   onChanged: can ? (v) => setState(() => _drag = v) : null,
                   onChangeEnd: can
                       ? (v) {
-                          handler.seek(Duration(milliseconds: (total * v).round()));
+                          handler.seek(
+                            Duration(milliseconds: (total * v).round()),
+                          );
                           setState(() => _drag = null);
                         }
                       : null,
@@ -309,7 +346,10 @@ class _SeekRowState extends State<_SeekRow> {
             ),
             SizedBox(
               width: 44,
-              child: Text(formatDuration(can ? widget.duration : Duration.zero), style: context.tt.labelMedium),
+              child: Text(
+                formatDuration(can ? widget.duration : Duration.zero),
+                style: context.tt.labelMedium,
+              ),
             ),
           ],
         );
@@ -326,7 +366,8 @@ class _SlantThumb extends SliderComponentShape {
   static const _h = 16.0;
 
   @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(_w + 4, _h);
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size(_w + 4, _h);
 
   @override
   void paint(
@@ -350,7 +391,10 @@ class _SlantThumb extends SliderComponentShape {
       ..lineTo(center.dx + _w / 2 - skew / 2, center.dy + _h / 2)
       ..lineTo(center.dx - _w / 2 - skew / 2, center.dy + _h / 2)
       ..close();
-    context.canvas.drawPath(path, Paint()..color = sliderTheme.thumbColor ?? const Color(0xFFFFFFFF));
+    context.canvas.drawPath(
+      path,
+      Paint()..color = sliderTheme.thumbColor ?? const Color(0xFFFFFFFF),
+    );
   }
 }
 
@@ -389,11 +433,19 @@ class _RightControlsState extends State<_RightControls> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               panelToggle('lyrics', Icons.lyrics_outlined, 'Letra'),
-              panelToggle('queue', Icons.queue_music_rounded, 'Fila de reprodução'),
+              panelToggle(
+                'queue',
+                Icons.queue_music_rounded,
+                'Fila de reprodução',
+              ),
               IconButton(
                 tooltip: v == 0 ? 'Ativar o som' : 'Silenciar',
                 icon: Icon(
-                  v == 0 ? Icons.volume_off_rounded : (v < 0.5 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
+                  v == 0
+                      ? Icons.volume_off_rounded
+                      : (v < 0.5
+                            ? Icons.volume_down_rounded
+                            : Icons.volume_up_rounded),
                 ),
                 onPressed: () {
                   if (v == 0) {
@@ -408,11 +460,13 @@ class _RightControlsState extends State<_RightControls> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 104),
                   child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(overlayShape: SliderComponentShape.noOverlay),
+                    data: SliderTheme.of(context)
+                        .copyWith(overlayShape: SliderComponentShape.noOverlay),
                     child: Slider(
                       value: v,
                       label: '${(v * 100).round()}%',
-                      semanticFormatterCallback: (x) => 'Volume ${(x * 100).round()}%',
+                      semanticFormatterCallback: (x) =>
+                          'Volume ${(x * 100).round()}%',
                       onChanged: app.setVolume,
                     ),
                   ),

@@ -41,13 +41,17 @@ class DesktopSidebar extends StatelessWidget {
                   _NavItem(
                     icon: Icons.album_rounded,
                     label: 'Álbuns',
-                    selected: route.page == DesktopPage.albums || route.page == DesktopPage.album,
+                    selected:
+                        route.page == DesktopPage.albums ||
+                        route.page == DesktopPage.album,
                     onTap: () => nav.go(DesktopRoute.albums),
                   ),
                   _NavItem(
                     icon: Icons.person_rounded,
                     label: 'Artistas',
-                    selected: route.page == DesktopPage.artists || route.page == DesktopPage.artist,
+                    selected:
+                        route.page == DesktopPage.artists ||
+                        route.page == DesktopPage.artist,
                     onTap: () => nav.go(DesktopRoute.artists),
                   ),
                   const _GroupLabel('Coleção'),
@@ -60,7 +64,8 @@ class DesktopSidebar extends StatelessWidget {
                     _NavItem(
                       icon: icon,
                       label: AppController.autoTitle(list),
-                      selected: route.page == DesktopPage.auto && route.auto == list,
+                      selected:
+                          route.page == DesktopPage.auto && route.auto == list,
                       onTap: () => nav.go(DesktopRoute.autoList(list)),
                     ),
                   _GroupLabel(
@@ -76,7 +81,10 @@ class DesktopSidebar extends StatelessWidget {
                   if (app.playlists.isEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-                      child: Text('Crie uma playlist ou arraste músicas para cá.', style: context.dimStyle),
+                      child: Text(
+                        'Crie uma playlist ou arraste músicas para cá.',
+                        style: context.dimStyle,
+                      ),
                     ),
                   for (final p in app.playlists) _PlaylistItem(playlist: p),
                 ],
@@ -98,8 +106,16 @@ class DesktopSidebar extends StatelessWidget {
     );
   }
 
-  static Future<void> _create(BuildContext context, AppController app, DesktopNav nav) async {
-    final name = await promptName(context, title: 'Nova playlist', action: 'Criar');
+  static Future<void> _create(
+    BuildContext context,
+    AppController app,
+    DesktopNav nav,
+  ) async {
+    final name = await promptName(
+      context,
+      title: 'Nova playlist',
+      action: 'Criar',
+    );
     if (name == null) return;
     final p = await app.createPlaylist(name);
     nav.go(DesktopRoute.playlist(p.id));
@@ -120,7 +136,12 @@ class _GroupLabel extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(text, style: context.tt.titleSmall!.copyWith(color: context.rt.textDim)),
+              child: Text(
+                text,
+                style: context.tt.titleSmall!.copyWith(
+                  color: context.rt.textDim,
+                ),
+              ),
             ),
             ?trailing,
           ],
@@ -184,15 +205,22 @@ class _NavItemState extends State<_NavItem> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
-            onSecondaryTapUp: widget.onSecondary == null ? null : (d) => widget.onSecondary!(d.globalPosition),
+            onSecondaryTapUp: widget.onSecondary == null
+                ? null
+                : (d) => widget.onSecondary!(d.globalPosition),
             child: Container(
               height: 40,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: ShapeDecoration(
                 color: bg,
                 shape: BeveledRectangleBorder(
-                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(10), bottomRight: Radius.circular(10)),
-                  side: lit ? BorderSide(color: c.text, width: 1.2) : BorderSide.none,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(10),
+                    bottomRight: Radius.circular(10),
+                  ),
+                  side: lit
+                      ? BorderSide(color: c.text, width: 1.2)
+                      : BorderSide.none,
                 ),
               ),
               child: Row(
@@ -213,7 +241,9 @@ class _NavItemState extends State<_NavItem> {
                   if (widget.count != null)
                     Text(
                       '${widget.count}',
-                      style: context.tt.labelMedium!.copyWith(color: sel ? c.inverse : c.textDim),
+                      style: context.tt.labelMedium!.copyWith(
+                        color: sel ? c.inverse : c.textDim,
+                      ),
                     ),
                 ],
               ),
@@ -235,7 +265,8 @@ class _PlaylistItem extends StatelessWidget {
     final app = AppScope.of(context);
     final nav = DesktopScope.of(context);
     final route = nav.current;
-    final selected = route.page == DesktopPage.playlist && route.name == playlist.id;
+    final selected =
+        route.page == DesktopPage.playlist && route.name == playlist.id;
     return DragTarget<List<String>>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (d) async {
@@ -260,7 +291,12 @@ class _PlaylistItem extends StatelessWidget {
     );
   }
 
-  Future<void> _menu(BuildContext context, AppController app, DesktopNav nav, Offset pos) async {
+  Future<void> _menu(
+    BuildContext context,
+    AppController app,
+    DesktopNav nav,
+    Offset pos,
+  ) async {
     final choice = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
@@ -275,7 +311,12 @@ class _PlaylistItem extends StatelessWidget {
       case 'play':
         await app.playAll(app.tracksOf(playlist));
       case 'rename':
-        final name = await promptName(context, title: 'Renomear playlist', action: 'Salvar', initial: playlist.name);
+        final name = await promptName(
+          context,
+          title: 'Renomear playlist',
+          action: 'Salvar',
+          initial: playlist.name,
+        );
         if (name != null) await app.renamePlaylist(playlist.id, name);
       case 'delete':
         await confirmDeletePlaylist(context, app, nav, playlist);
@@ -284,20 +325,35 @@ class _PlaylistItem extends StatelessWidget {
 }
 
 /// Confirma e exclui a playlist; se ela estava aberta, volta para Músicas.
-Future<void> confirmDeletePlaylist(BuildContext context, AppController app, DesktopNav nav, Playlist p) async {
+Future<void> confirmDeletePlaylist(
+  BuildContext context,
+  AppController app,
+  DesktopNav nav,
+  Playlist p,
+) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
       title: const Text('Excluir playlist?'),
-      content: Text('"${p.name}" será removida. As músicas continuam na sua pasta Music.'),
+      content: Text(
+        '"${p.name}" será removida. As músicas continuam na sua pasta Music.',
+      ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Excluir')),
+        TextButton(
+          onPressed: () => Navigator.of(d).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(d).pop(true),
+          child: const Text('Excluir'),
+        ),
       ],
     ),
   );
   if (ok != true) return;
   await app.deletePlaylist(p.id);
   final cur = nav.current;
-  if (cur.page == DesktopPage.playlist && cur.name == p.id) nav.replaceCurrent(DesktopRoute.songs);
+  if (cur.page == DesktopPage.playlist && cur.name == p.id) {
+    nav.replaceCurrent(DesktopRoute.songs);
+  }
 }

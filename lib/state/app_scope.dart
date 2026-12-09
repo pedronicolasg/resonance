@@ -10,5 +10,6 @@ class AppScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<AppScope>()!.controller;
 
   @override
-  bool updateShouldNotify(AppScope oldWidget) => controller != oldWidget.controller;
+  bool updateShouldNotify(AppScope oldWidget) =>
+      controller != oldWidget.controller;
 }

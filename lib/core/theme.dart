@@ -47,16 +47,23 @@ class RTheme extends ThemeExtension<RTheme> {
 
   /// Chanfro diagonal em dois cantos opostos, como os cortes da logo.
   ShapeBorder cut(double r, {bool flip = false}) => BeveledRectangleBorder(
-        borderRadius: flip
-            ? BorderRadius.only(topRight: Radius.circular(r), bottomLeft: Radius.circular(r))
-            : BorderRadius.only(topLeft: Radius.circular(r), bottomRight: Radius.circular(r)),
-      );
+    borderRadius: flip
+        ? BorderRadius.only(
+            topRight: Radius.circular(r),
+            bottomLeft: Radius.circular(r),
+          )
+        : BorderRadius.only(
+            topLeft: Radius.circular(r),
+            bottomRight: Radius.circular(r),
+          ),
+  );
 
   @override
   RTheme copyWith() => this;
 
   @override
-  RTheme lerp(ThemeExtension<RTheme>? other, double t) => t < 0.5 ? this : (other as RTheme? ?? this);
+  RTheme lerp(ThemeExtension<RTheme>? other, double t) =>
+      t < 0.5 ? this : (other as RTheme? ?? this);
 }
 
 extension RThemeContext on BuildContext {
@@ -93,15 +100,21 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
     onInverseSurface: c.inverse,
   );
 
-  TextStyle s(double size, FontWeight w, {double ls = 0, double h = 1.25, Color? color, bool tab = false}) =>
-      TextStyle(
-        fontSize: size,
-        fontWeight: w,
-        letterSpacing: ls,
-        height: h,
-        color: color ?? c.text,
-        fontFeatures: tab ? _tabular : null,
-      );
+  TextStyle s(
+    double size,
+    FontWeight w, {
+    double ls = 0,
+    double h = 1.25,
+    Color? color,
+    bool tab = false,
+  }) => TextStyle(
+    fontSize: size,
+    fontWeight: w,
+    letterSpacing: ls,
+    height: h,
+    color: color ?? c.text,
+    fontFeatures: tab ? _tabular : null,
+  );
 
   // Escala Material 3 mapeada para papéis; pesos altos dão a voz da marca.
   final textTheme = TextTheme(
@@ -120,7 +133,13 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
   );
 
   final buttonShape = WidgetStatePropertyAll<OutlinedBorder>(
-      BeveledRectangleBorder(borderRadius: BorderRadius.only(topLeft: const Radius.circular(14), bottomRight: const Radius.circular(14))));
+    BeveledRectangleBorder(
+      borderRadius: BorderRadius.only(
+        topLeft: const Radius.circular(14),
+        bottomRight: const Radius.circular(14),
+      ),
+    ),
+  );
   const buttonSize = WidgetStatePropertyAll(Size(64, 48));
 
   final base = ThemeData(
@@ -135,9 +154,11 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
     splashColor: c.text.withValues(alpha: 0.10),
     highlightColor: c.text.withValues(alpha: 0.06),
     dividerTheme: DividerThemeData(color: c.outline, thickness: 1, space: 1),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-    }),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.bg,
       surfaceTintColor: Colors.transparent,
@@ -148,7 +169,10 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
       titleTextStyle: textTheme.titleLarge,
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(foregroundColor: c.text, minimumSize: const Size(48, 48)),
+      style: IconButton.styleFrom(
+        foregroundColor: c.text,
+        minimumSize: const Size(48, 48),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
@@ -157,7 +181,9 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
         shape: buttonShape,
         minimumSize: buttonSize,
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20),
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -167,7 +193,9 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
         shape: buttonShape,
         minimumSize: buttonSize,
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 20)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 20),
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -182,9 +210,11 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
         shape: buttonShape,
         side: WidgetStatePropertyAll(BorderSide(color: c.outline)),
         backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? c.text : Colors.transparent),
+          (s) => s.contains(WidgetState.selected) ? c.text : Colors.transparent,
+        ),
         foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? c.inverse : c.text),
+          (s) => s.contains(WidgetState.selected) ? c.inverse : c.text,
+        ),
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
       ),
     ),
@@ -192,10 +222,18 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
       labelStyle: textTheme.bodyMedium!.copyWith(color: c.textDim),
       floatingLabelStyle: textTheme.labelMedium!.copyWith(color: c.text),
       hintStyle: textTheme.bodyMedium!.copyWith(color: c.textDim),
-      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.outline)),
-      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.text, width: 2)),
-      errorBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.danger)),
-      focusedErrorBorder: UnderlineInputBorder(borderSide: BorderSide(color: c.danger, width: 2)),
+      enabledBorder: UnderlineInputBorder(
+        borderSide: BorderSide(color: c.outline),
+      ),
+      focusedBorder: UnderlineInputBorder(
+        borderSide: BorderSide(color: c.text, width: 2),
+      ),
+      errorBorder: UnderlineInputBorder(
+        borderSide: BorderSide(color: c.danger),
+      ),
+      focusedErrorBorder: UnderlineInputBorder(
+        borderSide: BorderSide(color: c.danger, width: 2),
+      ),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: c.text,
@@ -207,14 +245,27 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
       surfaceTintColor: Colors.transparent,
       indicatorColor: c.surfaceHigh,
       indicatorShape: BeveledRectangleBorder(
-          borderRadius: BorderRadius.only(topLeft: const Radius.circular(12), bottomRight: const Radius.circular(12))),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(12),
+          bottomRight: const Radius.circular(12),
+        ),
+      ),
       height: 68,
       elevation: 0,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => textTheme.labelMedium!.copyWith(
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => textTheme.labelMedium!.copyWith(
           color: s.contains(WidgetState.selected) ? c.text : c.textDim,
-          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500)),
+          fontWeight: s.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+        ),
+      ),
       iconTheme: WidgetStateProperty.resolveWith(
-          (s) => IconThemeData(color: s.contains(WidgetState.selected) ? c.text : c.textDim, size: 24)),
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? c.text : c.textDim,
+          size: 24,
+        ),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surfaceHigh,
@@ -229,7 +280,9 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
       modalBackgroundColor: c.surface,
       showDragHandle: true,
       dragHandleColor: c.outline,
-      shape: BeveledRectangleBorder(borderRadius: BorderRadius.only(topLeft: const Radius.circular(24))),
+      shape: BeveledRectangleBorder(
+        borderRadius: BorderRadius.only(topLeft: const Radius.circular(24)),
+      ),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surfaceHigh,
@@ -262,27 +315,40 @@ ThemeData buildTheme(RTheme c, {bool desktop = false}) {
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.text : Colors.transparent),
+        (s) => s.contains(WidgetState.selected) ? c.text : Colors.transparent,
+      ),
       checkColor: WidgetStatePropertyAll(c.inverse),
       side: BorderSide(color: c.textDim, width: 1.5),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.inverse : c.textDim),
+        (s) => s.contains(WidgetState.selected) ? c.inverse : c.textDim,
+      ),
       trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.text : c.surfaceHigh),
+        (s) => s.contains(WidgetState.selected) ? c.text : c.surfaceHigh,
+      ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.text : c.outline),
+        (s) => s.contains(WidgetState.selected) ? c.text : c.outline,
+      ),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.text, linearTrackColor: c.outline),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.text,
+      linearTrackColor: c.outline,
+    ),
   );
   return desktop ? _desktopTweaks(base, c, textTheme) : base;
 }
 
 ThemeData _desktopTweaks(ThemeData base, RTheme c, TextTheme textTheme) {
   const compact = WidgetStatePropertyAll(Size(56, 40));
-  final cutButton = WidgetStatePropertyAll<OutlinedBorder>(BeveledRectangleBorder(
-      borderRadius: BorderRadius.only(topLeft: const Radius.circular(10), bottomRight: const Radius.circular(10))));
+  final cutButton = WidgetStatePropertyAll<OutlinedBorder>(
+    BeveledRectangleBorder(
+      borderRadius: BorderRadius.only(
+        topLeft: const Radius.circular(10),
+        bottomRight: const Radius.circular(10),
+      ),
+    ),
+  );
   return base.copyWith(
     visualDensity: VisualDensity.compact,
     hoverColor: c.text.withValues(alpha: 0.07),
@@ -290,7 +356,10 @@ ThemeData _desktopTweaks(ThemeData base, RTheme c, TextTheme textTheme) {
     splashFactory: NoSplash.splashFactory,
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-          (s) => c.textDim.withValues(alpha: s.contains(WidgetState.hovered) ? 0.7 : 0.4)),
+        (s) => c.textDim.withValues(
+          alpha: s.contains(WidgetState.hovered) ? 0.7 : 0.4,
+        ),
+      ),
       thickness: const WidgetStatePropertyAll(8),
       radius: Radius.zero,
       thumbVisibility: const WidgetStatePropertyAll(false),
@@ -299,37 +368,56 @@ ThemeData _desktopTweaks(ThemeData base, RTheme c, TextTheme textTheme) {
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 450),
       decoration: ShapeDecoration(color: c.text, shape: c.cut(6)),
-      textStyle: textTheme.labelMedium!.copyWith(color: c.inverse, fontWeight: FontWeight.w600),
+      textStyle: textTheme.labelMedium!.copyWith(
+        color: c.inverse,
+        fontWeight: FontWeight.w600,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(foregroundColor: c.text, minimumSize: const Size(36, 36), iconSize: 22),
+      style: IconButton.styleFrom(
+        foregroundColor: c.text,
+        minimumSize: const Size(36, 36),
+        iconSize: 22,
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: base.filledButtonTheme.style!.copyWith(
         minimumSize: compact,
         shape: cutButton,
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 18),
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: base.outlinedButtonTheme.style!.copyWith(
         minimumSize: compact,
         shape: cutButton,
-        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 18),
+        ),
       ),
     ),
-    textButtonTheme: TextButtonThemeData(style: base.textButtonTheme.style!.copyWith(minimumSize: compact)),
+    textButtonTheme: TextButtonThemeData(
+      style: base.textButtonTheme.style!.copyWith(minimumSize: compact),
+    ),
     popupMenuTheme: base.popupMenuTheme.copyWith(
       elevation: 0,
       shape: BeveledRectangleBorder(
-        borderRadius: BorderRadius.only(topLeft: const Radius.circular(12), bottomRight: const Radius.circular(12)),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(12),
+          bottomRight: const Radius.circular(12),
+        ),
         side: BorderSide(color: c.outline),
       ),
     ),
     dialogTheme: base.dialogTheme.copyWith(
       shape: BeveledRectangleBorder(
-        borderRadius: BorderRadius.only(topLeft: const Radius.circular(22), bottomRight: const Radius.circular(22)),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(22),
+          bottomRight: const Radius.circular(22),
+        ),
         side: BorderSide(color: c.outline),
       ),
     ),
@@ -340,7 +428,11 @@ ThemeData _desktopTweaks(ThemeData base, RTheme c, TextTheme textTheme) {
       thumbColor: c.text,
       overlayColor: c.text.withValues(alpha: 0.1),
       trackShape: const RectangularSliderTrackShape(),
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6, elevation: 0, pressedElevation: 0),
+      thumbShape: const RoundSliderThumbShape(
+        enabledThumbRadius: 6,
+        elevation: 0,
+        pressedElevation: 0,
+      ),
       overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
     ),
   );

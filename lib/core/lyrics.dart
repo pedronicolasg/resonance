@@ -31,7 +31,10 @@ class Lyrics {
 }
 
 final _timeTag = RegExp(r'\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]');
-final _offsetTag = RegExp(r'^\[offset:\s*([+-]?\d+)\s*\]$', caseSensitive: false);
+final _offsetTag = RegExp(
+  r'^\[offset:\s*([+-]?\d+)\s*\]$',
+  caseSensitive: false,
+);
 final _metaTag = RegExp(r'^\[[a-zA-Z]+:.*\]$');
 
 /// Lê LRC (várias marcas por linha, `[offset:]`) ou texto simples.
@@ -66,9 +69,13 @@ Lyrics parseLyrics(String raw) {
       final min = int.parse(m.group(1)!);
       final sec = int.parse(m.group(2)!);
       final frac = m.group(3);
-      final ms = frac == null ? 0 : int.parse(frac.padRight(3, '0').substring(0, 3));
+      final ms = frac == null
+          ? 0
+          : int.parse(frac.padRight(3, '0').substring(0, 3));
       final total = (min * 60 + sec) * 1000 + ms + offsetMs;
-      timed.add(LyricLine(Duration(milliseconds: total < 0 ? 0 : total), rest.trim()));
+      timed.add(
+        LyricLine(Duration(milliseconds: total < 0 ? 0 : total), rest.trim()),
+      );
     }
   }
 
@@ -83,5 +90,7 @@ Lyrics parseLyrics(String raw) {
   while (plain.isNotEmpty && plain.last.isEmpty) {
     plain.removeLast();
   }
-  return Lyrics([for (final l in plain) LyricLine(Duration.zero, l)], synced: false);
+  return Lyrics([
+    for (final l in plain) LyricLine(Duration.zero, l),
+  ], synced: false);
 }

@@ -21,10 +21,17 @@ void main() {
     addTearDown(() => root.deleteSync(recursive: true));
     final fresh = Platform.environment['RESONANCE_TEST_FETCH'] == '1';
     final manager = DownloadManager(
-      extractor: DesktopExtractor(DesktopTools('${root.path}/tools', environment: fresh ? {
-        'PATH': '',
-        'SystemRoot': Platform.environment['SystemRoot'] ?? '',
-      } : null)),
+      extractor: DesktopExtractor(
+        DesktopTools(
+          '${root.path}/tools',
+          environment: fresh
+              ? {
+                  'PATH': '',
+                  'SystemRoot': Platform.environment['SystemRoot'] ?? '',
+                }
+              : null,
+        ),
+      ),
       dir: '${root.path}/Music/Downloads',
       stagingDir: '${root.path}/parciais',
       notifier: NoDownloadNotifier(),
@@ -53,7 +60,12 @@ void main() {
     expect(manager.status, DownloadStatus.idle);
     expect(Directory(manager.dir).listSync(), isEmpty);
     final staging = Directory('${root.path}/parciais');
-    expect(staging.existsSync() ? staging.listSync(recursive: true).whereType<File>() : [], isEmpty);
+    expect(
+      staging.existsSync()
+          ? staging.listSync(recursive: true).whereType<File>()
+          : [],
+      isEmpty,
+    );
   }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('playlist: baixa faixa a faixa, com capa quadrada, e cancelar mantém as prontas', () async {
@@ -70,7 +82,9 @@ void main() {
       if (++done == 2) manager.cancel();
     };
     // Filmes abertos da Blender Foundation (CC-BY).
-    await manager.start('https://www.youtube.com/playlist?list=PL6B3937A5D230E335');
+    await manager.start(
+      'https://www.youtube.com/playlist?list=PL6B3937A5D230E335',
+    );
     expect(manager.status, DownloadStatus.idle, reason: manager.error);
     expect(manager.total, greaterThan(10));
     final files = Directory(manager.dir).listSync().whereType<File>().toList();

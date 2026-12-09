@@ -53,9 +53,15 @@ Future<Color?> accentFromFile(String path) async {
   Color? result;
   try {
     final bytes = await File(path).readAsBytes();
-    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 32, targetHeight: 32);
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: 32,
+      targetHeight: 32,
+    );
     final frame = await codec.getNextFrame();
-    final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final data = await frame.image.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
     frame.image.dispose();
     codec.dispose();
     if (data != null) result = pickAccent(data.buffer.asUint8List());

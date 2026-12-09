@@ -19,7 +19,8 @@ class QueueModel {
   List<Track> get items => List.unmodifiable(_order);
   int get length => _order.length;
   bool get isEmpty => _order.isEmpty;
-  Track? get current => index >= 0 && index < _order.length ? _order[index] : null;
+  Track? get current =>
+      index >= 0 && index < _order.length ? _order[index] : null;
 
   void setQueue(List<Track> tracks, int start) {
     _original = List.of(tracks);

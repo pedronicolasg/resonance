@@ -14,30 +14,63 @@ import 'music_scope.dart';
 
 /// Extensões de áudio que o RESONANCE lista no desktop.
 const desktopAudioExtensions = {
-  'mp3', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'wma', 'aif', 'aiff', 'alac', 'ape', 'mka', 'webm', //
+  'mp3',
+  'flac',
+  'm4a',
+  'aac',
+  'ogg',
+  'oga',
+  'opus',
+  'wav',
+  'wma',
+  'aif',
+  'aiff',
+  'alac',
+  'ape',
+  'mka',
+  'webm', //
 };
 
-const _coverNames = ['cover', 'folder', 'front', 'album', 'albumart', 'artwork'];
+const _coverNames = [
+  'cover',
+  'folder',
+  'front',
+  'album',
+  'albumart',
+  'artwork',
+];
 const _coverExts = ['jpg', 'jpeg', 'png', 'webp'];
 
 /// Pasta Music do usuário em cada sistema. `RESONANCE_MUSIC_DIR` sobrepõe (útil para testes).
 Directory resolveMusicDirectory({Map<String, String>? environment}) {
   final env = environment ?? Platform.environment;
   final override = env['RESONANCE_MUSIC_DIR'];
-  if (override != null && override.trim().isNotEmpty) return Directory(override.trim());
+  if (override != null && override.trim().isNotEmpty) {
+    return Directory(override.trim());
+  }
   if (Platform.isWindows) {
-    final profile = env['USERPROFILE'] ?? '${env['HOMEDRIVE'] ?? 'C:'}${env['HOMEPATH'] ?? r'\'}';
+    final profile =
+        env['USERPROFILE'] ??
+        '${env['HOMEDRIVE'] ?? 'C:'}${env['HOMEPATH'] ?? r'\'}';
     return Directory(p.join(profile, 'Music'));
   }
   final home = env['HOME'] ?? '';
   if (Platform.isLinux) {
     // XDG: ~/.config/user-dirs.dirs pode apontar a pasta de música para outro lugar.
     try {
-      final conf = File(p.join(env['XDG_CONFIG_HOME'] ?? p.join(home, '.config'), 'user-dirs.dirs'));
+      final conf = File(
+        p.join(
+          env['XDG_CONFIG_HOME'] ?? p.join(home, '.config'),
+          'user-dirs.dirs',
+        ),
+      );
       if (conf.existsSync()) {
         for (final line in conf.readAsLinesSync()) {
-          final m = RegExp(r'^\s*XDG_MUSIC_DIR\s*=\s*"?([^"]+)"?\s*$').firstMatch(line);
-          if (m != null) return Directory(m.group(1)!.replaceFirst(r'$HOME', home));
+          final m = RegExp(r'^\s*XDG_MUSIC_DIR\s*=\s*"?([^"]+)"?\s*$')
+              .firstMatch(line);
+          if (m != null) {
+            return Directory(m.group(1)!.replaceFirst(r'$HOME', home));
+          }
         }
       }
     } catch (_) {}
@@ -63,7 +96,8 @@ class DesktopLibrarySource implements LibrarySource {
   Directory? _support;
 
   Future<Directory> _supportDir() async {
-    final d = _support ??= _supportOverride ?? await getApplicationSupportDirectory();
+    final d = _support ??=
+        _supportOverride ?? await getApplicationSupportDirectory();
     await d.create(recursive: true);
     return d;
   }
@@ -91,9 +125,12 @@ class DesktopLibrarySource implements LibrarySource {
     try {
       if (await cacheFile.exists()) {
         final raw = jsonDecode(await cacheFile.readAsString());
-        if (raw is Map && raw['v'] == _cacheVersion && raw['root'] == musicDir.path) {
+        if (raw is Map &&
+            raw['v'] == _cacheVersion &&
+            raw['root'] == musicDir.path) {
           cache = {
-            for (final e in (raw['files'] as Map).entries) e.key as String: Map<String, Object?>.from(e.value as Map),
+            for (final e in (raw['files'] as Map).entries)
+              e.key as String: Map<String, Object?>.from(e.value as Map),
           };
         }
       }
@@ -111,7 +148,10 @@ class DesktopLibrarySource implements LibrarySource {
 
     _files.clear();
     for (final m in found) {
-      _files[m['id'] as int] = _TrackFile(m['path'] as String, m['mtime'] as int);
+      _files[m['id'] as int] = _TrackFile(
+        m['path'] as String,
+        m['mtime'] as int,
+      );
     }
     try {
       await cacheFile.writeAsString(
@@ -133,7 +173,9 @@ class DesktopLibrarySource implements LibrarySource {
     try {
       _watch = musicDir.watch(recursive: true).listen((e) {
         final ext = p.extension(e.path).replaceFirst('.', '').toLowerCase();
-        if (ext.isEmpty || desktopAudioExtensions.contains(ext)) _handler?.call('libraryChanged');
+        if (ext.isEmpty || desktopAudioExtensions.contains(ext)) {
+          _handler?.call('libraryChanged');
+        }
       }, onError: (_) {});
     } catch (_) {
       // Sem observador neste sistema: a biblioteca atualiza ao abrir/voltar ao app.
@@ -183,7 +225,10 @@ class DesktopLibrarySource implements LibrarySource {
     try {
       final picked = await openFile(
         acceptedTypeGroups: const [
-          XTypeGroup(label: 'Imagens', extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp']),
+          XTypeGroup(
+            label: 'Imagens',
+            extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp'],
+          ),
         ],
       );
       if (picked == null) return null;
@@ -236,7 +281,11 @@ class DesktopLibrarySource implements LibrarySource {
   Future<void> openBatterySettings() async {}
 
   @override
-  Future<void> updateWidget({required String title, required String artist, required bool playing}) async {}
+  Future<void> updateWidget({
+    required String title,
+    required String artist,
+    required bool playing,
+  }) async {}
 
   @override
   Future<String?> takeLaunchAction() async => null;
@@ -276,7 +325,10 @@ String _mimeFor(String ext) => switch (ext) {
 
 /// Lê a pasta [root] e devolve um mapa por arquivo de áudio, no formato que o
 /// [LibraryRepository] espera. Reaproveita [cache] para arquivos que não mudaram.
-List<Map<String, Object?>> scanMusicDirectory(String root, Map<String, Map<String, Object?>> cache) {
+List<Map<String, Object?>> scanMusicDirectory(
+  String root,
+  Map<String, Map<String, Object?>> cache,
+) {
   final result = <Map<String, Object?>>[];
   final entries = Directory(root).listSync(recursive: true, followLinks: false);
   for (final entity in entries) {
@@ -293,7 +345,9 @@ List<Map<String, Object?>> scanMusicDirectory(String root, Map<String, Map<Strin
     }
     final mtime = stat.modified.millisecondsSinceEpoch;
     final cached = cache[entity.path];
-    if (cached != null && cached['mtime'] == mtime && cached['size'] == stat.size) {
+    if (cached != null &&
+        cached['mtime'] == mtime &&
+        cached['size'] == stat.size) {
       result.add(cached);
       continue;
     }
@@ -302,7 +356,13 @@ List<Map<String, Object?>> scanMusicDirectory(String root, Map<String, Map<Strin
   return result;
 }
 
-Map<String, Object?> _readTrack(File file, String rel, String ext, FileStat stat, int mtime) {
+Map<String, Object?> _readTrack(
+  File file,
+  String rel,
+  String ext,
+  FileStat stat,
+  int mtime,
+) {
   String? title, artist, album;
   int year = 0, track = 0, durationMs = 0;
   try {
@@ -319,7 +379,9 @@ Map<String, Object?> _readTrack(File file, String rel, String ext, FileStat stat
   final slash = rel.lastIndexOf('/');
   final folder = slash < 0 ? '' : '${rel.substring(0, slash)}/';
   final relativePath = 'Music/$folder';
-  final created = stat.changed.isBefore(stat.modified) ? stat.changed : stat.modified;
+  final created = stat.changed.isBefore(stat.modified)
+      ? stat.changed
+      : stat.modified;
   return {
     'id': stableId('$relativePath${p.basename(file.path)}'),
     'uri': Uri.file(file.path).toString(),
@@ -356,7 +418,9 @@ Uint8List? extractArtwork(String path) {
       if (e is! File) continue;
       final name = p.basenameWithoutExtension(e.path).toLowerCase();
       final ext = p.extension(e.path).replaceFirst('.', '').toLowerCase();
-      if (_coverNames.contains(name) && _coverExts.contains(ext)) return e.readAsBytesSync();
+      if (_coverNames.contains(name) && _coverExts.contains(ext)) {
+        return e.readAsBytesSync();
+      }
     }
   } catch (_) {}
   return null;

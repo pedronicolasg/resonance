@@ -26,7 +26,8 @@ class Release {
 }
 
 const _ytDlp = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download';
-const _ffmpeg = 'https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download';
+const _ffmpeg =
+    'https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download';
 const _deno = 'https://github.com/denoland/deno/releases/latest/download';
 
 /// O que baixar para [tool] em cada sistema; null = não há fonte oficial.
@@ -53,7 +54,11 @@ Release? releaseFor(String tool, String os, {required bool arm}) {
       final name = os == 'windows'
           ? 'ffmpeg-master-latest-win64-gpl.zip'
           : 'ffmpeg-master-latest-${arm ? 'linuxarm64' : 'linux64'}-gpl.tar.xz';
-      return Release('$_ffmpeg/$name', '$_ffmpeg/checksums.sha256', archive: true);
+      return Release(
+        '$_ffmpeg/$name',
+        '$_ffmpeg/checksums.sha256',
+        archive: true,
+      );
   }
   return null;
 }
@@ -64,7 +69,9 @@ String? expectedSha256(String sums, String fileName) {
   final lines = sums.split('\n');
   for (final line in lines) {
     final parts = line.trim().split(RegExp(r'\s+'));
-    if (parts.length == 2 && parts[1].replaceFirst('*', '') == fileName) return parts[0].toLowerCase();
+    if (parts.length == 2 && parts[1].replaceFirst('*', '') == fileName) {
+      return parts[0].toLowerCase();
+    }
   }
   // Arquivo de uma soma só (Deno): vale a única que houver.
   final all = hex.allMatches(sums).toList();
@@ -72,14 +79,19 @@ String? expectedSha256(String sums, String fileName) {
 }
 
 class ToolPaths {
-  const ToolPaths({required this.ytDlp, required this.ffmpegDir, required this.deno});
+  const ToolPaths({
+    required this.ytDlp,
+    required this.ffmpegDir,
+    required this.deno,
+  });
   final String ytDlp;
   final String ffmpegDir;
   final String deno;
 }
 
 class DesktopTools {
-  DesktopTools(this.dir, {Map<String, String>? environment}) : _env = environment ?? Platform.environment;
+  DesktopTools(this.dir, {Map<String, String>? environment})
+    : _env = environment ?? Platform.environment;
 
   /// Pasta das ferramentas baixadas pelo app.
   final String dir;
@@ -92,7 +104,11 @@ class DesktopTools {
     final folders = [
       ...path.split(Platform.isWindows ? ';' : ':'),
       // Apps abertos pela interface do macOS/Linux não herdam o PATH do terminal.
-      if (!Platform.isWindows) ...['/opt/homebrew/bin', '/usr/local/bin', '${_env['HOME']}/.local/bin'],
+      if (!Platform.isWindows) ...[
+        '/opt/homebrew/bin',
+        '/usr/local/bin',
+        '${_env['HOME']}/.local/bin',
+      ],
     ];
     for (final folder in folders) {
       if (folder.isEmpty) continue;
@@ -108,11 +124,18 @@ class DesktopTools {
   }
 
   /// Caminhos prontos para uso, baixando o que faltar.
-  Future<ToolPaths> ensure({required void Function(String note) onNote, required bool Function() cancelled}) async {
+  Future<ToolPaths> ensure({
+    required void Function(String note) onNote,
+    required bool Function() cancelled,
+  }) async {
     var ytDlp = installed('yt-dlp');
     final own = _managed('yt-dlp');
     // Uma cópia própria só existe se faltava ou se a instalada envelheceu: vale a mais nova.
-    if (own != null && (ytDlp == null || (await _version(own)).compareTo(await _version(ytDlp)) > 0)) ytDlp = own;
+    if (own != null &&
+        (ytDlp == null ||
+            (await _version(own)).compareTo(await _version(ytDlp)) > 0)) {
+      ytDlp = own;
+    }
     ytDlp ??= await fetch('yt-dlp', onNote: onNote, cancelled: cancelled);
 
     var ffmpeg = installed('ffmpeg');
@@ -122,7 +145,10 @@ class DesktopTools {
           : await fetch('ffmpeg', onNote: onNote, cancelled: cancelled);
     }
 
-    final deno = installed('deno') ?? _managed('deno') ?? await fetch('deno', onNote: onNote, cancelled: cancelled);
+    final deno =
+        installed('deno') ??
+        _managed('deno') ??
+        await fetch('deno', onNote: onNote, cancelled: cancelled);
     return ToolPaths(ytDlp: ytDlp, ffmpegDir: p.dirname(ffmpeg!), deno: deno);
   }
 
@@ -135,22 +161,42 @@ class DesktopTools {
   }
 
   Future<bool> _isArm() async =>
-      !Platform.isWindows && RegExp('aarch64|arm64').hasMatch('${(await Process.run('uname', ['-m'])).stdout}');
+      !Platform.isWindows &&
+      RegExp('aarch64|arm64')
+          .hasMatch('${(await Process.run('uname', ['-m'])).stdout}');
 
   /// Baixa a publicação oficial de [tool], confere a soma e instala em [dir].
-  Future<String> fetch(String tool, {required void Function(String note) onNote, required bool Function() cancelled}) async {
-    final release = releaseFor(tool, Platform.operatingSystem, arm: await _isArm());
+  Future<String> fetch(
+    String tool, {
+    required void Function(String note) onNote,
+    required bool Function() cancelled,
+  }) async {
+    final release = releaseFor(
+      tool,
+      Platform.operatingSystem,
+      arm: await _isArm(),
+    );
     if (release == null) {
-      throw ToolException('Instale o $tool e tente de novo: brew install $tool');
+      throw ToolException(
+        'Instale o $tool e tente de novo: brew install $tool',
+      );
     }
     onNote('Baixando $tool…');
     await Directory(dir).create(recursive: true);
     final work = await Directory(dir).createTemp('baixando-');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 30);
     try {
-      final sums = await (await _get(client, release.sumsUrl)).transform(const SystemEncoding().decoder).join();
+      final sums = await (await _get(
+        client,
+        release.sumsUrl,
+      )).transform(const SystemEncoding().decoder).join();
       final expected = expectedSha256(sums, release.fileName);
-      if (expected == null) throw ToolException('Sem soma de verificação para ${release.fileName}.');
+      if (expected == null) {
+        throw ToolException(
+          'Sem soma de verificação para ${release.fileName}.',
+        );
+      }
 
       final file = File(p.join(work.path, release.fileName));
       final response = await _get(client, release.url);
@@ -169,7 +215,9 @@ class DesktopTools {
         await sink.close();
       }
       if ('${await sha256.bind(file.openRead()).first}' != expected) {
-        throw ToolException('O download do $tool veio corrompido (SHA-256 não confere).');
+        throw ToolException(
+          'O download do $tool veio corrompido (SHA-256 não confere).',
+        );
       }
 
       final names = tool == 'ffmpeg' ? ['ffmpeg', 'ffprobe'] : [tool];
@@ -179,7 +227,9 @@ class DesktopTools {
       }
       final found = work.listSync(recursive: true).whereType<File>().toList();
       for (final name in names) {
-        final source = release.archive ? found.firstWhere((f) => p.basename(f.path) == _exe(name)) : file;
+        final source = release.archive
+            ? found.firstWhere((f) => p.basename(f.path) == _exe(name))
+            : file;
         final target = p.join(dir, _exe(name));
         await source.rename(target);
         if (!Platform.isWindows) await Process.run('chmod', ['+x', target]);
@@ -197,7 +247,9 @@ class DesktopTools {
 
   Future<HttpClientResponse> _get(HttpClient client, String url) async {
     final response = await (await client.getUrl(Uri.parse(url))).close();
-    if (response.statusCode != 200) throw ToolException('HTTP ${response.statusCode} ao baixar $url');
+    if (response.statusCode != 200) {
+      throw ToolException('HTTP ${response.statusCode} ao baixar $url');
+    }
     return response;
   }
 
@@ -205,13 +257,19 @@ class DesktopTools {
     final ProcessResult result;
     if (Platform.isWindows) {
       // O tar do Windows (bsdtar) abre zip; um tar do Git no PATH não abriria.
-      final tar = p.join(_env['SystemRoot'] ?? r'C:\Windows', 'System32', 'tar.exe');
+      final tar = p.join(
+        _env['SystemRoot'] ?? r'C:\Windows',
+        'System32',
+        'tar.exe',
+      );
       result = await Process.run(tar, ['-xf', archive, '-C', into]);
     } else if (Platform.isLinux && archive.endsWith('.zip')) {
       result = await Process.run('unzip', ['-q', archive, '-d', into]);
     } else {
       result = await Process.run('tar', ['-xf', archive, '-C', into]);
     }
-    if (result.exitCode != 0) throw ToolException('Não foi possível descompactar: ${result.stderr}');
+    if (result.exitCode != 0) {
+      throw ToolException('Não foi possível descompactar: ${result.stderr}');
+    }
   }
 }

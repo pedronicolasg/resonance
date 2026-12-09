@@ -24,7 +24,11 @@ class PlayerLoadException implements Exception {
 
 /// Faixas de frequência do equalizador do aparelho.
 class EqualizerInfo {
-  const EqualizerInfo({required this.minDb, required this.maxDb, required this.frequencies});
+  const EqualizerInfo({
+    required this.minDb,
+    required this.maxDb,
+    required this.frequencies,
+  });
   final double minDb;
   final double maxDb;
 

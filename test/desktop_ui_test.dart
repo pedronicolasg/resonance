@@ -44,7 +44,11 @@ Future<DesktopRig> pumpDesktop(
     ],
   );
   final engine = FakeEngine();
-  final handler = ResonanceHandler(engine: engine, artwork: NoArtwork(), persistence: prefs);
+  final handler = ResonanceHandler(
+    engine: engine,
+    artwork: NoArtwork(),
+    persistence: prefs,
+  );
   final app = AppController(
     source: source,
     repository: LibraryRepository(source),
@@ -80,30 +84,36 @@ Future<void> ctrlTap(WidgetTester tester, Finder f) async {
 }
 
 void main() {
-  testWidgets('abre direto na biblioteca, sem splash, com tabela, sidebar e barra do player', (tester) async {
-    final rig = await pumpDesktop(tester);
-    expect(find.text('Músicas'), findsWidgets);
-    expect(find.text('Música 01'), findsOneWidget);
-    expect(find.text('30 músicas'), findsOneWidget);
-    expect(find.text('RESONANCE'), findsOneWidget);
-    expect(find.text('Escolha uma música para começar'), findsOneWidget);
-    // sidebar
-    for (final label in [
-      'Álbuns',
-      'Artistas',
-      'Tocadas recentemente',
-      'Mais tocadas',
-      'Adicionadas recentemente',
-      'Ajustes',
-    ]) {
-      expect(find.text(label), findsOneWidget, reason: label);
-    }
-    expect(find.text('Favoritas'), findsWidgets); // lateral e filtro da tabela
-    // colunas da tabela
-    expect(find.text('Título'), findsOneWidget);
-    expect(find.text('Duração'), findsOneWidget);
-    await finishDesktop(tester, rig);
-  });
+  testWidgets(
+    'abre direto na biblioteca, sem splash, com tabela, sidebar e barra do player',
+    (tester) async {
+      final rig = await pumpDesktop(tester);
+      expect(find.text('Músicas'), findsWidgets);
+      expect(find.text('Música 01'), findsOneWidget);
+      expect(find.text('30 músicas'), findsOneWidget);
+      expect(find.text('RESONANCE'), findsOneWidget);
+      expect(find.text('Escolha uma música para começar'), findsOneWidget);
+      // sidebar
+      for (final label in [
+        'Álbuns',
+        'Artistas',
+        'Tocadas recentemente',
+        'Mais tocadas',
+        'Adicionadas recentemente',
+        'Ajustes',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(
+        find.text('Favoritas'),
+        findsWidgets,
+      ); // lateral e filtro da tabela
+      // colunas da tabela
+      expect(find.text('Título'), findsOneWidget);
+      expect(find.text('Duração'), findsOneWidget);
+      await finishDesktop(tester, rig);
+    },
+  );
 
   testWidgets('duplo clique toca; clique simples só seleciona', (tester) async {
     final rig = await pumpDesktop(tester);
@@ -129,45 +139,50 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('atalhos: espaço pausa e toca, Ctrl+setas pulam, M silencia, setas ajustam o volume', (tester) async {
-    final rig = await pumpDesktop(tester);
-    await doubleTap(tester, find.text('Música 01'));
-    expect(rig.engine.state.playing, isTrue);
+  testWidgets(
+    'atalhos: espaço pausa e toca, Ctrl+setas pulam, M silencia, setas ajustam o volume',
+    (tester) async {
+      final rig = await pumpDesktop(tester);
+      await doubleTap(tester, find.text('Música 01'));
+      expect(rig.engine.state.playing, isTrue);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(rig.engine.state.playing, isFalse);
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(rig.engine.state.playing, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(rig.engine.state.playing, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(rig.engine.state.playing, isTrue);
 
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(rig.handler.currentTrack?.title, 'Música 02');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(rig.handler.currentTrack?.title, 'Música 01');
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(rig.handler.currentTrack?.title, 'Música 02');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(rig.handler.currentTrack?.title, 'Música 01');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(rig.app.volume, 0);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(rig.app.volume, greaterThan(0));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(rig.app.volume, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(rig.app.volume, greaterThan(0));
 
-    await rig.app.setVolume(0.5);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(rig.app.volume, closeTo(0.55, 0.001));
-    expect(rig.engine.volume, closeTo(0.55, 0.001));
-    await finishDesktop(tester, rig);
-  });
+      await rig.app.setVolume(0.5);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(rig.app.volume, closeTo(0.55, 0.001));
+      expect(rig.engine.volume, closeTo(0.55, 0.001));
+      await finishDesktop(tester, rig);
+    },
+  );
 
-  testWidgets('espaço e M digitados na busca não acionam atalhos', (tester) async {
+  testWidgets('espaço e M digitados na busca não acionam atalhos', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await doubleTap(tester, find.text('Música 01'));
     expect(rig.engine.state.playing, isTrue);
@@ -181,7 +196,9 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('busca filtra a tabela e Ctrl+F leva o foco para o campo', (tester) async {
+  testWidgets('busca filtra a tabela e Ctrl+F leva o foco para o campo', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
@@ -197,7 +214,9 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('Ctrl+clique seleciona várias e a barra de lote enfileira', (tester) async {
+  testWidgets('Ctrl+clique seleciona várias e a barra de lote enfileira', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await tester.tap(find.text('Música 01'));
     await tester.pump(const Duration(milliseconds: 100));
@@ -206,32 +225,41 @@ void main() {
     expect(find.text('3 selecionadas'), findsOneWidget);
     await tester.tap(find.byTooltip('Adicionar à fila'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(rig.handler.model.items.map((t) => t.title), ['Música 01', 'Música 03', 'Música 05']);
+    expect(rig.handler.model.items.map((t) => t.title), [
+      'Música 01',
+      'Música 03',
+      'Música 05',
+    ]);
     expect(find.text('3 selecionadas'), findsNothing);
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('Shift+clique seleciona um intervalo; Ctrl+A seleciona tudo; Esc limpa', (tester) async {
-    final rig = await pumpDesktop(tester);
-    await tester.tap(find.text('Música 02'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.tap(find.text('Música 05'));
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('4 selecionadas'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('4 selecionadas'), findsNothing);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('30 selecionadas'), findsOneWidget);
-    await finishDesktop(tester, rig);
-  });
+  testWidgets(
+    'Shift+clique seleciona um intervalo; Ctrl+A seleciona tudo; Esc limpa',
+    (tester) async {
+      final rig = await pumpDesktop(tester);
+      await tester.tap(find.text('Música 02'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(find.text('Música 05'));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('4 selecionadas'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('4 selecionadas'), findsNothing);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('30 selecionadas'), findsOneWidget);
+      await finishDesktop(tester, rig);
+    },
+  );
 
-  testWidgets('botão direito abre o menu de contexto com as ações', (tester) async {
+  testWidgets('botão direito abre o menu de contexto com as ações', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await tester.tap(find.text('Música 04'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
@@ -250,35 +278,43 @@ void main() {
     }
     await tester.tap(find.text('Favoritar').last);
     await tester.pumpAndSettle();
-    expect(rig.app.favorites, contains(rig.app.tracks.firstWhere((t) => t.title == 'Música 04').key));
+    expect(
+      rig.app.favorites,
+      contains(rig.app.tracks.firstWhere((t) => t.title == 'Música 04').key),
+    );
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('navega por álbuns, artistas e detalhe; voltar e avançar funcionam', (tester) async {
-    final rig = await pumpDesktop(tester);
-    await tester.tap(find.text('Álbuns'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('4 álbuns'), findsOneWidget);
-    await tester.tap(find.text('Álbum 1').first);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Reproduzir'), findsOneWidget);
-    expect(find.text('Aleatório'), findsOneWidget);
-    await tester.tap(find.byTooltip('Voltar'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('4 álbuns'), findsOneWidget);
-    await tester.tap(find.byTooltip('Avançar'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Reproduzir'), findsOneWidget);
-    await tester.tap(find.text('Artistas'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('3 artistas'), findsOneWidget);
-    await tester.tap(find.text('Artista 2').first);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Reproduzir'), findsOneWidget);
-    await finishDesktop(tester, rig);
-  });
+  testWidgets(
+    'navega por álbuns, artistas e detalhe; voltar e avançar funcionam',
+    (tester) async {
+      final rig = await pumpDesktop(tester);
+      await tester.tap(find.text('Álbuns'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('4 álbuns'), findsOneWidget);
+      await tester.tap(find.text('Álbum 1').first);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Reproduzir'), findsOneWidget);
+      expect(find.text('Aleatório'), findsOneWidget);
+      await tester.tap(find.byTooltip('Voltar'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('4 álbuns'), findsOneWidget);
+      await tester.tap(find.byTooltip('Avançar'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Reproduzir'), findsOneWidget);
+      await tester.tap(find.text('Artistas'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('3 artistas'), findsOneWidget);
+      await tester.tap(find.text('Artista 2').first);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Reproduzir'), findsOneWidget);
+      await finishDesktop(tester, rig);
+    },
+  );
 
-  testWidgets('clicar no artista da linha abre a página do artista', (tester) async {
+  testWidgets('clicar no artista da linha abre a página do artista', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await tester.tap(find.text('Artista 1').first);
     await tester.pump(const Duration(milliseconds: 400));
@@ -287,7 +323,9 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('playlists: criar, ver, reordenar na lateral e excluir', (tester) async {
+  testWidgets('playlists: criar, ver, reordenar na lateral e excluir', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await tester.tap(find.byTooltip('Nova playlist'));
     await tester.pump(const Duration(milliseconds: 600));
@@ -326,7 +364,9 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('arrastar uma música para a playlist na lateral a adiciona', (tester) async {
+  testWidgets('arrastar uma música para a playlist na lateral a adiciona', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     final p = await rig.app.createPlaylist('Alvo');
     await tester.pump(const Duration(milliseconds: 300));
@@ -340,11 +380,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await g.up();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(rig.app.playlistById(p.id)!.keys, [rig.app.tracks.firstWhere((t) => t.title == 'Música 05').key]);
+    expect(rig.app.playlistById(p.id)!.keys, [
+      rig.app.tracks.firstWhere((t) => t.title == 'Música 05').key,
+    ]);
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('painéis: fila, letra e tocando agora abrem, trocam e fecham', (tester) async {
+  testWidgets('painéis: fila, letra e tocando agora abrem, trocam e fecham', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester);
     await doubleTap(tester, find.text('Música 01'));
     await tester.tap(find.byTooltip('Fila de reprodução'));
@@ -356,7 +400,11 @@ void main() {
     expect(find.text('Sem letra para esta música'), findsOneWidget);
     await tester.tap(find.text('Tocando'));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.scrollUntilVisible(find.text('Mostrar na pasta'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(
+      find.text('Mostrar na pasta'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Mostrar na pasta'), findsOneWidget);
     await tester.tap(find.byTooltip('Fechar painel'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -370,38 +418,61 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('ajustes: seções do desktop, segundo plano e iniciar com o sistema', (tester) async {
-    final rig = await pumpDesktop(tester);
-    await tester.tap(find.text('Ajustes'));
-    await tester.pump(const Duration(milliseconds: 500));
-    for (final t in [
-      'Aparência',
-      'Reprodução',
-      'Janela e segundo plano',
-      'Continuar tocando ao fechar a janela',
-      'Iniciar com o sistema',
-    ]) {
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
-    expect(rig.app.keepPlaying, isTrue);
-    // alterna "Iniciar com o sistema"
-    await tester.pump(const Duration(milliseconds: 100));
-    final switches = find.byType(Switch);
-    expect(switches, findsWidgets);
-    await tester.scrollUntilVisible(find.text('Pasta de músicas'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.scrollUntilVisible(find.text('Atalhos de teclado'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Reproduzir ou pausar'), findsOneWidget);
-    await finishDesktop(tester, rig);
-  });
+  testWidgets(
+    'ajustes: seções do desktop, segundo plano e iniciar com o sistema',
+    (tester) async {
+      final rig = await pumpDesktop(tester);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pump(const Duration(milliseconds: 500));
+      for (final t in [
+        'Aparência',
+        'Reprodução',
+        'Janela e segundo plano',
+        'Continuar tocando ao fechar a janela',
+        'Iniciar com o sistema',
+      ]) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(rig.app.keepPlaying, isTrue);
+      // alterna "Iniciar com o sistema"
+      await tester.pump(const Duration(milliseconds: 100));
+      final switches = find.byType(Switch);
+      expect(switches, findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Pasta de músicas'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.scrollUntilVisible(
+        find.text('Atalhos de teclado'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Reproduzir ou pausar'), findsOneWidget);
+      await finishDesktop(tester, rig);
+    },
+  );
 
-  testWidgets('tema claro e janela mínima 960x600 não estouram o layout', (tester) async {
-    final rig = await pumpDesktop(tester, size: const Size(960, 600), prefsValues: {'theme': 'light'});
+  testWidgets('tema claro e janela mínima 960x600 não estouram o layout', (
+    tester,
+  ) async {
+    final rig = await pumpDesktop(
+      tester,
+      size: const Size(960, 600),
+      prefsValues: {'theme': 'light'},
+    );
     await doubleTap(tester, find.text('Música 01'));
     await tester.tap(find.byTooltip('Fila de reprodução'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
-    for (final dest in ['Álbuns', 'Artistas', 'Favoritas', 'Ajustes', 'Músicas']) {
+    for (final dest in [
+      'Álbuns',
+      'Artistas',
+      'Favoritas',
+      'Ajustes',
+      'Músicas',
+    ]) {
       await tester.tap(find.text(dest).first);
       await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull, reason: dest);
@@ -409,32 +480,43 @@ void main() {
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('botões da janela: minimizar, maximizar e fechar chegam ao host', (tester) async {
-    final rig = await pumpDesktop(tester);
-    expect(find.byTooltip('Minimizar'), findsOneWidget);
-    expect(rig.host.maximized.value, isFalse);
-    await tester.tap(find.byTooltip('Maximizar'));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(rig.host.maximized.value, isTrue);
-    expect(find.byTooltip('Restaurar'), findsOneWidget);
-    await finishDesktop(tester, rig);
-  });
+  testWidgets(
+    'botões da janela: minimizar, maximizar e fechar chegam ao host',
+    (tester) async {
+      final rig = await pumpDesktop(tester);
+      expect(find.byTooltip('Minimizar'), findsOneWidget);
+      expect(rig.host.maximized.value, isFalse);
+      await tester.tap(find.byTooltip('Maximizar'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(rig.host.maximized.value, isTrue);
+      expect(find.byTooltip('Restaurar'), findsOneWidget);
+      await finishDesktop(tester, rig);
+    },
+  );
 
-  testWidgets('biblioteca vazia mostra onde colocar as músicas', (tester) async {
+  testWidgets('biblioteca vazia mostra onde colocar as músicas', (
+    tester,
+  ) async {
     final rig = await pumpDesktop(tester, tracks: 0);
     expect(find.text('Nenhuma música na pasta Music'), findsOneWidget);
     expect(find.text('Abrir pasta'), findsOneWidget);
     await finishDesktop(tester, rig);
   });
 
-  testWidgets('a interface de celular continua sem a janela de computador', (tester) async {
+  testWidgets('a interface de celular continua sem a janela de computador', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await PreferencesStore.open();
     final source = FakeLibrarySource(raw: [rawTrack(1)]);
-    final handler = ResonanceHandler(engine: FakeEngine(), artwork: NoArtwork(), persistence: prefs);
+    final handler = ResonanceHandler(
+      engine: FakeEngine(),
+      artwork: NoArtwork(),
+      persistence: prefs,
+    );
     final app = AppController(
       source: source,
       repository: LibraryRepository(source),

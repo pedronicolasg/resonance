@@ -34,9 +34,18 @@ class SettingsScreen extends StatelessWidget {
                   child: SegmentedButton<ThemeMode>(
                     showSelectedIcon: false,
                     segments: const [
-                      ButtonSegment(value: ThemeMode.system, label: Text('Automático')),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('Escuro')),
-                      ButtonSegment(value: ThemeMode.light, label: Text('Claro')),
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text('Automático'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text('Escuro'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text('Claro'),
+                      ),
                     ],
                     selected: {app.themeMode},
                     onSelectionChanged: (s) => app.setThemeMode(s.first),
@@ -48,14 +57,18 @@ class SettingsScreen extends StatelessWidget {
                 value: app.coverColors,
                 onChanged: app.setCoverColors,
                 title: const Text('Cores da capa'),
-                subtitle: const Text('A tela Tocando agora ganha um tom da capa do álbum.'),
+                subtitle: const Text(
+                  'A tela Tocando agora ganha um tom da capa do álbum.',
+                ),
               ),
               const _Divider(),
               SwitchListTile(
                 value: app.visualizer,
                 onChanged: app.setVisualizer,
                 title: const Text('Barras animadas'),
-                subtitle: const Text('Animação decorativa enquanto a música toca.'),
+                subtitle: const Text(
+                  'Animação decorativa enquanto a música toca.',
+                ),
               ),
             ]),
             _Section('Reprodução', [
@@ -74,18 +87,25 @@ class SettingsScreen extends StatelessWidget {
                 value: app.gapless,
                 onChanged: app.setGapless,
                 title: const Text('Sem pausa entre músicas'),
-                subtitle: const Text('Uma música emenda na outra, sem silêncio.'),
+                subtitle: const Text(
+                  'Uma música emenda na outra, sem silêncio.',
+                ),
               ),
               const _Divider(),
               _CrossfadeTile(app: app),
               const _Divider(),
               _ActionTile(
                 title: 'Equalizador e volume',
-                subtitle: app.fx.eqEnabled ? 'Equalizador ligado' : 'Graves, agudos e reforço de volume',
+                subtitle: app.fx.eqEnabled
+                    ? 'Equalizador ligado'
+                    : 'Graves, agudos e reforço de volume',
                 onTap: () => openEqualizer(context),
               ),
               const _Divider(),
-              const _InfoTile('Botão do fone', '1 toque pausa, 2 pulam, 3 voltam'),
+              const _InfoTile(
+                'Botão do fone',
+                '1 toque pausa, 2 pulam, 3 voltam',
+              ),
               const _Divider(),
               _ActionTile(
                 title: 'A música para com a tela apagada?',
@@ -104,17 +124,28 @@ class SettingsScreen extends StatelessWidget {
                 title: 'Atualizar biblioteca',
                 subtitle: 'Última vez: ${_fmt(app.lastScan)}',
                 loading: app.status == LibraryStatus.loading,
-                onTap: app.status == LibraryStatus.loading ? null : () => app.scan(),
+                onTap: app.status == LibraryStatus.loading
+                    ? null
+                    : () => app.scan(),
               ),
             ]),
             _Section('Permissões', [
-              _InfoTile('Acesso às músicas', app.permissionGranted ? 'Permitido' : 'Não permitido'),
+              _InfoTile(
+                'Acesso às músicas',
+                app.permissionGranted ? 'Permitido' : 'Não permitido',
+              ),
               const _Divider(),
               if (!app.permissionGranted) ...[
-                _ActionTile(title: 'Permitir acesso', onTap: () => app.scan(requestPermission: true)),
+                _ActionTile(
+                  title: 'Permitir acesso',
+                  onTap: () => app.scan(requestPermission: true),
+                ),
                 const _Divider(),
               ],
-              _ActionTile(title: 'Abrir ajustes do app', onTap: app.source.openAppSettings),
+              _ActionTile(
+                title: 'Abrir ajustes do app',
+                onTap: app.source.openAppSettings,
+              ),
             ]),
             _Section('Sobre', [
               _InfoTile('Criado por', appCreator),
@@ -146,21 +177,27 @@ class _Section extends StatelessWidget {
     final c = context.rt;
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(title, style: context.tt.titleMedium!.copyWith(color: c.textDim)),
-        ),
-        Material(
-          color: c.surface,
-          clipBehavior: Clip.antiAlias,
-          shape: BeveledRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: c.outline),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              title,
+              style: context.tt.titleMedium!.copyWith(color: c.textDim),
+            ),
           ),
-          child: Column(children: children),
-        ),
-      ]),
+          Material(
+            color: c.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: BeveledRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: c.outline),
+            ),
+            child: Column(children: children),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -183,26 +220,41 @@ class _CrossfadeTileState extends State<_CrossfadeTile> {
     final label = v == 0 ? 'Desligado' : '${v.round()} s';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text('Transição suave', style: context.tt.bodyLarge)),
-          Text(label, style: context.tt.bodyLarge!.copyWith(color: context.rt.textDim)),
-        ]),
-        const SizedBox(height: 2),
-        Text('Uma música se mistura com a próxima.', style: context.tt.bodySmall),
-        Slider(
-          min: 0,
-          max: 12,
-          divisions: 12,
-          value: v,
-          label: label,
-          onChanged: (x) => setState(() => _drag = x),
-          onChangeEnd: (x) {
-            setState(() => _drag = null);
-            widget.app.setCrossfade(x.round());
-          },
-        ),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text('Transição suave', style: context.tt.bodyLarge),
+              ),
+              Text(
+                label,
+                style: context.tt.bodyLarge!.copyWith(
+                  color: context.rt.textDim,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Uma música se mistura com a próxima.',
+            style: context.tt.bodySmall,
+          ),
+          Slider(
+            min: 0,
+            max: 12,
+            divisions: 12,
+            value: v,
+            label: label,
+            onChanged: (x) => setState(() => _drag = x),
+            onChangeEnd: (x) {
+              setState(() => _drag = null);
+              widget.app.setCrossfade(x.round());
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -210,7 +262,8 @@ class _CrossfadeTileState extends State<_CrossfadeTile> {
 class _Divider extends StatelessWidget {
   const _Divider();
   @override
-  Widget build(BuildContext context) => Divider(height: 1, thickness: 1, color: context.rt.outline);
+  Widget build(BuildContext context) =>
+      Divider(height: 1, thickness: 1, color: context.rt.outline);
 }
 
 class _InfoTile extends StatelessWidget {
@@ -223,20 +276,31 @@ class _InfoTile extends StatelessWidget {
     final t = context.tt;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: t.bodyLarge),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Text(value,
-              textAlign: TextAlign.end, style: t.bodyLarge!.copyWith(color: context.rt.textDim)),
-        ),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: t.bodyLarge),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: t.bodyLarge!.copyWith(color: context.rt.textDim),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _ActionTile extends StatelessWidget {
-  const _ActionTile({required this.title, this.subtitle, this.onTap, this.loading = false});
+  const _ActionTile({
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.loading = false,
+  });
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -249,7 +313,11 @@ class _ActionTile extends StatelessWidget {
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: loading
-          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
           : const Icon(Icons.chevron_right_rounded),
     );
   }

@@ -18,7 +18,8 @@ class DesktopSettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final host = DesktopScope.hostOf(context);
-    final mac = isDesktopPlatform && Theme.of(context).platform == TargetPlatform.macOS;
+    final mac =
+        isDesktopPlatform && Theme.of(context).platform == TargetPlatform.macOS;
     final mod = mac ? '⌘' : 'Ctrl';
     return ListenableBuilder(
       listenable: app,
@@ -39,11 +40,22 @@ class DesktopSettingsView extends StatelessWidget {
                       title: 'Tema',
                       control: SegmentedButton<ThemeMode>(
                         showSelectedIcon: false,
-                        style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+                        style: SegmentedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
                         segments: const [
-                          ButtonSegment(value: ThemeMode.system, label: Text('Automático')),
-                          ButtonSegment(value: ThemeMode.dark, label: Text('Escuro')),
-                          ButtonSegment(value: ThemeMode.light, label: Text('Claro')),
+                          ButtonSegment(
+                            value: ThemeMode.system,
+                            label: Text('Automático'),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.dark,
+                            label: Text('Escuro'),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.light,
+                            label: Text('Claro'),
+                          ),
                         ],
                         selected: {app.themeMode},
                         onSelectionChanged: (s) => app.setThemeMode(s.first),
@@ -52,24 +64,36 @@ class DesktopSettingsView extends StatelessWidget {
                     _Row(
                       title: 'Cores da capa',
                       description: 'O painel Tocando agora ganha um tom da capa do álbum.',
-                      control: Switch(value: app.coverColors, onChanged: app.setCoverColors),
+                      control: Switch(
+                        value: app.coverColors,
+                        onChanged: app.setCoverColors,
+                      ),
                     ),
                     _Row(
                       title: 'Barras animadas',
-                      description: 'Animação decorativa enquanto a música toca.',
-                      control: Switch(value: app.visualizer, onChanged: app.setVisualizer),
+                      description:
+                          'Animação decorativa enquanto a música toca.',
+                      control: Switch(
+                        value: app.visualizer,
+                        onChanged: app.setVisualizer,
+                      ),
                     ),
                   ]),
                   _Section('Reprodução', [
                     _Row(
                       title: 'Sem pausa entre músicas',
                       description: 'Uma música emenda na outra, sem silêncio.',
-                      control: Switch(value: app.gapless, onChanged: app.setGapless),
+                      control: Switch(
+                        value: app.gapless,
+                        onChanged: app.setGapless,
+                      ),
                     ),
                     _CrossfadeRow(app: app),
                     _Row(
                       title: 'Equalizador e volume',
-                      description: app.fx.eqEnabled ? 'Equalizador ligado' : 'Graves, agudos e reforço de volume',
+                      description: app.fx.eqEnabled
+                          ? 'Equalizador ligado'
+                          : 'Graves, agudos e reforço de volume',
                       control: OutlinedButton(
                         onPressed: () => showEqualizerDialog(context),
                         child: const Text('Abrir'),
@@ -82,7 +106,10 @@ class DesktopSettingsView extends StatelessWidget {
                       description: app.keepPlaying
                           ? 'O RESONANCE vai para a bandeja do sistema e a música não para. Para sair de vez, use Sair no menu da bandeja.'
                           : 'Fechar a janela encerra o RESONANCE e a música.',
-                      control: Switch(value: app.keepPlaying, onChanged: app.setKeepPlaying),
+                      control: Switch(
+                        value: app.keepPlaying,
+                        onChanged: app.setKeepPlaying,
+                      ),
                     ),
                     if (host.startupSupported) _StartupRow(host: host),
                   ]),
@@ -90,23 +117,39 @@ class DesktopSettingsView extends StatelessWidget {
                     _Row(
                       title: 'Pasta de músicas',
                       description: '$musicDisplayPath (e subpastas)',
-                      control: OutlinedButton(onPressed: app.source.openAppSettings, child: const Text('Abrir pasta')),
+                      control: OutlinedButton(
+                        onPressed: app.source.openAppSettings,
+                        child: const Text('Abrir pasta'),
+                      ),
                     ),
                     _Row(
                       title: 'Músicas',
-                      control: Text('${app.tracks.length}', style: context.tt.bodyLarge),
+                      control: Text(
+                        '${app.tracks.length}',
+                        style: context.tt.bodyLarge,
+                      ),
                     ),
                     _Row(
                       title: 'Playlists',
-                      control: Text('${app.playlists.length}', style: context.tt.bodyLarge),
+                      control: Text(
+                        '${app.playlists.length}',
+                        style: context.tt.bodyLarge,
+                      ),
                     ),
                     _Row(
                       title: 'Atualizar biblioteca',
                       description:
                           'Última vez: ${_fmt(app.lastScan)}. Ela também atualiza sozinha quando a pasta muda.',
                       control: app.status == LibraryStatus.loading
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                          : OutlinedButton(onPressed: () => app.scan(), child: const Text('Atualizar')),
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : OutlinedButton(
+                              onPressed: () => app.scan(),
+                              child: const Text('Atualizar'),
+                            ),
                     ),
                   ]),
                   _Section('Atalhos de teclado', [
@@ -120,8 +163,14 @@ class DesktopSettingsView extends StatelessWidget {
                       ('$mod + L', 'Mostrar ou esconder a letra'),
                       ('$mod + J', 'Mostrar ou esconder a fila'),
                       ('Enter', 'Tocar a música selecionada'),
-                      ('$mod + clique / Shift + clique', 'Selecionar várias músicas'),
-                      ('Botões de mídia do teclado', 'Também funcionam, com a janela em segundo plano'),
+                      (
+                        '$mod + clique / Shift + clique',
+                        'Selecionar várias músicas',
+                      ),
+                      (
+                        'Botões de mídia do teclado',
+                        'Também funcionam, com a janela em segundo plano',
+                      ),
                     ])
                       _Row(title: what, control: _Keys(keys)),
                   ]),
@@ -136,7 +185,10 @@ class DesktopSettingsView extends StatelessWidget {
                     ),
                     _Row(
                       title: 'Privacidade',
-                      control: Text('Funciona offline, sem anúncios', style: context.tt.bodyLarge),
+                      control: Text(
+                        'Funciona offline, sem anúncios',
+                        style: context.tt.bodyLarge,
+                      ),
                     ),
                   ]),
                 ],
@@ -170,18 +222,27 @@ class _Section extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(title, style: context.tt.titleMedium!.copyWith(color: c.textDim)),
+            child: Text(
+              title,
+              style: context.tt.titleMedium!.copyWith(color: c.textDim),
+            ),
           ),
           Material(
             color: c.surface,
             clipBehavior: Clip.antiAlias,
             shape: BeveledRectangleBorder(
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+              ),
               side: BorderSide(color: c.outline),
             ),
             child: Column(
               children: [
-                for (var i = 0; i < rows.length; i++) ...[if (i > 0) Divider(height: 1, color: c.outline), rows[i]],
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: c.outline),
+                  rows[i],
+                ],
               ],
             ),
           ),
@@ -203,7 +264,10 @@ class _Row extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: context.tt.bodyLarge),
-        if (description != null) ...[const SizedBox(height: 2), Text(description!, style: context.dimStyle)],
+        if (description != null) ...[
+          const SizedBox(height: 2),
+          Text(description!, style: context.dimStyle),
+        ],
       ],
     );
     return Padding(
@@ -219,7 +283,11 @@ class _Row extends StatelessWidget {
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: control),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: control,
+                  ),
                 ),
               ],
             );
@@ -293,7 +361,11 @@ class _CrossfadeRowState extends State<_CrossfadeRow> {
             ),
             SizedBox(
               width: 64,
-              child: Text(label, textAlign: TextAlign.end, style: context.tt.labelMedium),
+              child: Text(
+                label,
+                textAlign: TextAlign.end,
+                style: context.tt.labelMedium,
+              ),
             ),
           ],
         ),
@@ -338,7 +410,10 @@ class _StartupRowState extends State<_StartupRow> {
     return _Row(
       title: 'Iniciar com o sistema',
       description: 'Abre direto na bandeja quando você entra no computador.',
-      control: Switch(value: _enabled ?? false, onChanged: _enabled == null ? null : _set),
+      control: Switch(
+        value: _enabled ?? false,
+        onChanged: _enabled == null ? null : _set,
+      ),
     );
   }
 }

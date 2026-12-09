@@ -84,7 +84,9 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
 
   void _select(int i, {bool secondary = false}) {
     final t = widget.tracks[i];
-    final ctrl = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed;
+    final ctrl =
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     _focus.requestFocus();
     setState(() {
@@ -103,7 +105,9 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
           _selected.add(widget.tracks[k].key);
         }
       } else if (ctrl) {
-        _selected.contains(t.key) ? _selected.remove(t.key) : _selected.add(t.key);
+        _selected.contains(t.key)
+            ? _selected.remove(t.key)
+            : _selected.add(t.key);
         _anchor = i;
       } else {
         _selected
@@ -117,7 +121,9 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     final k = e.logicalKey;
-    final ctrl = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed;
+    final ctrl =
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed;
     final app = AppScope.of(context);
     if (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter) {
       final picked = _picked;
@@ -134,7 +140,9 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
       setState(_selected.clear);
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.delete && widget.onRemove != null && _selected.isNotEmpty) {
+    if (k == LogicalKeyboardKey.delete &&
+        widget.onRemove != null &&
+        _selected.isNotEmpty) {
       for (final t in _picked) {
         widget.onRemove!(t);
       }
@@ -164,7 +172,9 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
                     ? _SelectionBar(
                         tracks: _picked,
                         total: tracks.length,
-                        onSelectAll: () => setState(() => _selected.addAll(tracks.map((t) => t.key))),
+                        onSelectAll: () => setState(
+                          () => _selected.addAll(tracks.map((t) => t.key)),
+                        ),
                         onClose: () => setState(_selected.clear),
                       )
                     : const SizedBox(width: double.infinity),
@@ -183,7 +193,8 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
                         isCurrent: cur,
                         isPlaying: cur && playing,
                         selected: _selected.contains(t.key),
-                        dragKeys: _selected.contains(t.key) && _selected.length > 1
+                        dragKeys:
+                            _selected.contains(t.key) && _selected.length > 1
                             ? [
                                 for (final x in tracks)
                                   if (_selected.contains(x.key)) x.key,
@@ -211,18 +222,25 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
                           );
                         },
                         removeLabel: widget.removeLabel,
-                        onRemove: widget.onRemove == null ? null : () => widget.onRemove!(t),
+                        onRemove: widget.onRemove == null
+                            ? null
+                            : () => widget.onRemove!(t),
                       );
                     }
 
                     return CustomScrollView(
                       controller: _scroll,
                       slivers: [
-                        if (widget.header != null) SliverToBoxAdapter(child: widget.header),
+                        if (widget.header != null)
+                          SliverToBoxAdapter(child: widget.header),
                         SliverPersistentHeader(
                           pinned: true,
                           delegate: _HeaderDelegate(
-                            child: _HeaderRow(columns: cols, sort: widget.sort, onSort: widget.onSort),
+                            child: _HeaderRow(
+                              columns: cols,
+                              sort: widget.sort,
+                              onSort: widget.onSort,
+                            ),
                           ),
                         ),
                         if (reorderable)
@@ -235,9 +253,13 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
                         else
                           SliverFixedExtentList(
                             itemExtent: _rowHeight,
-                            delegate: SliverChildBuilderDelegate(childCount: tracks.length, (context, i) => rowAt(i)),
+                            delegate: SliverChildBuilderDelegate(
+                              childCount: tracks.length,
+                              (context, i) => rowAt(i),
+                            ),
                           ),
-                        if (widget.footer != null) SliverToBoxAdapter(child: widget.footer),
+                        if (widget.footer != null)
+                          SliverToBoxAdapter(child: widget.footer),
                         const SliverToBoxAdapter(child: SizedBox(height: 24)),
                       ],
                     );
@@ -258,7 +280,8 @@ class _Columns {
   final bool artist;
   final bool album;
 
-  factory _Columns.forWidth(double w) => _Columns(artist: w >= 880, album: w >= 620);
+  factory _Columns.forWidth(double w) =>
+      _Columns(artist: w >= 880, album: w >= 620);
 }
 
 class _HeaderDelegate extends SliverPersistentHeaderDelegate {
@@ -271,14 +294,22 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => 36;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => child;
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
 
   @override
   bool shouldRebuild(_HeaderDelegate old) => true;
 }
 
 class _HeaderRow extends StatelessWidget {
-  const _HeaderRow({required this.columns, required this.sort, required this.onSort});
+  const _HeaderRow({
+    required this.columns,
+    required this.sort,
+    required this.onSort,
+  });
   final _Columns columns;
   final SortMode? sort;
   final ValueChanged<SortMode>? onSort;
@@ -286,7 +317,11 @@ class _HeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rt;
-    Widget label(String text, {SortMode? mode, TextAlign align = TextAlign.start}) {
+    Widget label(
+      String text, {
+      SortMode? mode,
+      TextAlign align = TextAlign.start,
+    }) {
       final active = mode != null && sort == mode;
       final style = context.tt.labelMedium!.copyWith(
         color: active ? c.text : c.textDim,
@@ -296,15 +331,26 @@ class _HeaderRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style, textAlign: align),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+              textAlign: align,
+            ),
           ),
-          if (active) Icon(Icons.arrow_drop_down_rounded, size: 18, color: c.text),
+          if (active)
+            Icon(Icons.arrow_drop_down_rounded, size: 18, color: c.text),
         ],
       );
       if (mode == null || onSort == null) return child;
       return MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onSort!(mode), child: child),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onSort!(mode),
+          child: child,
+        ),
       );
     }
 
@@ -327,11 +373,16 @@ class _HeaderRow extends StatelessWidget {
               child: label('Título', mode: SortMode.title),
             ),
           ),
-          if (columns.artist) Expanded(flex: 3, child: label('Artista', mode: SortMode.artist)),
-          if (columns.album) Expanded(flex: 3, child: label('Álbum', mode: SortMode.album)),
+          if (columns.artist)
+            Expanded(flex: 3, child: label('Artista', mode: SortMode.artist)),
+          if (columns.album)
+            Expanded(flex: 3, child: label('Álbum', mode: SortMode.album)),
           SizedBox(
             width: _durationWidth,
-            child: Align(alignment: Alignment.centerRight, child: label('Duração')),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: label('Duração'),
+            ),
           ),
           const SizedBox(width: _actionsWidth),
         ],
@@ -394,9 +445,13 @@ class _TrackRowState extends State<_TrackRow> {
         : _hover
         ? c.surface
         : null;
-    final titleStyle = t.titleSmall!.copyWith(fontWeight: cur ? FontWeight.w800 : FontWeight.w600, color: c.text);
+    final titleStyle = t.titleSmall!.copyWith(
+      fontWeight: cur ? FontWeight.w800 : FontWeight.w600,
+      color: c.text,
+    );
 
-    Widget link(String text, VoidCallback onTap, TextStyle style) => _HoverLink(text: text, style: style, onTap: onTap);
+    Widget link(String text, VoidCallback onTap, TextStyle style) =>
+        _HoverLink(text: text, style: style, onTap: onTap);
 
     Widget indexCell() {
       Widget child;
@@ -446,10 +501,19 @@ class _TrackRowState extends State<_TrackRow> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
+                      Text(
+                        track.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: titleStyle,
+                      ),
                       if (!widget.columns.artist) ...[
                         const SizedBox(height: 2),
-                        link(track.artist, () => nav.openArtist(track.artist), t.bodySmall!),
+                        link(
+                          track.artist,
+                          () => nav.openArtist(track.artist),
+                          t.bodySmall!,
+                        ),
                       ],
                     ],
                   ),
@@ -462,7 +526,11 @@ class _TrackRowState extends State<_TrackRow> {
               flex: 3,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: link(track.artist, () => nav.openArtist(track.artist), t.bodyMedium!.copyWith(color: c.textDim)),
+                child: link(
+                  track.artist,
+                  () => nav.openArtist(track.artist),
+                  t.bodyMedium!.copyWith(color: c.textDim),
+                ),
               ),
             ),
           if (widget.columns.album)
@@ -470,7 +538,11 @@ class _TrackRowState extends State<_TrackRow> {
               flex: 3,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: link(track.album, () => nav.openAlbum(track.album), t.bodyMedium!.copyWith(color: c.textDim)),
+                child: link(
+                  track.album,
+                  () => nav.openAlbum(track.album),
+                  t.bodyMedium!.copyWith(color: c.textDim),
+                ),
               ),
             ),
           SizedBox(
@@ -496,7 +568,9 @@ class _TrackRowState extends State<_TrackRow> {
                         iconSize: 20,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
-                          fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          fav
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
                           color: fav ? c.text : c.textDim,
                         ),
                         onPressed: () => app.toggleFavorite(track),
@@ -509,10 +583,16 @@ class _TrackRowState extends State<_TrackRow> {
                           tooltip: 'Mais ações',
                           iconSize: 20,
                           visualDensity: VisualDensity.compact,
-                          icon: Icon(Icons.more_horiz_rounded, color: c.textDim),
+                          icon: Icon(
+                            Icons.more_horiz_rounded,
+                            color: c.textDim,
+                          ),
                           onPressed: () {
-                            final box = context.findRenderObject()! as RenderBox;
-                            widget.onMenu(box.localToGlobal(Offset(0, box.size.height)));
+                            final box =
+                                context.findRenderObject()! as RenderBox;
+                            widget.onMenu(
+                              box.localToGlobal(Offset(0, box.size.height)),
+                            );
                           },
                         ),
                       )
@@ -538,7 +618,10 @@ class _TrackRowState extends State<_TrackRow> {
         child: Listener(
           behavior: HitTestBehavior.opaque,
           onPointerDown: (e) {
-            if (e.kind == PointerDeviceKind.mouse && e.buttons != kPrimaryButton) return;
+            if (e.kind == PointerDeviceKind.mouse &&
+                e.buttons != kPrimaryButton) {
+              return;
+            }
             widget.onSelect();
           },
           child: GestureDetector(
@@ -566,7 +649,10 @@ class _TrackRowState extends State<_TrackRow> {
               children: [
                 Icon(Icons.music_note_rounded, size: 18, color: c.inverse),
                 const SizedBox(width: 8),
-                Text(n == 1 ? track.title : '$n músicas', style: t.labelLarge!.copyWith(color: c.inverse)),
+                Text(
+                  n == 1 ? track.title : '$n músicas',
+                  style: t.labelLarge!.copyWith(color: c.inverse),
+                ),
               ],
             ),
           ),
@@ -581,7 +667,11 @@ class _TrackRowState extends State<_TrackRow> {
 
 /// Texto que sublinha ao passar o mouse e leva a outra página ao clicar.
 class _HoverLink extends StatefulWidget {
-  const _HoverLink({required this.text, required this.style, required this.onTap});
+  const _HoverLink({
+    required this.text,
+    required this.style,
+    required this.onTap,
+  });
   final String text;
   final TextStyle style;
   final VoidCallback onTap;
@@ -617,7 +707,12 @@ class _HoverLinkState extends State<_HoverLink> {
 
 /// Ações em lote para as músicas marcadas.
 class _SelectionBar extends StatelessWidget {
-  const _SelectionBar({required this.tracks, required this.total, required this.onSelectAll, required this.onClose});
+  const _SelectionBar({
+    required this.tracks,
+    required this.total,
+    required this.onSelectAll,
+    required this.onClose,
+  });
   final List<Track> tracks;
   final int total;
   final VoidCallback onSelectAll;
@@ -659,9 +754,18 @@ class _SelectionBar extends StatelessWidget {
         builder: (context, box) {
           // Com espaço, botões com texto; apertado (painel aberto), só ícones com dica.
           final labels = box.maxWidth >= 1000;
-          Widget action(IconData icon, String label, VoidCallback onTap) => labels
-              ? TextButton.icon(icon: Icon(icon, size: 18), label: Text(label), onPressed: onTap)
-              : IconButton(tooltip: label, icon: Icon(icon, size: 20), onPressed: onTap);
+          Widget action(IconData icon, String label, VoidCallback onTap) =>
+              labels
+              ? TextButton.icon(
+                  icon: Icon(icon, size: 18),
+                  label: Text(label),
+                  onPressed: onTap,
+                )
+              : IconButton(
+                  tooltip: label,
+                  icon: Icon(icon, size: 20),
+                  onPressed: onTap,
+                );
           return Row(
             children: [
               Flexible(
@@ -689,7 +793,11 @@ class _SelectionBar extends StatelessWidget {
               action(Icons.queue_music_rounded, 'Adicionar à fila', queue),
               action(Icons.playlist_add_rounded, 'Playlist', playlist),
               action(Icons.favorite_border_rounded, 'Favoritar', favorite),
-              IconButton(tooltip: 'Limpar seleção', icon: const Icon(Icons.close_rounded), onPressed: onClose),
+              IconButton(
+                tooltip: 'Limpar seleção',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: onClose,
+              ),
             ],
           );
         },

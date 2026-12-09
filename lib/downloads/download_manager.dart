@@ -8,7 +8,16 @@ import 'audio_extractor.dart';
 import 'download_errors.dart';
 import 'downloaded_library.dart';
 
-enum DownloadStatus { idle, listing, preparing, downloading, converting, updating, done, failed }
+enum DownloadStatus {
+  idle,
+  listing,
+  preparing,
+  downloading,
+  converting,
+  updating,
+  done,
+  failed,
+}
 
 /// Notificação do serviço em primeiro plano (DownloadService.kt), que mantém o processo vivo.
 abstract class DownloadNotifier {
@@ -33,13 +42,15 @@ class ServiceDownloadNotifier implements DownloadNotifier {
   static const _channel = MethodChannel('br.resonance/downloads');
 
   @override
-  Future<void> show(String text, int percent) => _call('show', {'text': text, 'percent': percent});
+  Future<void> show(String text, int percent) =>
+      _call('show', {'text': text, 'percent': percent});
 
   @override
   Future<void> hide() => _call('hide');
 
   @override
-  Future<void> killChildren(String workPath) => _call('killChildren', {'path': workPath});
+  Future<void> killChildren(String workPath) =>
+      _call('killChildren', {'path': workPath});
 
   Future<void> _call(String method, [Object? args]) async {
     try {
@@ -61,8 +72,8 @@ class DownloadManager extends ChangeNotifier {
     this.coverDir,
     String? stagingDir,
     DownloadNotifier? notifier,
-  })  : notifier = notifier ?? ServiceDownloadNotifier(),
-        _staging = Directory(stagingDir ?? '$dir.partial') {
+  }) : notifier = notifier ?? ServiceDownloadNotifier(),
+       _staging = Directory(stagingDir ?? '$dir.partial') {
     _delete(_staging); // sobras de um app encerrado no meio de um download
     extractor.onNote = (value) {
       note = value;
@@ -72,6 +83,7 @@ class DownloadManager extends ChangeNotifier {
 
   final AudioExtractor extractor;
   final String dir;
+
   /// Pasta das capas das baixadas que ficam fora da biblioteca do sistema (Android).
   /// Null no computador: [dir] fica dentro de Music e a varredura normal já as acha.
   final String? coverDir;
@@ -102,17 +114,21 @@ class DownloadManager extends ChangeNotifier {
   final Directory _staging;
 
   bool get busy => const {
-        DownloadStatus.listing,
-        DownloadStatus.preparing,
-        DownloadStatus.downloading,
-        DownloadStatus.converting,
-        DownloadStatus.updating,
-      }.contains(status);
+    DownloadStatus.listing,
+    DownloadStatus.preparing,
+    DownloadStatus.downloading,
+    DownloadStatus.converting,
+    DownloadStatus.updating,
+  }.contains(status);
 
   bool get cancelling => _cancelled && busy;
 
   /// [wholePlaylist] só importa quando o link é de um vídeo dentro de uma playlist.
-  Future<void> start(String input, {String? playlistId, bool wholePlaylist = false}) async {
+  Future<void> start(
+    String input, {
+    String? playlistId,
+    bool wholePlaylist = false,
+  }) async {
     if (busy) return;
     final clean = youtubeUrl(input);
     if (clean == null) {
@@ -122,7 +138,9 @@ class DownloadManager extends ChangeNotifier {
       return;
     }
     final kind = playlistLink(clean);
-    final all = kind == PlaylistLink.only || (kind == PlaylistLink.optional && wholePlaylist);
+    final all =
+        kind == PlaylistLink.only ||
+        (kind == PlaylistLink.optional && wholePlaylist);
     url = clean;
     _playlistId = playlistId;
     _wholePlaylist = all;
@@ -133,7 +151,9 @@ class DownloadManager extends ChangeNotifier {
     item = total = failures = 0;
     _set(all ? DownloadStatus.listing : DownloadStatus.preparing);
 
-    final work = Directory(p.join(_staging.path, '${DateTime.now().microsecondsSinceEpoch}'));
+    final work = Directory(
+      p.join(_staging.path, '${DateTime.now().microsecondsSinceEpoch}'),
+    );
     try {
       if (all) {
         await _playlist(clean, work);
@@ -164,7 +184,11 @@ class DownloadManager extends ChangeNotifier {
       return _attempt(link, work);
     });
     if (_cancelled || failure != null) return failure;
-    final mp3 = work.listSync().whereType<File>().where((f) => f.path.endsWith('.mp3')).firstOrNull;
+    final mp3 = work
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.mp3'))
+        .firstOrNull;
     if (mp3 == null) return 'nenhum MP3 gerado';
     await Directory(dir).create(recursive: true);
     final name = p.basename(mp3.path);
@@ -176,7 +200,10 @@ class DownloadManager extends ChangeNotifier {
   /// SABR/403: o yt-dlp embutido envelheceu. Atualiza (uma vez por download) e repete.
   Future<String?> _withUpdate(Future<String?> Function() run) async {
     var failure = await run();
-    if (failure != null && !_cancelled && !_updated && isExtractionError(failure)) {
+    if (failure != null &&
+        !_cancelled &&
+        !_updated &&
+        isExtractionError(failure)) {
       _updated = true;
       _set(DownloadStatus.updating);
       if (await extractor.update() && !_cancelled) failure = await run();
@@ -191,7 +218,11 @@ class DownloadManager extends ChangeNotifier {
       if (_cancelled) return 'cancelado';
       final id = _processId = 'ls${DateTime.now().microsecondsSinceEpoch}';
       _set(DownloadStatus.listing);
-      final listing = await extractor.list(url: link, outputDir: work.path, processId: id);
+      final listing = await extractor.list(
+        url: link,
+        outputDir: work.path,
+        processId: id,
+      );
       ids = listing.ids.toSet().toList();
       return listing.error;
     });
@@ -266,14 +297,22 @@ class DownloadManager extends ChangeNotifier {
       processId: id,
       onProgress: (value) {
         if (_cancelled) {
-          extractor.cancel(id); // o cancelamento chegou antes de o processo existir
+          extractor.cancel(
+            id,
+          ); // o cancelamento chegou antes de o processo existir
           return;
         }
         final next = value.clamp(0, 100).toDouble();
         if (next.floor() == _shown) return;
         _shown = next.floor();
         percent = next;
-        if (next > 0) _set(next >= 100 ? DownloadStatus.converting : DownloadStatus.downloading);
+        if (next > 0) {
+          _set(
+            next >= 100
+                ? DownloadStatus.converting
+                : DownloadStatus.downloading,
+          );
+        }
       },
     );
   }
@@ -288,7 +327,9 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> retry() async {
     final link = url;
-    if (link != null) await start(link, playlistId: _playlistId, wholePlaylist: _wholePlaylist);
+    if (link != null) {
+      await start(link, playlistId: _playlistId, wholePlaylist: _wholePlaylist);
+    }
   }
 
   Future<void> _move(File file, String target) async {
@@ -316,20 +357,25 @@ class DownloadManager extends ChangeNotifier {
   }
 
   String get _statusText => switch (status) {
-        DownloadStatus.idle => '',
-        DownloadStatus.listing => 'Lendo a playlist…',
-        DownloadStatus.preparing => 'Preparando…',
-        DownloadStatus.downloading => 'Baixando ${percent.floor()}%',
-        DownloadStatus.converting => 'Convertendo para MP3…',
-        DownloadStatus.updating => 'Atualizando o yt-dlp…',
-        DownloadStatus.done => _summary,
-        DownloadStatus.failed => error ?? 'Falha no download.',
-      };
+    DownloadStatus.idle => '',
+    DownloadStatus.listing => 'Lendo a playlist…',
+    DownloadStatus.preparing => 'Preparando…',
+    DownloadStatus.downloading => 'Baixando ${percent.floor()}%',
+    DownloadStatus.converting => 'Convertendo para MP3…',
+    DownloadStatus.updating => 'Atualizando o yt-dlp…',
+    DownloadStatus.done => _summary,
+    DownloadStatus.failed => error ?? 'Falha no download.',
+  };
 
   void _set(DownloadStatus next) {
     status = next;
     notifyListeners();
-    if (busy) notifier.show(statusText, next == DownloadStatus.downloading ? percent.floor() : -1);
+    if (busy) {
+      notifier.show(
+        statusText,
+        next == DownloadStatus.downloading ? percent.floor() : -1,
+      );
+    }
   }
 
   void _delete(Directory d) {

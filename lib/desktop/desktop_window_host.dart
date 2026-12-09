@@ -16,7 +16,9 @@ const backgroundFlag = '--background';
 
 /// Janela do app de computador: barra de título própria, ícone na bandeja,
 /// "segundo plano" ao fechar, instância única e iniciar com o sistema.
-class DesktopWindowHost with WindowListener, TrayListener implements WindowHost {
+class DesktopWindowHost
+    with WindowListener, TrayListener
+    implements WindowHost {
   DesktopWindowHost._(this._prefs);
 
   final PreferencesStore _prefs;
@@ -28,7 +30,10 @@ class DesktopWindowHost with WindowListener, TrayListener implements WindowHost 
   String _trayKey = '';
 
   /// Prepara a janela. Com [startHidden] ela nasce escondida (só a bandeja).
-  static Future<DesktopWindowHost> init({required PreferencesStore prefs, bool startHidden = false}) async {
+  static Future<DesktopWindowHost> init({
+    required PreferencesStore prefs,
+    bool startHidden = false,
+  }) async {
     await windowManager.ensureInitialized();
     final host = DesktopWindowHost._(prefs);
     final saved = prefs.readWindowSize();
@@ -38,7 +43,8 @@ class DesktopWindowHost with WindowListener, TrayListener implements WindowHost 
       center: true,
       title: 'RESONANCE',
       titleBarStyle: TitleBarStyle.hidden,
-      windowButtonVisibility: Platform.isMacOS, // macOS mantém o semáforo nativo
+      windowButtonVisibility:
+          Platform.isMacOS, // macOS mantém o semáforo nativo
     );
     await windowManager.waitUntilReadyToShow(options, () async {
       if (!startHidden) {
@@ -71,7 +77,10 @@ class DesktopWindowHost with WindowListener, TrayListener implements WindowHost 
       trayManager.addListener(this);
       await _refreshTray();
       app.handler.mediaItem.listen((_) => _scheduleTray());
-      app.handler.playbackState.map((s) => s.playing).distinct().listen((_) => _scheduleTray());
+      app.handler.playbackState
+          .map((s) => s.playing)
+          .distinct()
+          .listen((_) => _scheduleTray());
     } catch (e) {
       debugPrint('RESONANCE: bandeja indisponível ($e)');
     }
@@ -79,7 +88,10 @@ class DesktopWindowHost with WindowListener, TrayListener implements WindowHost 
 
   void _scheduleTray() {
     _trayTimer?.cancel();
-    _trayTimer = Timer(const Duration(milliseconds: 150), () => unawaited(_refreshTray()));
+    _trayTimer = Timer(
+      const Duration(milliseconds: 150),
+      () => unawaited(_refreshTray()),
+    );
   }
 
   Future<void> _refreshTray() async {
@@ -91,13 +103,19 @@ class DesktopWindowHost with WindowListener, TrayListener implements WindowHost 
     if (key == _trayKey) return;
     _trayKey = key;
     final hasTrack = item != null;
-    await trayManager.setToolTip(hasTrack ? '${item.title} · ${item.artist ?? ''}' : 'RESONANCE');
+    await trayManager.setToolTip(
+      hasTrack ? '${item.title} · ${item.artist ?? ''}' : 'RESONANCE',
+    );
     await trayManager.setContextMenu(
       Menu(
         items: [
           MenuItem(key: 'show', label: 'Abrir RESONANCE'),
           MenuItem.separator(),
-          MenuItem(key: 'toggle', label: playing ? 'Pausar' : 'Reproduzir', disabled: !hasTrack),
+          MenuItem(
+            key: 'toggle',
+            label: playing ? 'Pausar' : 'Reproduzir',
+            disabled: !hasTrack,
+          ),
           MenuItem(key: 'previous', label: 'Anterior', disabled: !hasTrack),
           MenuItem(key: 'next', label: 'Próxima', disabled: !hasTrack),
           MenuItem.separator(),
@@ -249,15 +267,26 @@ class SingleInstance {
   /// (que foi avisada para aparecer) e este processo deve sair.
   static Future<bool> claim(void Function() onActivate) async {
     try {
-      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, _port);
+      final server = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        _port,
+      );
       _server = server;
       server.listen((socket) {
-        socket.listen((_) => onActivate(), onError: (_) {}, onDone: socket.destroy);
+        socket.listen(
+          (_) => onActivate(),
+          onError: (_) {},
+          onDone: socket.destroy,
+        );
       });
       return true;
     } on SocketException {
       try {
-        final socket = await Socket.connect(InternetAddress.loopbackIPv4, _port, timeout: const Duration(seconds: 1));
+        final socket = await Socket.connect(
+          InternetAddress.loopbackIPv4,
+          _port,
+          timeout: const Duration(seconds: 1),
+        );
         socket.write('show');
         await socket.flush();
         await socket.close();

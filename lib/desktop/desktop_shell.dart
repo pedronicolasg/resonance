@@ -52,7 +52,8 @@ class _Act<T extends Intent> extends Action<T> {
   bool isEnabled(T intent) {
     if (!guardText) return true;
     final ctx = FocusManager.instance.primaryFocus?.context;
-    return ctx == null || ctx.findAncestorWidgetOfExactType<EditableText>() == null;
+    return ctx == null ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() == null;
   }
 
   @override
@@ -99,7 +100,8 @@ class _DesktopShellState extends State<DesktopShell> {
   }
 
   Map<ShortcutActivator, Intent> _shortcuts(bool mac) {
-    SingleActivator mod(LogicalKeyboardKey k) => SingleActivator(k, control: !mac, meta: mac);
+    SingleActivator mod(LogicalKeyboardKey k) =>
+        SingleActivator(k, control: !mac, meta: mac);
     return {
       const SingleActivator(LogicalKeyboardKey.space): const _PlayPauseIntent(),
       mod(LogicalKeyboardKey.arrowRight): const _SkipIntent(next: true),
@@ -134,11 +136,16 @@ class _DesktopShellState extends State<DesktopShell> {
                 const DesktopSidebar(),
                 Container(width: 1, color: c.outline),
                 Expanded(
-                  child: ListenableBuilder(listenable: nav, builder: (context, _) => _page(nav.current)),
+                  child: ListenableBuilder(
+                    listenable: nav,
+                    builder: (context, _) => _page(nav.current),
+                  ),
                 ),
                 ListenableBuilder(
                   listenable: nav,
-                  builder: (context, _) => nav.panel.isEmpty ? const SizedBox.shrink() : const DesktopRightPanel(),
+                  builder: (context, _) => nav.panel.isEmpty
+                      ? const SizedBox.shrink()
+                      : const DesktopRightPanel(),
                 ),
               ],
             ),
@@ -162,10 +169,16 @@ class _DesktopShellState extends State<DesktopShell> {
           actions: {
             _PlayPauseIntent: _Act<_PlayPauseIntent>((_) {
               if (handler.currentTrack == null) return;
-              handler.playbackState.value.playing ? handler.pause() : handler.play();
+              handler.playbackState.value.playing
+                  ? handler.pause()
+                  : handler.play();
             }, guardText: true),
-            _SkipIntent: _Act<_SkipIntent>((i) => i.next ? handler.skipToNext() : handler.skipToPrevious()),
-            _VolumeIntent: _Act<_VolumeIntent>((i) => app.setVolume(app.volume + i.delta)),
+            _SkipIntent: _Act<_SkipIntent>(
+              (i) => i.next ? handler.skipToNext() : handler.skipToPrevious(),
+            ),
+            _VolumeIntent: _Act<_VolumeIntent>(
+              (i) => app.setVolume(app.volume + i.delta),
+            ),
             _MuteIntent: _Act<_MuteIntent>((_) {
               if (app.volume == 0) {
                 app.setVolume(_beforeMute);
@@ -176,10 +189,14 @@ class _DesktopShellState extends State<DesktopShell> {
             }, guardText: true),
             _FocusSearchIntent: _Act<_FocusSearchIntent>((_) {
               final p = nav.current.page;
-              if (p != DesktopPage.songs && p != DesktopPage.albums && p != DesktopPage.artists) {
+              if (p != DesktopPage.songs &&
+                  p != DesktopPage.albums &&
+                  p != DesktopPage.artists) {
                 nav.go(DesktopRoute.songs);
               }
-              WidgetsBinding.instance.addPostFrameCallback((_) => nav.searchFocus.requestFocus());
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => nav.searchFocus.requestFocus(),
+              );
             }),
             _PanelIntent: _Act<_PanelIntent>((i) => nav.togglePanel(i.panel)),
           },
@@ -191,12 +208,34 @@ class _DesktopShellState extends State<DesktopShell> {
 
   Widget _page(DesktopRoute r) => switch (r.page) {
     DesktopPage.songs => const DesktopSongsView(key: ValueKey('songs')),
-    DesktopPage.albums => const DesktopGroupsView(key: ValueKey('albums'), albums: true),
-    DesktopPage.artists => const DesktopGroupsView(key: ValueKey('artists'), albums: false),
-    DesktopPage.album => DesktopCollectionView(key: ValueKey('album:${r.name}'), album: true, name: r.name!),
-    DesktopPage.artist => DesktopCollectionView(key: ValueKey('artist:${r.name}'), album: false, name: r.name!),
-    DesktopPage.auto => DesktopPlaylistView(key: ValueKey('auto:${r.auto}'), auto: r.auto),
-    DesktopPage.playlist => DesktopPlaylistView(key: ValueKey('pl:${r.name}'), playlistId: r.name),
-    DesktopPage.settings => const DesktopSettingsView(key: ValueKey('settings')),
+    DesktopPage.albums => const DesktopGroupsView(
+      key: ValueKey('albums'),
+      albums: true,
+    ),
+    DesktopPage.artists => const DesktopGroupsView(
+      key: ValueKey('artists'),
+      albums: false,
+    ),
+    DesktopPage.album => DesktopCollectionView(
+      key: ValueKey('album:${r.name}'),
+      album: true,
+      name: r.name!,
+    ),
+    DesktopPage.artist => DesktopCollectionView(
+      key: ValueKey('artist:${r.name}'),
+      album: false,
+      name: r.name!,
+    ),
+    DesktopPage.auto => DesktopPlaylistView(
+      key: ValueKey('auto:${r.auto}'),
+      auto: r.auto,
+    ),
+    DesktopPage.playlist => DesktopPlaylistView(
+      key: ValueKey('pl:${r.name}'),
+      playlistId: r.name,
+    ),
+    DesktopPage.settings => const DesktopSettingsView(
+      key: ValueKey('settings'),
+    ),
   };
 }

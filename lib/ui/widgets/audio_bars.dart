@@ -9,7 +9,12 @@ import '../../core/theme.dart';
 /// É uma animação decorativa: NÃO é calculada a partir do sinal de áudio (isso
 /// exigiria a permissão de gravar áudio). Respeita "reduzir animações".
 class AudioBars extends StatefulWidget {
-  const AudioBars({super.key, required this.playing, this.height = 32, this.bars = 28});
+  const AudioBars({
+    super.key,
+    required this.playing,
+    this.height = 32,
+    this.bars = 28,
+  });
   final bool playing;
   final double height;
   final int bars;
@@ -18,9 +23,12 @@ class AudioBars extends StatefulWidget {
   State<AudioBars> createState() => _AudioBarsState();
 }
 
-class _AudioBarsState extends State<AudioBars> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl =
-      AnimationController(vsync: this, duration: const Duration(seconds: 6));
+class _AudioBarsState extends State<AudioBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
 
   @override
   void didChangeDependencies() {
@@ -72,7 +80,12 @@ class _AudioBarsState extends State<AudioBars> with SingleTickerProviderStateMix
 }
 
 class _BarsPainter extends CustomPainter {
-  _BarsPainter({required this.t, required this.bars, required this.color, required this.idle});
+  _BarsPainter({
+    required this.t,
+    required this.bars,
+    required this.color,
+    required this.idle,
+  });
   final double? t;
   final int bars;
   final Color color;
@@ -90,7 +103,8 @@ class _BarsPainter extends CustomPainter {
         f = 0.14;
       } else {
         final a = t! * 2 * math.pi;
-        f = 0.22 +
+        f =
+            0.22 +
             0.78 *
                 ((math.sin(a * 3 + i * 0.7) * 0.5 + 0.5) * 0.55 +
                     (math.sin(a * 5 - i * 1.3) * 0.5 + 0.5) * 0.45);
@@ -108,5 +122,6 @@ class _BarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarsPainter old) => old.t != t || old.color != color || old.idle != idle || old.bars != bars;
+  bool shouldRepaint(_BarsPainter old) =>
+      old.t != t || old.color != color || old.idle != idle || old.bars != bars;
 }

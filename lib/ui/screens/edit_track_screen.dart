@@ -8,7 +8,11 @@ import '../../state/app_scope.dart';
 import '../widgets/common.dart';
 
 void openEditTrack(BuildContext context, Track track) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EditTrackScreen(trackKey: track.key)));
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EditTrackScreen(trackKey: track.key),
+    ),
+  );
 }
 
 class EditTrackScreen extends StatefulWidget {
@@ -65,7 +69,9 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
 
   Future<void> _pickCover() async {
     setState(() => _busy = true);
-    final path = await _app.source.pickCover(_app.newCoverFileName(widget.trackKey));
+    final path = await _app.source.pickCover(
+      _app.newCoverFileName(widget.trackKey),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (path == null) return;
@@ -130,7 +136,10 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
       appBar: AppBar(
         title: const Text('Editar informações'),
         actions: [
-          TextButton(onPressed: _busy ? null : _save, child: const Text('Salvar')),
+          TextButton(
+            onPressed: _busy ? null : _save,
+            child: const Text('Salvar'),
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -139,21 +148,35 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
         children: [
           Center(child: CoverArt(track: shown, size: 176, cut: 32)),
           const SizedBox(height: 16),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _pickCover,
-              icon: const Icon(Icons.image_outlined),
-              label: const Text('Escolher capa'),
-            ),
-            if (_cover != null) ...[
-              const SizedBox(width: 8),
-              TextButton(onPressed: () => setState(() => _cover = null), child: const Text('Remover capa')),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _pickCover,
+                icon: const Icon(Icons.image_outlined),
+                label: const Text('Escolher capa'),
+              ),
+              if (_cover != null) ...[
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () => setState(() => _cover = null),
+                  child: const Text('Remover capa'),
+                ),
+              ],
             ],
-          ]),
+          ),
           const SizedBox(height: 24),
-          TextField(controller: _title, decoration: const InputDecoration(labelText: 'Título'), textCapitalization: TextCapitalization.sentences),
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(labelText: 'Título'),
+            textCapitalization: TextCapitalization.sentences,
+          ),
           const SizedBox(height: 12),
-          TextField(controller: _artist, decoration: const InputDecoration(labelText: 'Artista'), textCapitalization: TextCapitalization.words),
+          TextField(
+            controller: _artist,
+            decoration: const InputDecoration(labelText: 'Artista'),
+            textCapitalization: TextCapitalization.words,
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _album,
@@ -162,27 +185,39 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: _year,
-                decoration: const InputDecoration(labelText: 'Ano'),
-                keyboardType: TextInputType.number,
-                maxLength: 4,
-                buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _year,
+                  decoration: const InputDecoration(labelText: 'Ano'),
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
               ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: TextField(
-                controller: _number,
-                decoration: const InputDecoration(labelText: 'Faixa nº'),
-                keyboardType: TextInputType.number,
-                maxLength: 3,
-                buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+              const SizedBox(width: 20),
+              Expanded(
+                child: TextField(
+                  controller: _number,
+                  decoration: const InputDecoration(labelText: 'Faixa nº'),
+                  keyboardType: TextInputType.number,
+                  maxLength: 3,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
           const SizedBox(height: 28),
           Text(_base.displayName, style: context.tt.titleSmall),
           const SizedBox(height: 2),
@@ -197,7 +232,10 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
             const SizedBox(height: 16),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: _restore, child: const Text('Restaurar informações originais')),
+              child: TextButton(
+                onPressed: _restore,
+                child: const Text('Restaurar informações originais'),
+              ),
             ),
           ],
         ],

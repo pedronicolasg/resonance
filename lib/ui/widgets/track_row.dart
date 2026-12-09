@@ -44,7 +44,12 @@ class TrackRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.rt;
     final t = context.tt;
-    void actions() => showTrackActions(context, track, removeLabel: removeLabel, onRemove: onRemove);
+    void actions() => showTrackActions(
+      context,
+      track,
+      removeLabel: removeLabel,
+      onRemove: onRemove,
+    );
     return Semantics(
       selected: selecting ? selected : isCurrent,
       child: InkWell(
@@ -56,19 +61,35 @@ class TrackRow extends StatelessWidget {
           color: selected ? c.surfaceHigh : (isCurrent ? c.surface : null),
           child: Row(
             children: [
-              CoverArt(track: track, size: 48, cut: 9, playing: isCurrent && !selecting ? isPlaying : null),
+              CoverArt(
+                track: track,
+                size: 48,
+                cut: 9,
+                playing: isCurrent && !selecting ? isPlaying : null,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(track.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.titleMedium!.copyWith(fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600)),
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.titleMedium!.copyWith(
+                        fontWeight: isCurrent
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall),
+                    Text(
+                      track.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -145,11 +166,18 @@ class _TrackListViewState extends State<TrackListView> {
   }
 
   void _toggle(Track t) {
-    setState(() => _selected.contains(t.key) ? _selected.remove(t.key) : _selected.add(t.key));
+    setState(
+      () => _selected.contains(t.key)
+          ? _selected.remove(t.key)
+          : _selected.add(t.key),
+    );
     HapticFeedback.selectionClick();
   }
 
-  List<Track> get _picked => [for (final t in widget.tracks) if (_selected.contains(t.key)) t];
+  List<Track> get _picked => [
+    for (final t in widget.tracks)
+      if (_selected.contains(t.key)) t,
+  ];
 
   static String letterOf(String text) {
     final f = foldText(text.trim());
@@ -183,26 +211,29 @@ class _TrackListViewState extends State<TrackListView> {
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          if (widget.header != null) SliverToBoxAdapter(child: KeyedSubtree(key: _headerKey, child: widget.header!)),
+          if (widget.header != null)
+            SliverToBoxAdapter(
+              child: KeyedSubtree(key: _headerKey, child: widget.header!),
+            ),
           SliverFixedExtentList(
             itemExtent: extent,
-            delegate: SliverChildBuilderDelegate(
-              childCount: tracks.length,
-              (context, i) {
-                final t = tracks[i];
-                final cur = t.key == currentKey;
-                return TrackRow(
-                  key: ValueKey(t.key),
-                  track: t,
-                  isCurrent: cur,
-                  isPlaying: cur && playing,
-                  selecting: _selecting,
-                  selected: _selected.contains(t.key),
-                  onTap: () => _selecting ? _toggle(t) : app.playList(tracks, i),
-                  onLongPress: () => _toggle(t),
-                );
-              },
-            ),
+            delegate: SliverChildBuilderDelegate(childCount: tracks.length, (
+              context,
+              i,
+            ) {
+              final t = tracks[i];
+              final cur = t.key == currentKey;
+              return TrackRow(
+                key: ValueKey(t.key),
+                track: t,
+                isCurrent: cur,
+                isPlaying: cur && playing,
+                selecting: _selecting,
+                selected: _selected.contains(t.key),
+                onTap: () => _selecting ? _toggle(t) : app.playList(tracks, i),
+                onLongPress: () => _toggle(t),
+              );
+            }),
           ),
           if (widget.footer != null) SliverToBoxAdapter(child: widget.footer),
           SliverToBoxAdapter(child: SizedBox(height: widget.bottomPadding)),
@@ -215,63 +246,82 @@ class _TrackListViewState extends State<TrackListView> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _selecting) setState(_selected.clear);
       },
-      child: Column(children: [
-        AnimatedSize(
-          duration: const Duration(milliseconds: 180),
-          child: _selecting
-              ? SelectionBar(
-                  count: _selected.length,
-                  total: tracks.length,
-                  tracks: _picked,
-                  onSelectAll: () => setState(() => _selected
-                    ..clear()
-                    ..addAll(tracks.map((t) => t.key))),
-                  onClose: () => setState(_selected.clear),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-        Expanded(
-          child: Stack(children: [
-            list,
-            if (letters.length > 1)
-              Positioned(
-                right: 0,
-                top: 8,
-                bottom: 8,
-                child: _AlphaIndex(
-                  letters: letters.keys.toList(),
-                  onPick: (letter) {
-                    final i = letters[letter]!;
-                    final target = _headerHeight + i * extent;
-                    if (_scroll.hasClients) {
-                      _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
-                    }
-                    if (_bubble != letter) setState(() => _bubble = letter);
-                  },
-                  onEnd: () => setState(() => _bubble = null),
-                ),
-              ),
-            if (_bubble != null)
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  alignment: Alignment.center,
-                  decoration: ShapeDecoration(color: context.rt.text, shape: context.rt.cut(18)),
-                  child: Text(_bubble!,
-                      style: context.tt.headlineMedium!.copyWith(color: context.rt.inverse)),
-                ),
-              ),
-          ]),
-        ),
-      ]),
+      child: Column(
+        children: [
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            child: _selecting
+                ? SelectionBar(
+                    count: _selected.length,
+                    total: tracks.length,
+                    tracks: _picked,
+                    onSelectAll: () => setState(
+                      () => _selected
+                        ..clear()
+                        ..addAll(tracks.map((t) => t.key)),
+                    ),
+                    onClose: () => setState(_selected.clear),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                list,
+                if (letters.length > 1)
+                  Positioned(
+                    right: 0,
+                    top: 8,
+                    bottom: 8,
+                    child: _AlphaIndex(
+                      letters: letters.keys.toList(),
+                      onPick: (letter) {
+                        final i = letters[letter]!;
+                        final target = _headerHeight + i * extent;
+                        if (_scroll.hasClients) {
+                          _scroll.jumpTo(
+                            target.clamp(0.0, _scroll.position.maxScrollExtent),
+                          );
+                        }
+                        if (_bubble != letter) setState(() => _bubble = letter);
+                      },
+                      onEnd: () => setState(() => _bubble = null),
+                    ),
+                  ),
+                if (_bubble != null)
+                  Center(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      alignment: Alignment.center,
+                      decoration: ShapeDecoration(
+                        color: context.rt.text,
+                        shape: context.rt.cut(18),
+                      ),
+                      child: Text(
+                        _bubble!,
+                        style: context.tt.headlineMedium!.copyWith(
+                          color: context.rt.inverse,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// Faixa lateral com as letras presentes na lista; toque/arraste para pular.
 class _AlphaIndex extends StatelessWidget {
-  const _AlphaIndex({required this.letters, required this.onPick, required this.onEnd});
+  const _AlphaIndex({
+    required this.letters,
+    required this.onPick,
+    required this.onEnd,
+  });
   final List<String> letters;
   final ValueChanged<String> onPick;
   final VoidCallback onEnd;
@@ -279,38 +329,48 @@ class _AlphaIndex extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.rt;
-    return LayoutBuilder(builder: (context, box) {
-      final slot = box.maxHeight / letters.length;
-      if (slot < 12) return const SizedBox.shrink(); // sem espaço: some em vez de espremer
-      void pick(double dy) {
-        final i = (dy / slot).floor().clamp(0, letters.length - 1);
-        onPick(letters[i]);
-      }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final slot = box.maxHeight / letters.length;
+        if (slot < 12) {
+          return const SizedBox.shrink(); // sem espaço: some em vez de espremer
+        }
+        void pick(double dy) {
+          final i = (dy / slot).floor().clamp(0, letters.length - 1);
+          onPick(letters[i]);
+        }
 
-      return ExcludeSemantics(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onVerticalDragStart: (d) => pick(d.localPosition.dy),
-          onVerticalDragUpdate: (d) => pick(d.localPosition.dy),
-          onVerticalDragEnd: (_) => onEnd(),
-          onTapDown: (d) => pick(d.localPosition.dy),
-          onTapUp: (_) => onEnd(),
-          child: SizedBox(
-            width: 24,
-            child: Column(
-              children: [
-                for (final l in letters)
-                  SizedBox(
-                    height: slot,
-                    child: Center(
-                      child: Text(l, style: context.tt.labelSmall!.copyWith(color: c.textDim, fontSize: 10)),
+        return ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragStart: (d) => pick(d.localPosition.dy),
+            onVerticalDragUpdate: (d) => pick(d.localPosition.dy),
+            onVerticalDragEnd: (_) => onEnd(),
+            onTapDown: (d) => pick(d.localPosition.dy),
+            onTapUp: (_) => onEnd(),
+            child: SizedBox(
+              width: 24,
+              child: Column(
+                children: [
+                  for (final l in letters)
+                    SizedBox(
+                      height: slot,
+                      child: Center(
+                        child: Text(
+                          l,
+                          style: context.tt.labelSmall!.copyWith(
+                            color: c.textDim,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

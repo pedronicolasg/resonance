@@ -33,34 +33,49 @@ class _LibraryScreenState extends State<LibraryScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 4, 0),
-              child: Row(children: [
-                const LogoMark(size: 34),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Biblioteca', style: context.tt.headlineMedium)),
-                if (_view == 0)
-                  PopupMenuButton<SortMode>(
-                    tooltip: 'Ordenar',
-                    icon: const Icon(Icons.sort_rounded),
-                    initialValue: app.sort,
-                    onSelected: app.setSort,
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: SortMode.title, child: Text('Por título')),
-                      PopupMenuItem(value: SortMode.artist, child: Text('Por artista')),
-                      PopupMenuItem(value: SortMode.album, child: Text('Por álbum')),
-                    ],
+              child: Row(
+                children: [
+                  const LogoMark(size: 34),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text('Biblioteca', style: context.tt.headlineMedium),
                   ),
-                if (app.downloads != null)
+                  if (_view == 0)
+                    PopupMenuButton<SortMode>(
+                      tooltip: 'Ordenar',
+                      icon: const Icon(Icons.sort_rounded),
+                      initialValue: app.sort,
+                      onSelected: app.setSort,
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: SortMode.title,
+                          child: Text('Por título'),
+                        ),
+                        PopupMenuItem(
+                          value: SortMode.artist,
+                          child: Text('Por artista'),
+                        ),
+                        PopupMenuItem(
+                          value: SortMode.album,
+                          child: Text('Por álbum'),
+                        ),
+                      ],
+                    ),
+                  if (app.downloads != null)
+                    IconButton(
+                      tooltip: 'Baixar para ouvir offline',
+                      icon: const Icon(Icons.download_rounded),
+                      onPressed: () => openDownloadSheet(context, app),
+                    ),
                   IconButton(
-                    tooltip: 'Baixar para ouvir offline',
-                    icon: const Icon(Icons.download_rounded),
-                    onPressed: () => openDownloadSheet(context, app),
+                    tooltip: 'Atualizar biblioteca',
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: app.status == LibraryStatus.loading
+                        ? null
+                        : () => app.scan(),
                   ),
-                IconButton(
-                  tooltip: 'Atualizar biblioteca',
-                  icon: const Icon(Icons.refresh_rounded),
-                  onPressed: app.status == LibraryStatus.loading ? null : () => app.scan(),
-                ),
-              ]),
+                ],
+              ),
             ),
             if (app.tracks.isNotEmpty) ...[
               Padding(
@@ -94,17 +109,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget _body(BuildContext context, AppController app) {
     switch (app.status) {
       case LibraryStatus.loading:
-        if (app.tracks.isEmpty) return const Center(child: CircularProgressIndicator());
+        if (app.tracks.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
         return _list(context, app);
       case LibraryStatus.denied:
         return StateMessage(
           icon: Icons.lock_outline_rounded,
           title: 'Permita o acesso ao áudio',
-          message: 'O RESONANCE precisa dessa permissão para listar as músicas. '
+          message:
+              'O RESONANCE precisa dessa permissão para listar as músicas. '
               'Ele só usa a pasta $musicDisplayPath e suas subpastas.',
           actions: [
-            FilledButton(onPressed: () => app.scan(requestPermission: true), child: const Text('Permitir acesso')),
-            OutlinedButton(onPressed: app.source.openAppSettings, child: const Text('Abrir ajustes')),
+            FilledButton(
+              onPressed: () => app.scan(requestPermission: true),
+              child: const Text('Permitir acesso'),
+            ),
+            OutlinedButton(
+              onPressed: app.source.openAppSettings,
+              child: const Text('Abrir ajustes'),
+            ),
           ],
         );
       case LibraryStatus.error:
@@ -112,14 +136,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
           icon: Icons.error_outline_rounded,
           title: 'Não foi possível ler a pasta Music',
           message: app.errorMessage ?? 'Tente atualizar a biblioteca.',
-          actions: [FilledButton(onPressed: () => app.scan(), child: const Text('Tentar de novo'))],
+          actions: [
+            FilledButton(
+              onPressed: () => app.scan(),
+              child: const Text('Tentar de novo'),
+            ),
+          ],
         );
       case LibraryStatus.empty:
         return StateMessage(
           icon: Icons.folder_open_rounded,
           title: 'Nenhuma música em Music',
-          message: 'Copie seus arquivos de áudio para $musicDisplayPath (subpastas valem) e atualize.',
-          actions: [FilledButton(onPressed: () => app.scan(), child: const Text('Atualizar biblioteca'))],
+          message:
+              'Copie seus arquivos de áudio para $musicDisplayPath (subpastas valem) e atualize.',
+          actions: [
+            FilledButton(
+              onPressed: () => app.scan(),
+              child: const Text('Atualizar biblioteca'),
+            ),
+          ],
         );
       case LibraryStatus.ready:
         return _list(context, app);
@@ -141,61 +176,94 @@ class _LibraryScreenState extends State<LibraryScreen> {
         indexOf: app.sortKeyOf,
         header: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              FilledButton.icon(
-                onPressed: visible.isEmpty ? null : () => app.playAll(visible),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Reproduzir'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: visible.isEmpty
+                        ? null
+                        : () => app.playAll(visible),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Reproduzir'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: visible.isEmpty
+                        ? null
+                        : () => app.playAll(visible, shuffle: true),
+                    icon: const Icon(Icons.shuffle_rounded),
+                    label: const Text('Aleatório'),
+                  ),
+                  FilterChip(
+                    label: const Text('Favoritas'),
+                    avatar: Icon(
+                      app.favoritesOnly
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 18,
+                    ),
+                    selected: app.favoritesOnly,
+                    showCheckmark: false,
+                    onSelected: app.setFavoritesOnly,
+                  ),
+                ],
               ),
-              OutlinedButton.icon(
-                onPressed: visible.isEmpty ? null : () => app.playAll(visible, shuffle: true),
-                icon: const Icon(Icons.shuffle_rounded),
-                label: const Text('Aleatório'),
+              const SizedBox(height: 12),
+              Text(
+                filtered
+                    ? '${visible.length} resultados'
+                    : '${visible.length} músicas',
+                style: context.tt.labelMedium,
               ),
-              FilterChip(
-                label: const Text('Favoritas'),
-                avatar: Icon(app.favoritesOnly ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 18),
-                selected: app.favoritesOnly,
-                showCheckmark: false,
-                onSelected: app.setFavoritesOnly,
-              ),
-            ]),
-            const SizedBox(height: 12),
-            Text(
-              filtered ? '${visible.length} resultados' : '${visible.length} músicas',
-              style: context.tt.labelMedium,
-            ),
-            if (visible.isEmpty && app.query.isEmpty && app.favoritesOnly)
-              Padding(
-                padding: const EdgeInsets.only(top: 32),
-                child: Text('Você ainda não favoritou nenhuma música.', style: context.tt.bodyMedium),
-              ),
-            if (visible.isEmpty && app.query.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 32),
-                child: Text('Nada encontrado para "${app.query}".', style: context.tt.bodyMedium),
-              ),
-          ]),
+              if (visible.isEmpty && app.query.isEmpty && app.favoritesOnly)
+                Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Text(
+                    'Você ainda não favoritou nenhuma música.',
+                    style: context.tt.bodyMedium,
+                  ),
+                ),
+              if (visible.isEmpty && app.query.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 32),
+                  child: Text(
+                    'Nada encontrado para "${app.query}".',
+                    style: context.tt.bodyMedium,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _groups(BuildContext context, AppController app, {required bool albums}) {
+  Widget _groups(
+    BuildContext context,
+    AppController app, {
+    required bool albums,
+  }) {
     final q = foldText(app.query.trim());
     final source = albums ? app.albums : app.artists;
     final groups = q.isEmpty
         ? source
         : [
             for (final g in source)
-              if (foldText(g.name).contains(q) || (albums && foldText(g.subtitle).contains(q))) g
+              if (foldText(g.name).contains(q) ||
+                  (albums && foldText(g.subtitle).contains(q)))
+                g,
           ];
     if (groups.isEmpty) {
       return StateMessage(
         icon: Icons.search_off_rounded,
         title: 'Nada encontrado',
-        message: q.isEmpty ? 'Sua biblioteca está vazia.' : 'Nenhum resultado para "${app.query}".',
+        message: q.isEmpty
+            ? 'Sua biblioteca está vazia.'
+            : 'Nenhum resultado para "${app.query}".',
       );
     }
     if (albums) {
@@ -206,7 +274,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
           childAspectRatio: 0.78,
         ),
         itemCount: groups.length,
-        itemBuilder: (context, i) => _GroupTile(group: groups[i], onTap: () => openAlbum(context, groups[i].name)),
+        itemBuilder: (context, i) => _GroupTile(
+          group: groups[i],
+          onTap: () => openAlbum(context, groups[i].name),
+        ),
       );
     }
     return ListView.builder(
@@ -241,17 +312,28 @@ class _GroupTile extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          LayoutBuilder(builder: (context, box) => CoverArt(track: group.cover, size: box.maxWidth, cut: 20)),
-          const SizedBox(height: 8),
-          Text(group.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
-          Text(
-            '${group.subtitle} · $n ${n == 1 ? 'música' : 'músicas'}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.tt.bodySmall,
-          ),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LayoutBuilder(
+              builder: (context, box) =>
+                  CoverArt(track: group.cover, size: box.maxWidth, cut: 20),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              group.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.titleSmall,
+            ),
+            Text(
+              '${group.subtitle} · $n ${n == 1 ? 'música' : 'músicas'}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.bodySmall,
+            ),
+          ],
+        ),
       ),
     );
   }

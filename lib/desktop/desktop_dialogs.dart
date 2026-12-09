@@ -12,7 +12,12 @@ import '../ui/widgets/track_sheets.dart';
 import 'desktop_nav.dart';
 
 /// Abre uma tela do app dentro de uma caixa de diálogo (no desktop elas não ocupam a janela toda).
-Future<void> _showScreenDialog(BuildContext context, Widget screen, {double width = 560, double height = 720}) {
+Future<void> _showScreenDialog(
+  BuildContext context,
+  Widget screen, {
+  double width = 560,
+  double height = 720,
+}) {
   return showDialog<void>(
     context: context,
     builder: (dialog) {
@@ -45,11 +50,20 @@ Future<void> _showScreenDialog(BuildContext context, Widget screen, {double widt
 Future<void> showEditTrackDialog(BuildContext context, Track track) =>
     _showScreenDialog(context, EditTrackScreen(trackKey: track.key));
 
-Future<void> showEqualizerDialog(BuildContext context) =>
-    _showScreenDialog(context, const EqualizerScreen(), width: 560, height: 640);
+Future<void> showEqualizerDialog(BuildContext context) => _showScreenDialog(
+  context,
+  const EqualizerScreen(),
+  width: 560,
+  height: 640,
+);
 
 Future<void> showSongPickerDialog(BuildContext context, String playlistId) =>
-    _showScreenDialog(context, SongPickerScreen(playlistId: playlistId), width: 640, height: 760);
+    _showScreenDialog(
+      context,
+      SongPickerScreen(playlistId: playlistId),
+      width: 640,
+      height: 760,
+    );
 
 /// Mostra o arquivo no Explorer, Finder ou gerenciador de arquivos.
 Future<void> revealInFolder(Track track) async {
@@ -80,21 +94,29 @@ Future<void> showDesktopTrackMenu(
   final first = tracks.first;
   final fav = single && app.isFavorite(first);
 
-  PopupMenuItem<String> item(String value, IconData icon, String label) => PopupMenuItem(
-    value: value,
-    height: 38,
-    child: Row(
-      children: [
-        Icon(icon, size: 18, color: context.rt.textDim),
-        const SizedBox(width: 12),
-        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ],
-    ),
-  );
+  PopupMenuItem<String> item(String value, IconData icon, String label) =>
+      PopupMenuItem(
+        value: value,
+        height: 38,
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: context.rt.textDim),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
+      );
 
   final choice = await showMenu<String>(
     context: context,
-    position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
+    position: RelativeRect.fromLTRB(
+      position.dx,
+      position.dy,
+      position.dx,
+      position.dy,
+    ),
     items: [
       item('play', Icons.play_arrow_rounded, 'Reproduzir'),
       item('next', Icons.skip_next_rounded, 'Tocar a seguir'),
@@ -125,10 +147,16 @@ Future<void> showDesktopTrackMenu(
       await app.playList(tracks, 0);
     case 'next':
       app.handler.playNextAll(tracks);
-      showMessage(context, '${plural(tracks.length)} ${tracks.length == 1 ? 'vai' : 'vão'} tocar a seguir');
+      showMessage(
+        context,
+        '${plural(tracks.length)} ${tracks.length == 1 ? 'vai' : 'vão'} tocar a seguir',
+      );
     case 'queue':
       app.handler.enqueueAll(tracks);
-      showMessage(context, '${plural(tracks.length)} ${tracks.length == 1 ? 'adicionada' : 'adicionadas'} à fila');
+      showMessage(
+        context,
+        '${plural(tracks.length)} ${tracks.length == 1 ? 'adicionada' : 'adicionadas'} à fila',
+      );
     case 'playlist':
       await showAddToPlaylist(context, [for (final t in tracks) t.key]);
     case 'fav':
@@ -136,7 +164,9 @@ Future<void> showDesktopTrackMenu(
         await app.toggleFavorite(first);
       } else {
         await app.addFavorites(tracks);
-        if (context.mounted) showMessage(context, '${plural(tracks.length)} nos favoritos');
+        if (context.mounted) {
+          showMessage(context, '${plural(tracks.length)} nos favoritos');
+        }
       }
     case 'artist':
       nav.openArtist(first.artist);

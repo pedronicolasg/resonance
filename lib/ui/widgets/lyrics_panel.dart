@@ -23,38 +23,48 @@ class LyricsPanel extends StatelessWidget {
         if (lyrics == null || lyrics.isEmpty) {
           return Center(
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.lyrics_outlined, size: 36, color: c.textDim),
-                const SizedBox(height: 12),
-                Text('Sem letra para esta música', style: context.tt.titleMedium),
-                const SizedBox(height: 6),
-                Text(
-                  'Importe um arquivo .lrc ou cole o texto. A letra fica salva só neste aparelho.',
-                  textAlign: TextAlign.center,
-                  style: context.tt.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => showLyricsEditor(context, track),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text('Adicionar letra'),
-                ),
-              ]),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lyrics_outlined, size: 36, color: c.textDim),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Sem letra para esta música',
+                    style: context.tt.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Importe um arquivo .lrc ou cole o texto. A letra fica salva só neste aparelho.',
+                    textAlign: TextAlign.center,
+                    style: context.tt.bodySmall,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => showLyricsEditor(context, track),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Adicionar letra'),
+                  ),
+                ],
+              ),
             ),
           );
         }
-        return Stack(children: [
-          lyrics.synced ? _SyncedLyrics(lyrics: lyrics) : _PlainLyrics(lyrics: lyrics),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: IconButton.filledTonal(
-              tooltip: 'Editar letra',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () => showLyricsEditor(context, track),
+        return Stack(
+          children: [
+            lyrics.synced
+                ? _SyncedLyrics(lyrics: lyrics)
+                : _PlainLyrics(lyrics: lyrics),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: IconButton.filledTonal(
+                tooltip: 'Editar letra',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => showLyricsEditor(context, track),
+              ),
             ),
-          ),
-        ]);
+          ],
+        );
       },
     );
   }
@@ -72,7 +82,10 @@ class _PlainLyrics extends StatelessWidget {
         width: double.infinity,
         child: SelectableText(
           lyrics.lines.map((l) => l.text).join('\n'),
-          style: context.tt.titleMedium!.copyWith(height: 1.6, fontWeight: FontWeight.w600),
+          style: context.tt.titleMedium!.copyWith(
+            height: 1.6,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -88,7 +101,9 @@ class _SyncedLyrics extends StatefulWidget {
 }
 
 class _SyncedLyricsState extends State<_SyncedLyrics> {
-  late List<GlobalKey> _keys = [for (final _ in widget.lyrics.lines) GlobalKey()];
+  late List<GlobalKey> _keys = [
+    for (final _ in widget.lyrics.lines) GlobalKey(),
+  ];
   int _active = -2;
 
   @override
@@ -129,24 +144,29 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
         _follow(active);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(4, 48, 4, 96),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var i = 0; i < lines.length; i++)
-              InkWell(
-                key: _keys[i],
-                onTap: () => handler.seek(lines[i].time),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    style: context.tt.titleLarge!.copyWith(
-                      fontWeight: i == active ? FontWeight.w800 : FontWeight.w600,
-                      color: i == active ? c.text : c.textDim,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < lines.length; i++)
+                InkWell(
+                  key: _keys[i],
+                  onTap: () => handler.seek(lines[i].time),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 200),
+                      style: context.tt.titleLarge!.copyWith(
+                        fontWeight: i == active
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: i == active ? c.text : c.textDim,
+                      ),
+                      child: Text(lines[i].text.isEmpty ? '·' : lines[i].text),
                     ),
-                    child: Text(lines[i].text.isEmpty ? '·' : lines[i].text),
                   ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         );
       },
     );

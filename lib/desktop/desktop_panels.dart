@@ -117,7 +117,12 @@ class _QueueTab extends StatelessWidget {
                       padding: const EdgeInsets.only(left: 12, right: 4),
                       child: Row(
                         children: [
-                          CoverArt(track: t, size: 40, cut: 8, playing: isCurrent ? playing : null),
+                          CoverArt(
+                            track: t,
+                            size: 40,
+                            cut: 8,
+                            playing: isCurrent ? playing : null,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -129,7 +134,9 @@ class _QueueTab extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.tt.titleSmall!.copyWith(
-                                    fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
+                                    fontWeight: isCurrent
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
                                   ),
                                 ),
                                 Text(
@@ -141,7 +148,10 @@ class _QueueTab extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Text(formatDuration(t.duration), style: context.tt.labelMedium),
+                          Text(
+                            formatDuration(t.duration),
+                            style: context.tt.labelMedium,
+                          ),
                           IconButton(
                             tooltip: 'Remover da fila',
                             iconSize: 18,
@@ -156,7 +166,10 @@ class _QueueTab extends StatelessWidget {
                               child: SizedBox(
                                 width: 32,
                                 height: 40,
-                                child: Icon(Icons.drag_handle_rounded, color: c.textDim),
+                                child: Icon(
+                                  Icons.drag_handle_rounded,
+                                  color: c.textDim,
+                                ),
                               ),
                             ),
                           ),
@@ -196,7 +209,10 @@ class _LyricsTab extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: LyricsPanel(key: ValueKey('lyrics-${track.key}'), track: track),
+                child: LyricsPanel(
+                  key: ValueKey('lyrics-${track.key}'),
+                  track: track,
+                ),
               ),
             ),
             Padding(
@@ -240,7 +256,9 @@ class _PlayingTab extends StatelessWidget {
         }
         // "Cores da capa" (Ajustes): o painel ganha um tom tirado da capa, como no celular.
         final art = item.artUri;
-        final coverFile = track.coverPath ?? (art != null && art.scheme == 'file' ? art.toFilePath() : null);
+        final coverFile =
+            track.coverPath ??
+            (art != null && art.scheme == 'file' ? art.toFilePath() : null);
         return ListenableBuilder(
           listenable: app,
           builder: (context, _) => CoverTint(
@@ -264,15 +282,27 @@ class _PlayingTab extends StatelessWidget {
                   },
                 ),
                 const SizedBox(height: 20),
-                Text(item.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: context.tt.headlineSmall),
+                Text(
+                  item.title,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.headlineSmall,
+                ),
                 const SizedBox(height: 6),
                 _Link(
                   item.artist ?? '',
                   () => nav.openArtist(track.artist),
-                  context.tt.titleMedium!.copyWith(color: c.textDim, fontWeight: FontWeight.w500),
+                  context.tt.titleMedium!.copyWith(
+                    color: c.textDim,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 const SizedBox(height: 2),
-                _Link(track.album, () => nav.openAlbum(track.album), context.tt.bodyMedium!.copyWith(color: c.textDim)),
+                _Link(
+                  track.album,
+                  () => nav.openAlbum(track.album),
+                  context.tt.bodyMedium!.copyWith(color: c.textDim),
+                ),
                 if (track.year > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -282,8 +312,11 @@ class _PlayingTab extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 20),
                     child: StreamBuilder<bool>(
-                      stream: handler.playbackState.map((s) => s.playing).distinct(),
-                      builder: (context, s) => AudioBars(playing: s.data ?? false, height: 28),
+                      stream: handler.playbackState
+                          .map((s) => s.playing)
+                          .distinct(),
+                      builder: (context, s) =>
+                          AudioBars(playing: s.data ?? false, height: 28),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -323,7 +356,12 @@ class _Link extends StatelessWidget {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: onTap,
-      child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
     ),
   );
 }

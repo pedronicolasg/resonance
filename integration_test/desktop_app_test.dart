@@ -37,7 +37,8 @@ void main() {
     if (shots == null) return;
     await tester.pump(const Duration(milliseconds: 300));
     await tester.runAsync(() async {
-      final ro = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final ro =
+          boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await ro.toImage(pixelRatio: 1);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       await Directory(shots).create(recursive: true);
@@ -46,9 +47,15 @@ void main() {
   }
 
   /// Espera (de verdade, fora do relógio falso) até [cond] valer.
-  Future<void> until(WidgetTester tester, bool Function() cond, {int seconds = 6}) async {
+  Future<void> until(
+    WidgetTester tester,
+    bool Function() cond, {
+    int seconds = 6,
+  }) async {
     for (var i = 0; i < seconds * 10 && !cond(); i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await tester.pump();
     }
   }
@@ -62,11 +69,18 @@ void main() {
     final prefs = await PreferencesStore.open();
     final support = Directory.systemTemp.createTempSync('resonance_it');
     addTearDown(() => support.deleteSync(recursive: true));
-    final source = DesktopLibrarySource(musicDir: Directory(root), supportDir: support);
+    final source = DesktopLibrarySource(
+      musicDir: Directory(root),
+      supportDir: support,
+    );
     final artwork = ArtworkCache(source);
     final engine = MediaKitEngine();
     addTearDown(engine.dispose);
-    final handler = ResonanceHandler(engine: engine, artwork: artwork, persistence: prefs);
+    final handler = ResonanceHandler(
+      engine: engine,
+      artwork: artwork,
+      persistence: prefs,
+    );
     final app = AppController(
       source: source,
       repository: LibraryRepository(source, uriValidator: isFileUri),
@@ -83,12 +97,16 @@ void main() {
     );
     // A varredura roda em outro isolate: espera de verdade, não só quadros.
     for (var i = 0; i < 60 && app.status != LibraryStatus.ready; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 250)));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 250)),
+      );
       await tester.pump();
     }
     expect(app.status, LibraryStatus.ready);
     expect(app.tracks.length, greaterThanOrEqualTo(30));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 800)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 800)),
+    );
     await tester.pump(const Duration(milliseconds: 500));
     await shot(tester, '01-biblioteca');
 
@@ -97,7 +115,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     await tester.tap(find.text('Faixa 1 de Maré Alta').first);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 2)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
     await tester.pump(const Duration(milliseconds: 300));
     expect(handler.currentTrack, isNotNull);
     expect(handler.playbackState.value.playing, isTrue);

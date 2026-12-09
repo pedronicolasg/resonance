@@ -3,8 +3,10 @@ import 'music_scope.dart';
 import 'track.dart';
 
 class LibraryRepository {
-  LibraryRepository(this.source, {bool Function(String uri) uriValidator = isMediaStoreUri})
-      : _validUri = uriValidator;
+  LibraryRepository(
+    this.source, {
+    bool Function(String uri) uriValidator = isMediaStoreUri,
+  }) : _validUri = uriValidator;
   final LibrarySource source;
 
   /// Faixas baixadas pelo app (pasta própria, fora do MediaStore). Só no Android.

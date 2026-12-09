@@ -6,7 +6,12 @@ import '../../core/theme.dart';
 /// Barra de progresso padrão (slider contínuo) em preto e branco.
 /// Arraste ou toque para buscar a posição.
 class SegmentedSeek extends StatefulWidget {
-  const SegmentedSeek({super.key, required this.duration, required this.positionStream, required this.onSeek});
+  const SegmentedSeek({
+    super.key,
+    required this.duration,
+    required this.positionStream,
+    required this.onSeek,
+  });
   final Duration duration;
   final Stream<Duration> positionStream;
   final ValueChanged<Duration> onSeek;
@@ -26,7 +31,8 @@ class _SegmentedSeekState extends State<SegmentedSeek> {
       stream: widget.positionStream,
       builder: (context, snap) {
         final pos = snap.data?.inMilliseconds ?? 0;
-        final frac = _drag ?? (total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0));
+        final frac =
+            _drag ?? (total <= 0 ? 0.0 : (pos / total).clamp(0.0, 1.0));
         final shown = Duration(milliseconds: (total * frac).round());
         return Column(
           children: [
@@ -38,7 +44,11 @@ class _SegmentedSeekState extends State<SegmentedSeek> {
                 thumbColor: c.text,
                 overlayColor: c.text.withValues(alpha: 0.12),
                 trackShape: const RectangularSliderTrackShape(),
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7, elevation: 0, pressedElevation: 0),
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 7,
+                  elevation: 0,
+                  pressedElevation: 0,
+                ),
               ),
               child: Slider(
                 semanticFormatterCallback: (v) =>
@@ -48,7 +58,9 @@ class _SegmentedSeekState extends State<SegmentedSeek> {
                 onChangeEnd: total <= 0
                     ? null
                     : (v) {
-                        widget.onSeek(Duration(milliseconds: (total * v).round()));
+                        widget.onSeek(
+                          Duration(milliseconds: (total * v).round()),
+                        );
                         setState(() => _drag = null);
                       },
               ),
@@ -59,7 +71,10 @@ class _SegmentedSeekState extends State<SegmentedSeek> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(formatDuration(shown), style: context.tt.labelMedium),
-                  Text(formatDuration(widget.duration), style: context.tt.labelMedium),
+                  Text(
+                    formatDuration(widget.duration),
+                    style: context.tt.labelMedium,
+                  ),
                 ],
               ),
             ),

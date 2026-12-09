@@ -35,9 +35,15 @@ Future<Rig> pumpApp(
 
   SharedPreferences.setMockInitialValues({'theme': 'dark', ...prefsValues});
   final prefs = await PreferencesStore.open();
-  final source = FakeLibrarySource(raw: [for (var i = 1; i <= tracks; i++) rawTrack(i)]);
+  final source = FakeLibrarySource(
+    raw: [for (var i = 1; i <= tracks; i++) rawTrack(i)],
+  );
   final engine = FakeEngine();
-  final handler = ResonanceHandler(engine: engine, artwork: NoArtwork(), persistence: prefs);
+  final handler = ResonanceHandler(
+    engine: engine,
+    artwork: NoArtwork(),
+    persistence: prefs,
+  );
   final app = AppController(
     source: source,
     repository: LibraryRepository(source),
@@ -71,39 +77,48 @@ Future<void> openPlayer(WidgetTester tester, Rig rig) async {
   expect(find.byType(NowPlayingScreen), findsOneWidget);
 }
 
-Finder inPlayer(Finder f) => find.descendant(of: find.byType(NowPlayingScreen), matching: f);
+Finder inPlayer(Finder f) =>
+    find.descendant(of: find.byType(NowPlayingScreen), matching: f);
 
 void main() {
-  testWidgets('seleção múltipla: segurar, marcar, enfileirar em lote e sair com o voltar', (tester) async {
-    final rig = await pumpApp(tester);
+  testWidgets(
+    'seleção múltipla: segurar, marcar, enfileirar em lote e sair com o voltar',
+    (tester) async {
+      final rig = await pumpApp(tester);
 
-    await tester.longPress(find.text('Faixa 1'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 selecionada'), findsOneWidget);
+      await tester.longPress(find.text('Faixa 1'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1 selecionada'), findsOneWidget);
 
-    await tester.tap(find.text('Faixa 2'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('2 selecionadas'), findsOneWidget);
+      await tester.tap(find.text('Faixa 2'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('2 selecionadas'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Mais ações'));
-    await settle(tester);
-    await tester.tap(find.text('Adicionar à fila'));
-    await settle(tester);
-    expect(rig.handler.model.items.map((t) => t.title), ['Faixa 1', 'Faixa 2']);
-    expect(find.textContaining('selecionada'), findsNothing);
+      await tester.tap(find.byTooltip('Mais ações'));
+      await settle(tester);
+      await tester.tap(find.text('Adicionar à fila'));
+      await settle(tester);
+      expect(rig.handler.model.items.map((t) => t.title), [
+        'Faixa 1',
+        'Faixa 2',
+      ]);
+      expect(find.textContaining('selecionada'), findsNothing);
 
-    // Voltar do sistema fecha a seleção em vez de sair da tela.
-    await tester.longPress(find.text('Faixa 10'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 selecionada'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('selecionada'), findsNothing);
+      // Voltar do sistema fecha a seleção em vez de sair da tela.
+      await tester.longPress(find.text('Faixa 10'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1 selecionada'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('selecionada'), findsNothing);
 
-    await finish(tester, rig);
-  });
+      await finish(tester, rig);
+    },
+  );
 
-  testWidgets('selecionar todas e adicionar à playlist em lote', (tester) async {
+  testWidgets('selecionar todas e adicionar à playlist em lote', (
+    tester,
+  ) async {
     final rig = await pumpApp(tester);
     final p = await rig.app.createPlaylist('Lote');
 
@@ -123,7 +138,9 @@ void main() {
     await finish(tester, rig);
   });
 
-  testWidgets('Tocando agora: letra, timer de sono, velocidade e equalizador', (tester) async {
+  testWidgets('Tocando agora: letra, timer de sono, velocidade e equalizador', (
+    tester,
+  ) async {
     final rig = await pumpApp(tester);
     await openPlayer(tester, rig);
 
@@ -137,11 +154,17 @@ void main() {
     expect(find.byType(AudioBars), findsNothing);
     await tester.tap(find.text('Adicionar letra'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField).last, '[00:00.50]olá mundo\n[00:30.00]segundo verso');
+    await tester.enterText(
+      find.byType(TextField).last,
+      '[00:00.50]olá mundo\n[00:30.00]segundo verso',
+    );
     await tester.tap(find.text('Salvar'));
     await settle(tester);
     expect(find.text('olá mundo'), findsOneWidget);
-    expect(rig.app.lyricsText(rig.handler.currentTrack!.key), contains('olá mundo'));
+    expect(
+      rig.app.lyricsText(rig.handler.currentTrack!.key),
+      contains('olá mundo'),
+    );
 
     // Timer de sono
     await tester.tap(inPlayer(find.byTooltip('Mais ações')));
@@ -182,7 +205,9 @@ void main() {
     await finish(tester, rig);
   });
 
-  testWidgets('tocar no artista abre a tela do artista com suas músicas', (tester) async {
+  testWidgets('tocar no artista abre a tela do artista com suas músicas', (
+    tester,
+  ) async {
     final rig = await pumpApp(tester);
     await openPlayer(tester, rig);
 
@@ -195,9 +220,14 @@ void main() {
     await finish(tester, rig);
   });
 
-  testWidgets('Tocando agora em paisagem usa duas colunas sem estourar', (tester) async {
+  testWidgets('Tocando agora em paisagem usa duas colunas sem estourar', (
+    tester,
+  ) async {
     final rig = await pumpApp(tester, size: const Size(2400, 1080));
-    expect(find.byType(NavigationRail), findsOneWidget); // navegação lateral no modo largo
+    expect(
+      find.byType(NavigationRail),
+      findsOneWidget,
+    ); // navegação lateral no modo largo
 
     await tester.tap(find.text('Faixa 1'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -209,53 +239,79 @@ void main() {
     await finish(tester, rig);
   });
 
-  testWidgets('Biblioteca: abas de álbuns e artistas abrem as telas de detalhe', (tester) async {
+  testWidgets(
+    'Biblioteca: abas de álbuns e artistas abrem as telas de detalhe',
+    (tester) async {
+      final rig = await pumpApp(tester);
+
+      await tester.tap(find.text('Álbuns'));
+      await settle(tester);
+      expect(find.text('Álbum'), findsOneWidget);
+      await tester.tap(find.text('Álbum'));
+      await settle(tester);
+      expect(find.byType(CollectionScreen), findsOneWidget);
+      await tester.tap(find.text('Reproduzir'));
+      await settle(tester);
+      expect(rig.handler.model.length, 12);
+      await tester.pageBack();
+      await settle(tester);
+
+      await tester.tap(find.text('Artistas'));
+      await settle(tester);
+      expect(
+        find.descendant(
+          of: find.byType(ListTile),
+          matching: find.text('Artista'),
+        ),
+        findsOneWidget,
+      );
+
+      await finish(tester, rig);
+    },
+  );
+
+  testWidgets(
+    'Biblioteca com muitas músicas mostra o índice A–Z e pula para a letra',
+    (tester) async {
+      final rig = await pumpApp(tester, tracks: 0);
+      rig.source.raw = [
+        for (var i = 0; i < 40; i++)
+          rawTrack(
+            i + 1,
+            title: '${String.fromCharCode(65 + (i % 8))} música ${i + 100}',
+          ),
+      ];
+      await rig.app.scan();
+      await settle(tester);
+
+      expect(find.text('H'), findsOneWidget); // letra no índice lateral
+      final before = find.text('A música 100');
+      expect(before, findsOneWidget);
+      await tester.tap(find.text('H'));
+      await settle(tester);
+      expect(find.textContaining('H música'), findsWidgets);
+
+      await finish(tester, rig);
+    },
+  );
+
+  testWidgets('Playlists: listas automáticas e faixa indisponível', (
+    tester,
+  ) async {
     final rig = await pumpApp(tester);
-
-    await tester.tap(find.text('Álbuns'));
-    await settle(tester);
-    expect(find.text('Álbum'), findsOneWidget);
-    await tester.tap(find.text('Álbum'));
-    await settle(tester);
-    expect(find.byType(CollectionScreen), findsOneWidget);
-    await tester.tap(find.text('Reproduzir'));
-    await settle(tester);
-    expect(rig.handler.model.length, 12);
-    await tester.pageBack();
-    await settle(tester);
-
-    await tester.tap(find.text('Artistas'));
-    await settle(tester);
-    expect(find.descendant(of: find.byType(ListTile), matching: find.text('Artista')), findsOneWidget);
-
-    await finish(tester, rig);
-  });
-
-  testWidgets('Biblioteca com muitas músicas mostra o índice A–Z e pula para a letra', (tester) async {
-    final rig = await pumpApp(tester, tracks: 0);
-    rig.source.raw = [
-      for (var i = 0; i < 40; i++)
-        rawTrack(i + 1, title: '${String.fromCharCode(65 + (i % 8))} música ${i + 100}'),
-    ];
-    await rig.app.scan();
-    await settle(tester);
-
-    expect(find.text('H'), findsOneWidget); // letra no índice lateral
-    final before = find.text('A música 100');
-    expect(before, findsOneWidget);
-    await tester.tap(find.text('H'));
-    await settle(tester);
-    expect(find.textContaining('H música'), findsWidgets);
-
-    await finish(tester, rig);
-  });
-
-  testWidgets('Playlists: listas automáticas e faixa indisponível', (tester) async {
-    final rig = await pumpApp(tester);
-    final p = await rig.app.createPlaylist('Mix', keys: ['Music/faixa1.mp3', 'Music/sumiu.mp3']);
+    final p = await rig.app.createPlaylist(
+      'Mix',
+      keys: ['Music/faixa1.mp3', 'Music/sumiu.mp3'],
+    );
     await tester.tap(find.text('Playlists'));
     await settle(tester);
-    for (final t in ['Favoritas', 'Tocadas recentemente', 'Mais tocadas', 'Adicionadas recentemente', 'Mix']) {
+    for (final t in [
+      'Favoritas',
+      'Tocadas recentemente',
+      'Mais tocadas',
+      'Adicionadas recentemente',
+      'Mix',
+    ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
 
@@ -282,47 +338,80 @@ void main() {
     await tester.tap(find.text('Ajustes'));
     await settle(tester);
 
-    for (final label in ['Cores da capa', 'Sem pausa entre músicas', 'Transição suave', 'Equalizador e volume']) {
-      await tester.scrollUntilVisible(find.text(label), 300, scrollable: find.byType(Scrollable).last);
+    for (final label in [
+      'Cores da capa',
+      'Sem pausa entre músicas',
+      'Transição suave',
+      'Equalizador e volume',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    await tester.scrollUntilVisible(find.text('Pedro Nícolas Gomes de Souza'), 300,
-        scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(
+      find.text('Pedro Nícolas Gomes de Souza'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Pedro Nícolas Gomes de Souza'), findsOneWidget);
 
     await finish(tester, rig);
   });
 
-  testWidgets('Editar informações: salvar muda a música na biblioteca e restaurar volta ao original', (tester) async {
-    final rig = await pumpApp(tester);
+  testWidgets(
+    'Editar informações: salvar muda a música na biblioteca e restaurar volta ao original',
+    (tester) async {
+      final rig = await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Mais ações').first);
-    await settle(tester);
-    await tester.tap(find.text('Editar informações'));
-    await settle(tester);
-    expect(find.byType(EditTrackScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Mais ações').first);
+      await settle(tester);
+      await tester.tap(find.text('Editar informações'));
+      await settle(tester);
+      expect(find.byType(EditTrackScreen), findsOneWidget);
 
-    final title = find.widgetWithText(TextField, 'Título');
-    expect((tester.widget<TextField>(title).controller)!.text, 'Faixa 1');
-    await tester.enterText(title, 'Nome novo');
-    await tester.enterText(find.widgetWithText(TextField, 'Artista'), 'Gente Nova');
-    await tester.tap(find.text('Salvar'));
-    await settle(tester);
+      final title = find.widgetWithText(TextField, 'Título');
+      expect((tester.widget<TextField>(title).controller)!.text, 'Faixa 1');
+      await tester.enterText(title, 'Nome novo');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Artista'),
+        'Gente Nova',
+      );
+      await tester.tap(find.text('Salvar'));
+      await settle(tester);
 
-    expect(find.byType(EditTrackScreen), findsNothing);
-    expect(rig.app.tracks.any((t) => t.title == 'Nome novo' && t.artist == 'Gente Nova'), isTrue);
-    expect(rig.app.artistNamed('Gente Nova'), isNotNull);
+      expect(find.byType(EditTrackScreen), findsNothing);
+      expect(
+        rig.app.tracks.any(
+          (t) => t.title == 'Nome novo' && t.artist == 'Gente Nova',
+        ),
+        isTrue,
+      );
+      expect(rig.app.artistNamed('Gente Nova'), isNotNull);
 
-    await rig.app.resetEdit('Music/faixa1.mp3');
-    await settle(tester);
-    expect(rig.app.tracks.any((t) => t.title == 'Faixa 1' && t.artist == 'Artista'), isTrue);
-    expect(rig.app.artistNamed('Gente Nova'), isNull);
+      await rig.app.resetEdit('Music/faixa1.mp3');
+      await settle(tester);
+      expect(
+        rig.app.tracks.any(
+          (t) => t.title == 'Faixa 1' && t.artist == 'Artista',
+        ),
+        isTrue,
+      );
+      expect(rig.app.artistNamed('Gente Nova'), isNull);
 
-    await finish(tester, rig);
-  });
+      await finish(tester, rig);
+    },
+  );
 
-  testWidgets('Cores da capa ligadas não quebram a tela Tocando agora', (tester) async {
-    final rig = await pumpApp(tester, prefsValues: {'coverColors': true, 'visualizer': false});
+  testWidgets('Cores da capa ligadas não quebram a tela Tocando agora', (
+    tester,
+  ) async {
+    final rig = await pumpApp(
+      tester,
+      prefsValues: {'coverColors': true, 'visualizer': false},
+    );
     expect(rig.app.coverColors, isTrue);
     await openPlayer(tester, rig);
     expect(find.byType(AudioBars), findsNothing);

@@ -31,14 +31,14 @@ Future<void> showTrackActions(
     builder: (sheet) {
       final fav = app.isFavorite(track);
       Widget item(IconData icon, String label, VoidCallback onTap) => ListTile(
-            leading: Icon(icon),
-            title: Text(label),
-            minTileHeight: 52,
-            onTap: () {
-              Navigator.of(sheet).pop();
-              onTap();
-            },
-          );
+        leading: Icon(icon),
+        title: Text(label),
+        minTileHeight: 52,
+        onTap: () {
+          Navigator.of(sheet).pop();
+          onTap();
+        },
+      );
       return SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -47,17 +47,31 @@ Future<void> showTrackActions(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: Row(children: [
-                  CoverArt(track: track, size: 52, cut: 10),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: sheet.tt.titleMedium),
-                      Text('${track.artist} · ${track.album}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: sheet.tt.bodySmall),
-                    ]),
-                  ),
-                ]),
+                child: Row(
+                  children: [
+                    CoverArt(track: track, size: 52, cut: 10),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            track.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: sheet.tt.titleMedium,
+                          ),
+                          Text(
+                            '${track.artist} · ${track.album}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: sheet.tt.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const Divider(),
               item(Icons.skip_next_rounded, 'Tocar a seguir', () {
@@ -68,17 +82,37 @@ Future<void> showTrackActions(
                 app.handler.enqueueTrack(track);
                 say('Adicionada à fila');
               }),
-              item(Icons.playlist_add_rounded, 'Adicionar à playlist', () => showAddToPlaylist(context, [track.key])),
+              item(
+                Icons.playlist_add_rounded,
+                'Adicionar à playlist',
+                () => showAddToPlaylist(context, [track.key]),
+              ),
               item(
                 fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos',
                 () => app.toggleFavorite(track),
               ),
-              item(Icons.person_outline_rounded, 'Ir para o artista', () => openArtist(context, track.artist)),
-              item(Icons.album_outlined, 'Ir para o álbum', () => openAlbum(context, track.album)),
-              item(Icons.edit_outlined, 'Editar informações', () => openEditTrack(context, track)),
+              item(
+                Icons.person_outline_rounded,
+                'Ir para o artista',
+                () => openArtist(context, track.artist),
+              ),
+              item(
+                Icons.album_outlined,
+                'Ir para o álbum',
+                () => openAlbum(context, track.album),
+              ),
+              item(
+                Icons.edit_outlined,
+                'Editar informações',
+                () => openEditTrack(context, track),
+              ),
               if (onRemove != null && removeLabel != null)
-                item(Icons.remove_circle_outline_rounded, removeLabel, onRemove),
+                item(
+                  Icons.remove_circle_outline_rounded,
+                  removeLabel,
+                  onRemove,
+                ),
               const SizedBox(height: 8),
             ],
           ),
@@ -97,7 +131,9 @@ Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
     isScrollControlled: true,
     builder: (sheet) => SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.7),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * 0.7,
+        ),
         child: ListenableBuilder(
           listenable: app,
           builder: (context, _) => ListView(
@@ -105,7 +141,10 @@ Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('Adicionar à playlist', style: context.tt.titleLarge),
+                child: Text(
+                  'Adicionar à playlist',
+                  style: context.tt.titleLarge,
+                ),
               ),
               ListTile(
                 leading: const Icon(Icons.add_rounded),
@@ -116,7 +155,11 @@ Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
               for (final p in app.playlists)
                 ListTile(
                   leading: const Icon(Icons.queue_music_rounded),
-                  title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text('${p.keys.length} músicas'),
                   minTileHeight: 56,
                   onTap: () => Navigator.of(sheet).pop(p.id),
@@ -139,13 +182,24 @@ Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
   final label = app.playlistById(id)?.name ?? '';
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-        content: Text(added == 0 ? 'Já estava em $label' : '$added ${added == 1 ? 'música adicionada' : 'músicas adicionadas'} a $label')));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          added == 0
+              ? 'Já estava em $label'
+              : '$added ${added == 1 ? 'música adicionada' : 'músicas adicionadas'} a $label',
+        ),
+      ),
+    );
 }
 
 /// Pede um nome (criar/renomear playlist). Null se cancelado.
-Future<String?> promptName(BuildContext context,
-    {required String title, required String action, String initial = ''}) {
+Future<String?> promptName(
+  BuildContext context, {
+  required String title,
+  required String action,
+  String initial = '',
+}) {
   final ctrl = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -157,10 +211,14 @@ Future<String?> promptName(BuildContext context,
         textCapitalization: TextCapitalization.sentences,
         maxLength: 60,
         decoration: const InputDecoration(labelText: 'Nome'),
-        onSubmitted: (v) => Navigator.of(dialog).pop(v.trim().isEmpty ? null : v.trim()),
+        onSubmitted: (v) =>
+            Navigator.of(dialog).pop(v.trim().isEmpty ? null : v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(dialog).pop(), child: const Text('Cancelar')),
+        TextButton(
+          onPressed: () => Navigator.of(dialog).pop(),
+          child: const Text('Cancelar'),
+        ),
         FilledButton(
           onPressed: () {
             final v = ctrl.text.trim();

@@ -62,35 +62,66 @@ Future<void> showSleepTimerSheet(BuildContext context) {
       child: ValueListenableBuilder<SleepState>(
         valueListenable: handler.sleep,
         builder: (context, state, _) {
-          Widget option(String label, VoidCallback onTap, {IconData icon = Icons.bedtime_outlined}) => ListTile(
-                leading: Icon(icon),
-                title: Text(label),
-                minTileHeight: 52,
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  onTap();
-                },
-              );
-          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Timer de sono', style: context.tt.titleLarge),
-            ),
-            if (state.active)
+          Widget option(
+            String label,
+            VoidCallback onTap, {
+            IconData icon = Icons.bedtime_outlined,
+          }) => ListTile(
+            leading: Icon(icon),
+            title: Text(label),
+            minTileHeight: 52,
+            onTap: () {
+              Navigator.of(sheet).pop();
+              onTap();
+            },
+          );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Row(children: [
-                  Text('A música para em ', style: context.tt.bodyMedium),
-                  SleepCountdown(state: state, style: context.tt.titleMedium),
-                ]),
+                child: Text('Timer de sono', style: context.tt.titleLarge),
               ),
-            option('15 minutos', () => handler.startSleepTimer(const Duration(minutes: 15))),
-            option('30 minutos', () => handler.startSleepTimer(const Duration(minutes: 30))),
-            option('1 hora', () => handler.startSleepTimer(const Duration(hours: 1))),
-            option('Ao fim desta faixa', handler.sleepAtTrackEnd, icon: Icons.music_note_outlined),
-            if (state.active) option('Desativar timer', handler.cancelSleepTimer, icon: Icons.timer_off_outlined),
-            const SizedBox(height: 8),
-          ]);
+              if (state.active)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Row(
+                    children: [
+                      Text('A música para em ', style: context.tt.bodyMedium),
+                      SleepCountdown(
+                        state: state,
+                        style: context.tt.titleMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              option(
+                '15 minutos',
+                () => handler.startSleepTimer(const Duration(minutes: 15)),
+              ),
+              option(
+                '30 minutos',
+                () => handler.startSleepTimer(const Duration(minutes: 30)),
+              ),
+              option(
+                '1 hora',
+                () => handler.startSleepTimer(const Duration(hours: 1)),
+              ),
+              option(
+                'Ao fim desta faixa',
+                handler.sleepAtTrackEnd,
+                icon: Icons.music_note_outlined,
+              ),
+              if (state.active)
+                option(
+                  'Desativar timer',
+                  handler.cancelSleepTimer,
+                  icon: Icons.timer_off_outlined,
+                ),
+              const SizedBox(height: 8),
+            ],
+          );
         },
       ),
     ),
@@ -109,30 +140,42 @@ Future<void> showSpeedSheet(BuildContext context) {
           final v = app.speed;
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text('Velocidade', style: context.tt.titleLarge)),
-                Text(formatSpeed(v), style: context.tt.headlineSmall),
-              ]),
-              Slider(
-                min: 0.5,
-                max: 2.0,
-                divisions: 30,
-                value: v.clamp(0.5, 2.0),
-                label: formatSpeed(v),
-                semanticFormatterCallback: formatSpeed,
-                onChanged: app.setSpeed,
-              ),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final s in const [0.75, 1.0, 1.25, 1.5, 2.0])
-                  ChoiceChip(
-                    label: Text(formatSpeed(s)),
-                    selected: (v - s).abs() < 0.01,
-                    showCheckmark: false,
-                    onSelected: (_) => app.setSpeed(s),
-                  ),
-              ]),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Velocidade', style: context.tt.titleLarge),
+                    ),
+                    Text(formatSpeed(v), style: context.tt.headlineSmall),
+                  ],
+                ),
+                Slider(
+                  min: 0.5,
+                  max: 2.0,
+                  divisions: 30,
+                  value: v.clamp(0.5, 2.0),
+                  label: formatSpeed(v),
+                  semanticFormatterCallback: formatSpeed,
+                  onChanged: app.setSpeed,
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in const [0.75, 1.0, 1.25, 1.5, 2.0])
+                      ChoiceChip(
+                        label: Text(formatSpeed(s)),
+                        selected: (v - s).abs() < 0.01,
+                        showCheckmark: false,
+                        onSelected: (_) => app.setSpeed(s),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -148,55 +191,73 @@ Future<void> showLyricsEditor(BuildContext context, Track track) {
     context: context,
     isScrollControlled: true,
     builder: (sheet) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(sheet).bottom + 16),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        MediaQuery.viewInsetsOf(sheet).bottom + 16,
+      ),
       child: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Letra de ${track.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: sheet.tt.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            'Cole o texto ou um arquivo .lrc (com tempos, ex.: [01:23.45]) para a letra acompanhar a música.',
-            style: sheet.tt.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: ctrl,
-            minLines: 6,
-            maxLines: 10,
-            keyboardType: TextInputType.multiline,
-            decoration: const InputDecoration(hintText: 'Letra da música'),
-          ),
-          const SizedBox(height: 12),
-          Wrap(spacing: 10, runSpacing: 10, children: [
-            FilledButton(
-              onPressed: () async {
-                await app.setLyrics(track.key, ctrl.text);
-                if (sheet.mounted) Navigator.of(sheet).pop();
-              },
-              child: const Text('Salvar'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Letra de ${track.title}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: sheet.tt.titleLarge,
             ),
-            OutlinedButton.icon(
-              onPressed: () async {
-                final ok = await app.importLyrics(track.key);
-                if (!sheet.mounted) return;
-                if (ok) {
-                  Navigator.of(sheet).pop();
-                } else {
-                  showMessage(sheet, 'Nenhum arquivo de letra escolhido.');
-                }
-              },
-              icon: const Icon(Icons.upload_file_rounded),
-              label: const Text('Importar .lrc'),
+            const SizedBox(height: 4),
+            Text(
+              'Cole o texto ou um arquivo .lrc (com tempos, ex.: [01:23.45]) para a letra acompanhar a música.',
+              style: sheet.tt.bodySmall,
             ),
-            if (app.lyricsText(track.key) != null)
-              TextButton(
-                onPressed: () async {
-                  await app.setLyrics(track.key, '');
-                  if (sheet.mounted) Navigator.of(sheet).pop();
-                },
-                child: const Text('Remover letra'),
-              ),
-          ]),
-        ]),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              minLines: 6,
+              maxLines: 10,
+              keyboardType: TextInputType.multiline,
+              decoration: const InputDecoration(hintText: 'Letra da música'),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                FilledButton(
+                  onPressed: () async {
+                    await app.setLyrics(track.key, ctrl.text);
+                    if (sheet.mounted) Navigator.of(sheet).pop();
+                  },
+                  child: const Text('Salvar'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final ok = await app.importLyrics(track.key);
+                    if (!sheet.mounted) return;
+                    if (ok) {
+                      Navigator.of(sheet).pop();
+                    } else {
+                      showMessage(sheet, 'Nenhum arquivo de letra escolhido.');
+                    }
+                  },
+                  icon: const Icon(Icons.upload_file_rounded),
+                  label: const Text('Importar .lrc'),
+                ),
+                if (app.lyricsText(track.key) != null)
+                  TextButton(
+                    onPressed: () async {
+                      await app.setLyrics(track.key, '');
+                      if (sheet.mounted) Navigator.of(sheet).pop();
+                    },
+                    child: const Text('Remover letra'),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

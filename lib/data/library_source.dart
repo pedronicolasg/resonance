@@ -32,7 +32,11 @@ abstract class LibrarySource {
   Future<void> openBatterySettings();
 
   /// Atualiza o widget da tela inicial (faixa atual e estado).
-  Future<void> updateWidget({required String title, required String artist, required bool playing});
+  Future<void> updateWidget({
+    required String title,
+    required String artist,
+    required bool playing,
+  });
 
   /// Ação com que o app foi aberto por um atalho ("shuffle", "resume"), uma vez só.
   Future<String?> takeLaunchAction();
@@ -72,7 +76,9 @@ class MethodChannelLibrarySource implements LibrarySource {
   @override
   Future<List<Map<dynamic, dynamic>>> queryMusic() async {
     try {
-      final list = await _channel.invokeListMethod<Map<dynamic, dynamic>>('queryMusic');
+      final list = await _channel.invokeListMethod<Map<dynamic, dynamic>>(
+        'queryMusic',
+      );
       return list ?? const [];
     } on PlatformException catch (e) {
       throw LibraryException(e.message ?? 'Falha ao ler a pasta Music.');
@@ -91,7 +97,9 @@ class MethodChannelLibrarySource implements LibrarySource {
   @override
   Future<String?> pickCover(String fileName) async {
     try {
-      return await _channel.invokeMethod<String>('pickCover', {'name': fileName});
+      return await _channel.invokeMethod<String>('pickCover', {
+        'name': fileName,
+      });
     } on PlatformException {
       return null;
     }
@@ -114,12 +122,21 @@ class MethodChannelLibrarySource implements LibrarySource {
   Future<void> openAppSettings() => _channel.invokeMethod('openAppSettings');
 
   @override
-  Future<void> openBatterySettings() => _channel.invokeMethod('openBatterySettings');
+  Future<void> openBatterySettings() =>
+      _channel.invokeMethod('openBatterySettings');
 
   @override
-  Future<void> updateWidget({required String title, required String artist, required bool playing}) async {
+  Future<void> updateWidget({
+    required String title,
+    required String artist,
+    required bool playing,
+  }) async {
     try {
-      await _channel.invokeMethod('updateWidget', {'title': title, 'artist': artist, 'playing': playing});
+      await _channel.invokeMethod('updateWidget', {
+        'title': title,
+        'artist': artist,
+        'playing': playing,
+      });
     } on PlatformException {
       // widget é opcional
     } on MissingPluginException {

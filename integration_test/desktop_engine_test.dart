@@ -26,7 +26,10 @@ void main() {
     test('varre a pasta, lê as tags e valida o escopo', () async {
       final support = Directory.systemTemp.createTempSync('resonance_support');
       addTearDown(() => support.deleteSync(recursive: true));
-      final source = DesktopLibrarySource(musicDir: Directory(root), supportDir: support);
+      final source = DesktopLibrarySource(
+        musicDir: Directory(root),
+        supportDir: support,
+      );
       final repo = LibraryRepository(source, uriValidator: isFileUri);
       final tracks = await repo.load();
       for (final t in tracks) {
@@ -57,43 +60,63 @@ void main() {
   });
 
   group('motor mpv', () {
-    test('toca, avança sem pausa (gapless) e falha em arquivo quebrado', () async {
-      final engine = MediaKitEngine();
-      addTearDown(engine.dispose);
-      final seen = <EngineProcessing>[];
-      final sub = engine.states.listen((s) => seen.add(s.processing));
-      addTearDown(sub.cancel);
+    test(
+      'toca, avança sem pausa (gapless) e falha em arquivo quebrado',
+      () async {
+        final engine = MediaKitEngine();
+        addTearDown(engine.dispose);
+        final seen = <EngineProcessing>[];
+        final sub = engine.states.listen((s) => seen.add(s.processing));
+        addTearDown(sub.cancel);
 
-      await engine.load(uri('Rock/01-tom-la.mp3'));
-      expect(engine.state.processing, EngineProcessing.ready);
-      await engine.prepareNext(uri('Rock/02-tom-si.mp3'));
-      await engine.play();
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
-      expect(engine.state.playing, isTrue);
-      expect(engine.state.position, greaterThan(const Duration(milliseconds: 700)));
+        await engine.load(uri('Rock/01-tom-la.mp3'));
+        expect(engine.state.processing, EngineProcessing.ready);
+        await engine.prepareNext(uri('Rock/02-tom-si.mp3'));
+        await engine.play();
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        expect(engine.state.playing, isTrue);
+        expect(
+          engine.state.position,
+          greaterThan(const Duration(milliseconds: 700)),
+        );
 
-      await engine.seek(const Duration(seconds: 4));
-      seen.clear();
-      await engine.advanced.first.timeout(const Duration(seconds: 8));
-      await Future<void>.delayed(const Duration(milliseconds: 800));
-      expect(seen.contains(EngineProcessing.completed), isFalse, reason: 'gapless não pode sinalizar fim de faixa');
-      expect(engine.state.playing, isTrue);
-      expect(engine.state.position, lessThan(const Duration(seconds: 3)));
+        await engine.seek(const Duration(seconds: 4));
+        seen.clear();
+        await engine.advanced.first.timeout(const Duration(seconds: 8));
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        expect(
+          seen.contains(EngineProcessing.completed),
+          isFalse,
+          reason: 'gapless não pode sinalizar fim de faixa',
+        );
+        expect(engine.state.playing, isTrue);
+        expect(engine.state.position, lessThan(const Duration(seconds: 3)));
 
-      // sem próxima: a faixa termina
-      await engine.seek(const Duration(seconds: 5));
-      await engine.states
-          .firstWhere((s) => s.processing == EngineProcessing.completed)
-          .timeout(const Duration(seconds: 6));
+        // sem próxima: a faixa termina
+        await engine.seek(const Duration(seconds: 5));
+        await engine.states
+            .firstWhere((s) => s.processing == EngineProcessing.completed)
+            .timeout(const Duration(seconds: 6));
 
-      await expectLater(engine.load('$root/Rock/quebrado.mp3'), throwsA(isA<PlayerLoadException>()));
-      await expectLater(engine.load('$root/nao-existe.mp3'), throwsA(isA<PlayerLoadException>()));
-    });
+        await expectLater(
+          engine.load('$root/Rock/quebrado.mp3'),
+          throwsA(isA<PlayerLoadException>()),
+        );
+        await expectLater(
+          engine.load('$root/nao-existe.mp3'),
+          throwsA(isA<PlayerLoadException>()),
+        );
+      },
+    );
 
     test('formatos flac, aac e ogg, velocidade, volume e efeitos', () async {
       final engine = MediaKitEngine();
       addTearDown(engine.dispose);
-      for (final f in ['Jazz/flac-mi.flac', 'Jazz/aac-la.m4a', 'sem-tags.ogg']) {
+      for (final f in [
+        'Jazz/flac-mi.flac',
+        'Jazz/aac-la.m4a',
+        'sem-tags.ogg',
+      ]) {
         await engine.load(uri(f));
         expect(engine.state.processing, EngineProcessing.ready, reason: f);
       }
@@ -101,9 +124,13 @@ void main() {
       expect(engine.speed, 1.5);
       await engine.setVolume(0.4);
       expect(engine.volume, 0.4);
-      await engine.applyEffects(const AudioFx(eqEnabled: true, gains: [6, 3, 0, -3, -6], loudnessDb: 4));
+      await engine.applyEffects(
+        const AudioFx(eqEnabled: true, gains: [6, 3, 0, -3, -6], loudnessDb: 4),
+      );
       expect(
-        MediaKitEngine.filterChain(const AudioFx(eqEnabled: true, gains: [6, 0, 0, 0, 0])),
+        MediaKitEngine.filterChain(
+          const AudioFx(eqEnabled: true, gains: [6, 0, 0, 0, 0]),
+        ),
         contains('equalizer=f=60'),
       );
       await engine.play();

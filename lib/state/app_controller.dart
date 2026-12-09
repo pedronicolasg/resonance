@@ -37,9 +37,13 @@ class AppController extends ChangeNotifier {
     final manager = downloads;
     if (manager == null) return;
     final covers = manager.coverDir;
-    if (covers != null) repository.downloaded = () => scanDownloads(manager.dir, covers);
+    if (covers != null) {
+      repository.downloaded = () => scanDownloads(manager.dir, covers);
+    }
     manager.onDownloaded = (key, playlistId) async {
-      if (playlistId != null && playlistById(playlistId) != null) await addToPlaylist(playlistId, [key]);
+      if (playlistId != null && playlistById(playlistId) != null) {
+        await addToPlaylist(playlistId, [key]);
+      }
       await scan();
     };
   }
@@ -174,7 +178,10 @@ class AppController extends ChangeNotifier {
   /// App voltou ao primeiro plano: atualiza a biblioteca se já faz um tempo.
   Future<void> onResumed() async {
     if (_scanning || status == LibraryStatus.loading) return;
-    if (DateTime.now().difference(_lastAutoScan) < const Duration(seconds: 20)) return;
+    if (DateTime.now().difference(_lastAutoScan) <
+        const Duration(seconds: 20)) {
+      return;
+    }
     _lastAutoScan = DateTime.now();
     await scan();
   }
@@ -185,7 +192,10 @@ class AppController extends ChangeNotifier {
       _changeTimer?.cancel();
       _changeTimer = Timer(const Duration(seconds: 2), () {
         if (_disposed || _scanning) return;
-        if (DateTime.now().difference(_lastAutoScan) < const Duration(seconds: 5)) return;
+        if (DateTime.now().difference(_lastAutoScan) <
+            const Duration(seconds: 5)) {
+          return;
+        }
         unawaited(scan());
       });
     } else if (event.startsWith('launch:')) {
@@ -216,10 +226,17 @@ class AppController extends ChangeNotifier {
     final snap = prefs.readPlayback();
     if (snap == null) return;
     final byKey = {for (final t in tracks) t.key: t};
-    final restored = [for (final k in snap.keys) if (byKey[k] != null) byKey[k]!];
+    final restored = [
+      for (final k in snap.keys)
+        if (byKey[k] != null) byKey[k]!,
+    ];
     if (restored.isEmpty) return;
-    final savedKey = snap.index >= 0 && snap.index < snap.keys.length ? snap.keys[snap.index] : null;
-    final idx = savedKey == null ? 0 : restored.indexWhere((t) => t.key == savedKey);
+    final savedKey = snap.index >= 0 && snap.index < snap.keys.length
+        ? snap.keys[snap.index]
+        : null;
+    final idx = savedKey == null
+        ? 0
+        : restored.indexWhere((t) => t.key == savedKey);
     await handler.restore(
       tracks: restored,
       index: idx < 0 ? 0 : idx,
@@ -236,13 +253,15 @@ class AppController extends ChangeNotifier {
     final list = tracks.where((t) {
       if (favoritesOnly && !favorites.contains(t.key)) return false;
       if (q.isEmpty) return true;
-      return foldText(t.title).contains(q) || foldText(t.artist).contains(q) || foldText(t.album).contains(q);
+      return foldText(t.title).contains(q) ||
+          foldText(t.artist).contains(q) ||
+          foldText(t.album).contains(q);
     }).toList();
     String keyOf(Track t) => foldText(switch (sort) {
-          SortMode.title => t.title,
-          SortMode.artist => t.artist,
-          SortMode.album => t.album,
-        });
+      SortMode.title => t.title,
+      SortMode.artist => t.artist,
+      SortMode.album => t.album,
+    });
     list.sort((a, b) {
       final c = keyOf(a).compareTo(keyOf(b));
       return c != 0 ? c : foldText(a.title).compareTo(foldText(b.title));
@@ -259,12 +278,15 @@ class AppController extends ChangeNotifier {
 
   /// Texto usado para a letra do índice A–Z de uma faixa, conforme a ordenação.
   String sortKeyOf(Track t) => switch (sort) {
-        SortMode.title => t.title,
-        SortMode.artist => t.artist,
-        SortMode.album => t.album,
-      };
+    SortMode.title => t.title,
+    SortMode.artist => t.artist,
+    SortMode.album => t.album,
+  };
 
-  List<Track> get favoriteTracks => [for (final t in tracks) if (favorites.contains(t.key)) t];
+  List<Track> get favoriteTracks => [
+    for (final t in tracks)
+      if (favorites.contains(t.key)) t,
+  ];
 
   List<TrackGroup> get albums => _albums ??= groupAlbums(tracks);
   List<TrackGroup> get artists => _artists ??= groupArtists(tracks);
@@ -314,39 +336,56 @@ class AppController extends ChangeNotifier {
       case AutoList.favorites:
         return favoriteTracks;
       case AutoList.recentlyAdded:
-        final l = [for (final t in tracks) if (t.dateAdded > 0) t]
-          ..sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
+        final l = [
+          for (final t in tracks)
+            if (t.dateAdded > 0) t,
+        ]..sort((a, b) => b.dateAdded.compareTo(a.dateAdded));
         return l.take(limit).toList();
       case AutoList.mostPlayed:
-        final l = [for (final t in tracks) if ((stats[t.key]?.plays ?? 0) > 0) t]
-          ..sort((a, b) {
-            final c = stats[b.key]!.plays.compareTo(stats[a.key]!.plays);
-            return c != 0 ? c : stats[b.key]!.lastMs.compareTo(stats[a.key]!.lastMs);
-          });
+        final l =
+            [
+              for (final t in tracks)
+                if ((stats[t.key]?.plays ?? 0) > 0) t,
+            ]..sort((a, b) {
+              final c = stats[b.key]!.plays.compareTo(stats[a.key]!.plays);
+              return c != 0
+                  ? c
+                  : stats[b.key]!.lastMs.compareTo(stats[a.key]!.lastMs);
+            });
         return l.take(limit).toList();
       case AutoList.recentlyPlayed:
-        final l = [for (final t in tracks) if ((stats[t.key]?.lastMs ?? 0) > 0) t]
-          ..sort((a, b) => stats[b.key]!.lastMs.compareTo(stats[a.key]!.lastMs));
+        final l = [
+          for (final t in tracks)
+            if ((stats[t.key]?.lastMs ?? 0) > 0) t,
+        ]..sort((a, b) => stats[b.key]!.lastMs.compareTo(stats[a.key]!.lastMs));
         return l.take(limit).toList();
     }
   }
 
   static String autoTitle(AutoList l) => switch (l) {
-        AutoList.favorites => 'Favoritas',
-        AutoList.recentlyAdded => 'Adicionadas recentemente',
-        AutoList.mostPlayed => 'Mais tocadas',
-        AutoList.recentlyPlayed => 'Tocadas recentemente',
-      };
+    AutoList.favorites => 'Favoritas',
+    AutoList.recentlyAdded => 'Adicionadas recentemente',
+    AutoList.mostPlayed => 'Mais tocadas',
+    AutoList.recentlyPlayed => 'Tocadas recentemente',
+  };
 
   static String autoEmptyHint(AutoList l) => switch (l) {
-        AutoList.favorites => 'Marque músicas com o coração para vê-las aqui.',
-        AutoList.recentlyAdded => 'Quando novas músicas chegarem à pasta Music, elas aparecem aqui.',
-        AutoList.mostPlayed => 'Ouça algumas músicas: as que você mais toca aparecem aqui.',
-        AutoList.recentlyPlayed => 'As últimas músicas que você ouviu aparecem aqui.',
-      };
+    AutoList.favorites => 'Marque músicas com o coração para vê-las aqui.',
+    AutoList.recentlyAdded =>
+      'Quando novas músicas chegarem à pasta Music, elas aparecem aqui.',
+    AutoList.mostPlayed =>
+      'Ouça algumas músicas: as que você mais toca aparecem aqui.',
+    AutoList.recentlyPlayed =>
+      'As últimas músicas que você ouviu aparecem aqui.',
+  };
 
   void _onPlayed(Track t) {
-    stats = {...stats, t.key: (stats[t.key] ?? const PlayStat()).bump(DateTime.now().millisecondsSinceEpoch)};
+    stats = {
+      ...stats,
+      t.key: (stats[t.key] ?? const PlayStat()).bump(
+        DateTime.now().millisecondsSinceEpoch,
+      ),
+    };
     notifyListeners();
     unawaited(prefs.saveStats(stats));
   }
@@ -356,7 +395,9 @@ class AppController extends ChangeNotifier {
   bool isFavorite(Track t) => favorites.contains(t.key);
 
   Future<void> toggleFavorite(Track t) async {
-    favorites = isFavorite(t) ? (Set.of(favorites)..remove(t.key)) : (Set.of(favorites)..add(t.key));
+    favorites = isFavorite(t)
+        ? (Set.of(favorites)..remove(t.key))
+        : (Set.of(favorites)..add(t.key));
     notifyListeners();
     await prefs.saveFavorites(favorites);
   }
@@ -379,13 +420,20 @@ class AppController extends ChangeNotifier {
   /// Faixas da playlist na ordem salva; faixas que sumiram da pasta são ignoradas
   /// (continuam no JSON caso o arquivo volte).
   List<Track> tracksOf(Playlist p) => [
-        for (final k in p.keys) if (trackByKey(k) != null) trackByKey(k)!
-      ];
+    for (final k in p.keys)
+      if (trackByKey(k) != null) trackByKey(k)!,
+  ];
 
   /// Chaves da playlist cujos arquivos não estão mais na pasta Music.
-  List<String> missingOf(Playlist p) => [for (final k in p.keys) if (trackByKey(k) == null) k];
+  List<String> missingOf(Playlist p) => [
+    for (final k in p.keys)
+      if (trackByKey(k) == null) k,
+  ];
 
-  Future<Playlist> createPlaylist(String name, {List<String> keys = const []}) async {
+  Future<Playlist> createPlaylist(
+    String name, {
+    List<String> keys = const [],
+  }) async {
     final p = Playlist(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: name.trim().isEmpty ? 'Nova playlist' : name.trim(),
@@ -397,11 +445,16 @@ class AppController extends ChangeNotifier {
     return p;
   }
 
-  Future<void> renamePlaylist(String id, String name) =>
-      _updatePlaylist(id, (p) => p.copyWith(name: name.trim().isEmpty ? p.name : name.trim()));
+  Future<void> renamePlaylist(String id, String name) => _updatePlaylist(
+    id,
+    (p) => p.copyWith(name: name.trim().isEmpty ? p.name : name.trim()),
+  );
 
   Future<void> deletePlaylist(String id) async {
-    playlists = [for (final p in playlists) if (p.id != id) p];
+    playlists = [
+      for (final p in playlists)
+        if (p.id != id) p,
+    ];
     await _savePlaylists();
   }
 
@@ -421,24 +474,48 @@ class AppController extends ChangeNotifier {
     return added;
   }
 
-  Future<void> removeFromPlaylist(String id, String key) =>
-      _updatePlaylist(id, (p) => p.copyWith(keys: [for (final k in p.keys) if (k != key) k]));
+  Future<void> removeFromPlaylist(String id, String key) => _updatePlaylist(
+    id,
+    (p) => p.copyWith(
+      keys: [
+        for (final k in p.keys)
+          if (k != key) k,
+      ],
+    ),
+  );
 
   /// Remove da playlist todas as chaves cujos arquivos sumiram.
   Future<void> removeMissingFromPlaylist(String id) => _updatePlaylist(
-      id, (p) => p.copyWith(keys: [for (final k in p.keys) if (trackByKey(k) != null) k]));
+    id,
+    (p) => p.copyWith(
+      keys: [
+        for (final k in p.keys)
+          if (trackByKey(k) != null) k,
+      ],
+    ),
+  );
 
   /// [newIndex] já ajustado. Índices relativos às faixas visíveis (as ausentes são mantidas).
-  Future<void> movePlaylistItem(String id, int oldIndex, int newIndex) => _updatePlaylist(id, (p) {
-        final visibleKeys = [for (final k in p.keys) if (trackByKey(k) != null) k];
+  Future<void> movePlaylistItem(String id, int oldIndex, int newIndex) =>
+      _updatePlaylist(id, (p) {
+        final visibleKeys = [
+          for (final k in p.keys)
+            if (trackByKey(k) != null) k,
+        ];
         if (oldIndex < 0 || oldIndex >= visibleKeys.length) return p;
         final moved = visibleKeys.removeAt(oldIndex);
         visibleKeys.insert(newIndex.clamp(0, visibleKeys.length), moved);
-        final missing = [for (final k in p.keys) if (trackByKey(k) == null) k];
+        final missing = [
+          for (final k in p.keys)
+            if (trackByKey(k) == null) k,
+        ];
         return p.copyWith(keys: [...visibleKeys, ...missing]);
       });
 
-  Future<void> _updatePlaylist(String id, Playlist Function(Playlist) fn) async {
+  Future<void> _updatePlaylist(
+    String id,
+    Playlist Function(Playlist) fn,
+  ) async {
     playlists = [for (final p in playlists) p.id == id ? fn(p) : p];
     await _savePlaylists();
   }
@@ -593,19 +670,21 @@ class AppController extends ChangeNotifier {
   }
 
   static ThemeMode _themeFrom(String s) => switch (s) {
-        'dark' => ThemeMode.dark,
-        'light' => ThemeMode.light,
-        _ => ThemeMode.system,
-      };
+    'dark' => ThemeMode.dark,
+    'light' => ThemeMode.light,
+    _ => ThemeMode.system,
+  };
 
   // ------------------------------------------------------------ reprodução
 
-  Future<void> playList(List<Track> list, int index) => handler.playQueue(list, index);
+  Future<void> playList(List<Track> list, int index) =>
+      handler.playQueue(list, index);
 
   Future<void> playAll(List<Track> list, {bool shuffle = false}) async {
     if (list.isEmpty) return;
     await handler.setShuffleMode(
-        shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none);
+      shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+    );
     await handler.playQueue(list, 0);
   }
 
@@ -620,15 +699,20 @@ class AppController extends ChangeNotifier {
       final key = '${item?.id}|${item?.title}|${item?.artist}|$playing';
       if (key == _widgetKey) return;
       _widgetKey = key;
-      unawaited(source.updateWidget(
-        title: item?.title ?? '',
-        artist: item?.artist ?? '',
-        playing: playing,
-      ));
+      unawaited(
+        source.updateWidget(
+          title: item?.title ?? '',
+          artist: item?.artist ?? '',
+          playing: playing,
+        ),
+      );
     }
 
     handler.mediaItem.listen((_) => push());
-    handler.playbackState.map((s) => s.playing).distinct().listen((_) => push());
+    handler.playbackState
+        .map((s) => s.playing)
+        .distinct()
+        .listen((_) => push());
   }
 
   @override

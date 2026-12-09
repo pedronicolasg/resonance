@@ -3,7 +3,11 @@ import 'track.dart';
 
 /// Álbum ou artista: um agrupamento de faixas da biblioteca.
 class TrackGroup {
-  TrackGroup({required this.name, required this.subtitle, required this.tracks});
+  TrackGroup({
+    required this.name,
+    required this.subtitle,
+    required this.tracks,
+  });
 
   final String name;
 
@@ -29,9 +33,11 @@ List<TrackGroup> groupAlbums(Iterable<Track> tracks) {
     for (final list in map.values)
       TrackGroup(
         name: list.first.album,
-        subtitle: list.map((t) => foldText(t.artist)).toSet().length == 1 ? list.first.artist : 'Vários artistas',
+        subtitle: list.map((t) => foldText(t.artist)).toSet().length == 1
+            ? list.first.artist
+            : 'Vários artistas',
         tracks: list..sort(_cmpAlbumOrder),
-      )
+      ),
   ];
   groups.sort((a, b) => foldText(a.name).compareTo(foldText(b.name)));
   return groups;
@@ -42,9 +48,7 @@ List<TrackGroup> groupArtists(Iterable<Track> tracks) {
   for (final t in tracks) {
     map.putIfAbsent(foldText(t.artist), () => []).add(t);
   }
-  final groups = [
-    for (final list in map.values) _artistGroup(list),
-  ];
+  final groups = [for (final list in map.values) _artistGroup(list)];
   groups.sort((a, b) => foldText(a.name).compareTo(foldText(b.name)));
   return groups;
 }

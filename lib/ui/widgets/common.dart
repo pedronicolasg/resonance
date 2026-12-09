@@ -25,13 +25,24 @@ class LogoMark extends StatelessWidget {
     final dark = context.rt.isDark;
     Widget img = Transform.scale(
       scale: 2.2,
-      child: Image.asset('assets/logo.png', width: size, height: size, filterQuality: FilterQuality.medium),
+      child: Image.asset(
+        'assets/logo.png',
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.medium,
+      ),
     );
     if (!dark) img = ColorFiltered(colorFilter: _invert, child: img);
     return Semantics(
       label: 'RESONANCE',
       image: true,
-      child: ExcludeSemantics(child: SizedBox(width: size, height: size, child: ClipRect(child: img))),
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: ClipRect(child: img),
+        ),
+      ),
     );
   }
 }
@@ -39,7 +50,13 @@ class LogoMark extends StatelessWidget {
 /// Capa quadrada com chanfros diagonais. Sem capa: arte padrão feita de barras
 /// inclinadas, única por álbum, na linguagem da logo.
 class CoverArt extends StatelessWidget {
-  const CoverArt({super.key, required this.track, required this.size, this.cut = 10, this.playing});
+  const CoverArt({
+    super.key,
+    required this.track,
+    required this.size,
+    this.cut = 10,
+    this.playing,
+  });
   final Track? track;
   final double size;
   final double cut;
@@ -71,11 +88,20 @@ class CoverArt extends StatelessWidget {
             },
           );
     if (playing != null) {
-      body = Stack(fit: StackFit.expand, children: [
-        body,
-        ColoredBox(color: Colors.black.withValues(alpha: 0.6)),
-        Center(child: PlayingBars(animating: playing!, size: size * 0.4, color: Colors.white)),
-      ]);
+      body = Stack(
+        fit: StackFit.expand,
+        children: [
+          body,
+          ColoredBox(color: Colors.black.withValues(alpha: 0.6)),
+          Center(
+            child: PlayingBars(
+              animating: playing!,
+              size: size * 0.4,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      );
     }
     return ClipPath(
       clipper: ShapeBorderClipper(shape: context.rt.cut(cut)),
@@ -94,7 +120,11 @@ class _DefaultArt extends StatelessWidget {
     final c = context.rt;
     return CustomPaint(
       size: Size.square(size),
-      painter: _DefaultArtPainter(seed.hashCode.abs(), c.surfaceHigh, c.textDim.withValues(alpha: 0.55)),
+      painter: _DefaultArtPainter(
+        seed.hashCode.abs(),
+        c.surfaceHigh,
+        c.textDim.withValues(alpha: 0.55),
+      ),
     );
   }
 }
@@ -116,7 +146,8 @@ class _DefaultArtPainter extends CustomPainter {
     final x0 = (w - total) / 2 - skew / 2;
     final paint = Paint()..color = fg;
     for (var i = 0; i < bars; i++) {
-      final frac = 0.34 + ((seed >> (i * 4)) % 5) * 0.1; // altura estável por álbum
+      final frac =
+          0.34 + ((seed >> (i * 4)) % 5) * 0.1; // altura estável por álbum
       final h = w * frac.clamp(0.34, 0.74);
       final x = x0 + i * (bw + gap);
       final bottom = w * 0.78;
@@ -131,12 +162,18 @@ class _DefaultArtPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DefaultArtPainter old) => old.seed != seed || old.bg != bg || old.fg != fg;
+  bool shouldRepaint(_DefaultArtPainter old) =>
+      old.seed != seed || old.bg != bg || old.fg != fg;
 }
 
 /// Barras animadas de "tocando". Respeita a opção do sistema de reduzir animações.
 class PlayingBars extends StatefulWidget {
-  const PlayingBars({super.key, required this.animating, this.size = 16, this.color});
+  const PlayingBars({
+    super.key,
+    required this.animating,
+    this.size = 16,
+    this.color,
+  });
   final bool animating;
   final double size;
   final Color? color;
@@ -145,9 +182,12 @@ class PlayingBars extends StatefulWidget {
   State<PlayingBars> createState() => _PlayingBarsState();
 }
 
-class _PlayingBarsState extends State<PlayingBars> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+class _PlayingBarsState extends State<PlayingBars>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
 
   @override
   void didChangeDependencies() {
@@ -204,7 +244,9 @@ class _BarsPainter extends CustomPainter {
     final gap = size.width * 0.1;
     final paint = Paint()..color = color;
     for (var i = 0; i < 3; i++) {
-      final f = t == null ? 0.6 : 0.35 + 0.65 * ((_wave(t! * 2 * 3.14159265 + i * 1.9) + 1) / 2);
+      final f = t == null
+          ? 0.6
+          : 0.35 + 0.65 * ((_wave(t! * 2 * 3.14159265 + i * 1.9) + 1) / 2);
       final h = size.height * f;
       final x = i * (bw + gap);
       final path = Path()
@@ -231,7 +273,13 @@ class _BarsPainter extends CustomPainter {
 
 /// Estados vazios, de erro e de permissão: dizem o que houve e o que fazer.
 class StateMessage extends StatelessWidget {
-  const StateMessage({super.key, required this.icon, required this.title, required this.message, this.actions = const []});
+  const StateMessage({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actions = const [],
+  });
   final IconData icon;
   final String title;
   final String message;
@@ -253,7 +301,10 @@ class StateMessage extends StatelessWidget {
               const SizedBox(height: 16),
               Text(title, style: context.tt.headlineSmall),
               const SizedBox(height: 8),
-              Text(message, style: context.tt.bodyMedium!.copyWith(color: c.textDim)),
+              Text(
+                message,
+                style: context.tt.bodyMedium!.copyWith(color: c.textDim),
+              ),
               if (actions.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 Wrap(spacing: 12, runSpacing: 12, children: actions),
@@ -278,8 +329,11 @@ class NowPlayingKey extends StatelessWidget {
       stream: handler.mediaItem,
       builder: (context, itemSnap) => StreamBuilder<bool>(
         stream: handler.playbackState.map((s) => s.playing).distinct(),
-        builder: (context, playSnap) =>
-            builder(context, itemSnap.data?.extras?['key'] as String?, playSnap.data ?? false),
+        builder: (context, playSnap) => builder(
+          context,
+          itemSnap.data?.extras?['key'] as String?,
+          playSnap.data ?? false,
+        ),
       ),
     );
   }
@@ -287,7 +341,13 @@ class NowPlayingKey extends StatelessWidget {
 
 /// Botão de reprodução: bloco sólido com chanfros, como o "R".
 class PlayBlock extends StatelessWidget {
-  const PlayBlock({super.key, required this.playing, required this.onPressed, this.size = 72, this.loading = false});
+  const PlayBlock({
+    super.key,
+    required this.playing,
+    required this.onPressed,
+    this.size = 72,
+    this.loading = false,
+  });
   final bool playing;
   final bool loading;
   final VoidCallback onPressed;
@@ -313,12 +373,17 @@ class PlayBlock extends StatelessWidget {
                   ? SizedBox(
                       width: size * 0.36,
                       height: size * 0.36,
-                      child: CircularProgressIndicator(strokeWidth: 2.5, color: c.inverse),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: c.inverse,
+                      ),
                     )
                   : AnimatedSwitcher(
                       duration: const Duration(milliseconds: 150),
                       child: Icon(
-                        playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
                         key: ValueKey(playing),
                         color: c.inverse,
                         size: size * 0.54,
@@ -345,11 +410,21 @@ Future<T?> showAdaptiveSheet<T>({
       context: context,
       builder: (dialog) => Dialog(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 480, maxHeight: size.height * 0.8),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: builder(dialog)),
+          constraints: BoxConstraints(
+            maxWidth: 480,
+            maxHeight: size.height * 0.8,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: builder(dialog),
+          ),
         ),
       ),
     );
   }
-  return showModalBottomSheet<T>(context: context, isScrollControlled: isScrollControlled, builder: builder);
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    builder: builder,
+  );
 }

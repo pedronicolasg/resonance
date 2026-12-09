@@ -18,7 +18,9 @@ class _Slot {
       final eq = AndroidEqualizer();
       final loud = AndroidLoudnessEnhancer();
       return _Slot._(
-        AudioPlayer(audioPipeline: AudioPipeline(androidAudioEffects: [eq, loud])),
+        AudioPlayer(
+          audioPipeline: AudioPipeline(androidAudioEffects: [eq, loud]),
+        ),
         eq,
         loud,
       );
@@ -80,7 +82,8 @@ class JustAudioEngine implements PlayerEngine {
 
   void _onPlayerError(Object error, StackTrace stack) {
     final at = _advancedAt;
-    if (at != null && DateTime.now().difference(at) < const Duration(seconds: 3)) {
+    if (at != null &&
+        DateTime.now().difference(at) < const Duration(seconds: 3)) {
       _advancedAt = null;
       _advanceFailed.add(null);
     }
@@ -101,10 +104,18 @@ class JustAudioEngine implements PlayerEngine {
 
   void _onPosition(Duration p) {
     if (!_positions.isClosed) _positions.add(p);
-    if (_crossfade == Duration.zero || _nextUri == null || _fadeSlot != null || _starting) return;
+    if (_crossfade == Duration.zero ||
+        _nextUri == null ||
+        _fadeSlot != null ||
+        _starting) {
+      return;
+    }
     final player = _slot.player;
     final d = player.duration;
-    if (d != null && player.playing && d > _crossfade * 3 && d - p <= _crossfade) {
+    if (d != null &&
+        player.playing &&
+        d > _crossfade * 3 &&
+        d - p <= _crossfade) {
       unawaited(_startCrossfade());
     }
   }
@@ -244,7 +255,9 @@ class JustAudioEngine implements PlayerEngine {
           await slot.player.removeAudioSourceAt(1);
         }
         // Com crossfade a próxima entra por um segundo player, não pela playlist.
-        if (uri != null && _crossfade == Duration.zero && slot.player.processingState != ProcessingState.idle) {
+        if (uri != null &&
+            _crossfade == Duration.zero &&
+            slot.player.processingState != ProcessingState.idle) {
           await slot.player.addAudioSource(AudioSource.uri(Uri.parse(uri)));
           slot.hasQueuedNext = true;
         }
@@ -350,7 +363,9 @@ class JustAudioEngine implements PlayerEngine {
         final params = await eq.parameters.timeout(const Duration(seconds: 3));
         for (var i = 0; i < params.bands.length; i++) {
           final g = i < _fx.gains.length ? _fx.gains[i] : 0.0;
-          await params.bands[i].setGain(g.clamp(params.minDecibels, params.maxDecibels));
+          await params.bands[i].setGain(
+            g.clamp(params.minDecibels, params.maxDecibels),
+          );
         }
       }
       await loud.setEnabled(_fx.loudnessDb > 0);

@@ -3,17 +3,35 @@ import 'package:material_ui/material_ui.dart';
 import '../state/app_controller.dart';
 import 'window_host.dart';
 
-enum DesktopPage { songs, albums, artists, album, artist, auto, playlist, settings }
+enum DesktopPage {
+  songs,
+  albums,
+  artists,
+  album,
+  artist,
+  auto,
+  playlist,
+  settings,
+}
 
 /// Um destino da área de conteúdo (e, para detalhes, qual item).
 @immutable
 class DesktopRoute {
   const DesktopRoute(this.page, {this.name, this.auto});
 
-  const DesktopRoute.album(String this.name) : page = DesktopPage.album, auto = null;
-  const DesktopRoute.artist(String this.name) : page = DesktopPage.artist, auto = null;
-  const DesktopRoute.playlist(String id) : page = DesktopPage.playlist, name = id, auto = null;
-  const DesktopRoute.autoList(AutoList this.auto) : page = DesktopPage.auto, name = null;
+  const DesktopRoute.album(String this.name)
+    : page = DesktopPage.album,
+      auto = null;
+  const DesktopRoute.artist(String this.name)
+    : page = DesktopPage.artist,
+      auto = null;
+  const DesktopRoute.playlist(String id)
+    : page = DesktopPage.playlist,
+      name = id,
+      auto = null;
+  const DesktopRoute.autoList(AutoList this.auto)
+    : page = DesktopPage.auto,
+      name = null;
 
   static const songs = DesktopRoute(DesktopPage.songs);
   static const albums = DesktopRoute(DesktopPage.albums);
@@ -28,7 +46,10 @@ class DesktopRoute {
 
   @override
   bool operator ==(Object other) =>
-      other is DesktopRoute && other.page == page && other.name == name && other.auto == auto;
+      other is DesktopRoute &&
+      other.page == page &&
+      other.name == name &&
+      other.auto == auto;
 
   @override
   int get hashCode => Object.hash(page, name, auto);
@@ -99,12 +120,18 @@ class DesktopNav extends ChangeNotifier {
 }
 
 class DesktopScope extends InheritedNotifier<DesktopNav> {
-  const DesktopScope({super.key, required DesktopNav nav, required this.host, required super.child})
-    : super(notifier: nav);
+  const DesktopScope({
+    super.key,
+    required DesktopNav nav,
+    required this.host,
+    required super.child,
+  }) : super(notifier: nav);
 
   final WindowHost host;
 
-  static DesktopNav of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<DesktopScope>()!.notifier!;
+  static DesktopNav of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DesktopScope>()!.notifier!;
 
-  static WindowHost hostOf(BuildContext context) => context.getInheritedWidgetOfExactType<DesktopScope>()!.host;
+  static WindowHost hostOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<DesktopScope>()!.host;
 }

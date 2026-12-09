@@ -113,7 +113,8 @@ class PreferencesStore implements PlaybackPersistence {
     }
   }
 
-  Future<void> saveAudioFx(AudioFx fx) => _prefs.setString(_kFx, jsonEncode(fx.toJson()));
+  Future<void> saveAudioFx(AudioFx fx) =>
+      _prefs.setString(_kFx, jsonEncode(fx.toJson()));
 
   Map<String, PlayStat> readStats() {
     final raw = _prefs.getString(_kStats);
@@ -121,7 +122,9 @@ class PreferencesStore implements PlaybackPersistence {
     try {
       return {
         for (final e in (jsonDecode(raw) as Map).entries)
-          e.key as String: PlayStat.fromJson((e.value as Map).cast<String, dynamic>())
+          e.key as String: PlayStat.fromJson(
+            (e.value as Map).cast<String, dynamic>(),
+          ),
       };
     } catch (_) {
       return {};
@@ -129,20 +132,26 @@ class PreferencesStore implements PlaybackPersistence {
   }
 
   Future<void> saveStats(Map<String, PlayStat> stats) => _prefs.setString(
-      _kStats, jsonEncode({for (final e in stats.entries) e.key: e.value.toJson()}));
+    _kStats,
+    jsonEncode({for (final e in stats.entries) e.key: e.value.toJson()}),
+  );
 
   /// Letras (texto puro ou LRC) por chave de faixa. Ficam só no armazenamento do app.
   Map<String, String> readLyrics() {
     final raw = _prefs.getString(_kLyrics);
     if (raw == null) return {};
     try {
-      return {for (final e in (jsonDecode(raw) as Map).entries) e.key as String: e.value as String};
+      return {
+        for (final e in (jsonDecode(raw) as Map).entries)
+          e.key as String: e.value as String,
+      };
     } catch (_) {
       return {};
     }
   }
 
-  Future<void> saveLyrics(Map<String, String> lyrics) => _prefs.setString(_kLyrics, jsonEncode(lyrics));
+  Future<void> saveLyrics(Map<String, String> lyrics) =>
+      _prefs.setString(_kLyrics, jsonEncode(lyrics));
 
   /// Playlists ficam em um único JSON (lista de nomes + chaves de faixas).
   List<Playlist> readPlaylists() {
@@ -150,15 +159,18 @@ class PreferencesStore implements PlaybackPersistence {
     if (raw == null) return [];
     try {
       return [
-        for (final j in jsonDecode(raw) as List) Playlist.fromJson((j as Map).cast<String, dynamic>())
+        for (final j in jsonDecode(raw) as List)
+          Playlist.fromJson((j as Map).cast<String, dynamic>()),
       ];
     } catch (_) {
       return [];
     }
   }
 
-  Future<void> savePlaylists(List<Playlist> list) =>
-      _prefs.setString(_kPlaylists, jsonEncode([for (final p in list) p.toJson()]));
+  Future<void> savePlaylists(List<Playlist> list) => _prefs.setString(
+    _kPlaylists,
+    jsonEncode([for (final p in list) p.toJson()]),
+  );
 
   Map<String, TrackEdit> readEdits() {
     final raw = _prefs.getString(_kEdits);
@@ -166,7 +178,9 @@ class PreferencesStore implements PlaybackPersistence {
     try {
       return {
         for (final e in (jsonDecode(raw) as Map).entries)
-          e.key as String: TrackEdit.fromJson((e.value as Map).cast<String, dynamic>())
+          e.key as String: TrackEdit.fromJson(
+            (e.value as Map).cast<String, dynamic>(),
+          ),
       };
     } catch (_) {
       return {};
@@ -174,9 +188,12 @@ class PreferencesStore implements PlaybackPersistence {
   }
 
   Future<void> saveEdits(Map<String, TrackEdit> edits) => _prefs.setString(
-      _kEdits, jsonEncode({for (final e in edits.entries) e.key: e.value.toJson()}));
+    _kEdits,
+    jsonEncode({for (final e in edits.entries) e.key: e.value.toJson()}),
+  );
 
-  Set<String> readFavorites() => (_prefs.getStringList(_kFavorites) ?? const []).toSet();
+  Set<String> readFavorites() =>
+      (_prefs.getStringList(_kFavorites) ?? const []).toSet();
   Future<void> saveFavorites(Set<String> keys) =>
       _prefs.setStringList(_kFavorites, keys.toList());
 
@@ -196,7 +213,8 @@ class PreferencesStore implements PlaybackPersistence {
     final keys = _prefs.getStringList(_kQueue);
     final shuffle = _prefs.getBool(_kShuffle) ?? false;
     final repeatIdx = _prefs.getInt(_kRepeat) ?? 0;
-    final repeat = RepeatMode.values[repeatIdx.clamp(0, RepeatMode.values.length - 1)];
+    final repeat =
+        RepeatMode.values[repeatIdx.clamp(0, RepeatMode.values.length - 1)];
     if (keys == null || keys.isEmpty) return null;
     return PlaybackSnapshot(
       keys: keys,
@@ -212,7 +230,8 @@ class PreferencesStore implements PlaybackPersistence {
     final repeatIdx = _prefs.getInt(_kRepeat) ?? 0;
     return (
       shuffle: _prefs.getBool(_kShuffle) ?? false,
-      repeat: RepeatMode.values[repeatIdx.clamp(0, RepeatMode.values.length - 1)],
+      repeat:
+          RepeatMode.values[repeatIdx.clamp(0, RepeatMode.values.length - 1)],
     );
   }
 
@@ -227,7 +246,10 @@ class PreferencesStore implements PlaybackPersistence {
       _prefs.setInt(_kPosition, position.inMilliseconds);
 
   @override
-  Future<void> saveModes({required bool shuffle, required RepeatMode repeat}) async {
+  Future<void> saveModes({
+    required bool shuffle,
+    required RepeatMode repeat,
+  }) async {
     await _prefs.setBool(_kShuffle, shuffle);
     await _prefs.setInt(_kRepeat, repeat.index);
   }

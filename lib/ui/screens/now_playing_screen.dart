@@ -17,16 +17,30 @@ import 'equalizer_screen.dart';
 import 'queue_screen.dart';
 
 void openNowPlaying(BuildContext context) {
-  Navigator.of(context).push(PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => const NowPlayingScreen(),
-    transitionsBuilder: (context, anim, _, child) {
-      if (MediaQuery.disableAnimationsOf(context)) return FadeTransition(opacity: anim, child: child);
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutQuart, reverseCurve: Curves.easeInCubic);
-      return SlideTransition(position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(curved), child: child);
-    },
-  ));
+  Navigator.of(context).push(
+    PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 320),
+      reverseTransitionDuration: const Duration(milliseconds: 260),
+      pageBuilder: (_, _, _) => const NowPlayingScreen(),
+      transitionsBuilder: (context, anim, _, child) {
+        if (MediaQuery.disableAnimationsOf(context)) {
+          return FadeTransition(opacity: anim, child: child);
+        }
+        final curved = CurvedAnimation(
+          parent: anim,
+          curve: Curves.easeOutQuart,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      },
+    ),
+  );
 }
 
 class NowPlayingScreen extends StatefulWidget {
@@ -49,7 +63,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         final item = snap.data;
         final track = handler.currentTrack;
         final art = item?.artUri;
-        final path = track?.coverPath ?? (art != null && art.scheme == 'file' ? art.toFilePath() : null);
+        final path =
+            track?.coverPath ??
+            (art != null && art.scheme == 'file' ? art.toFilePath() : null);
         return ListenableBuilder(
           listenable: app,
           builder: (context, _) => CoverTint(
@@ -59,10 +75,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               body: SafeArea(
                 child: item == null || track == null
                     ? _empty(context)
-                    : LayoutBuilder(builder: (context, box) {
-                        final wide = box.maxWidth >= 720 || box.maxWidth > box.maxHeight * 1.1;
-                        return wide ? _wide(context, item, track) : _portrait(context, item, track);
-                      }),
+                    : LayoutBuilder(
+                        builder: (context, box) {
+                          final wide =
+                              box.maxWidth >= 720 ||
+                              box.maxWidth > box.maxHeight * 1.1;
+                          return wide
+                              ? _wide(context, item, track)
+                              : _portrait(context, item, track);
+                        },
+                      ),
               ),
             ),
           ),
@@ -71,40 +93,46 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
-  Widget _empty(BuildContext context) => Column(children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconButton(
-            tooltip: 'Fechar',
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+  Widget _empty(BuildContext context) => Column(
+    children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: IconButton(
+          tooltip: 'Fechar',
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        const Expanded(
-          child: StateMessage(
-            icon: Icons.music_off_outlined,
-            title: 'Nada tocando',
-            message: 'Escolha uma música na biblioteca.',
-          ),
+      ),
+      const Expanded(
+        child: StateMessage(
+          icon: Icons.music_off_outlined,
+          title: 'Nada tocando',
+          message: 'Escolha uma música na biblioteca.',
         ),
-      ]);
+      ),
+    ],
+  );
 
   Widget _stage(BuildContext context, Track track) {
-    if (_showLyrics) return LyricsPanel(key: ValueKey('lyrics-${track.key}'), track: track);
-    return LayoutBuilder(builder: (context, box) {
-      final side = box.biggest.shortestSide;
-      return Center(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: CoverArt(
-            key: ValueKey(track.key + (track.coverPath ?? '')),
-            track: track,
-            size: side,
-            cut: side * 0.16,
+    if (_showLyrics) {
+      return LyricsPanel(key: ValueKey('lyrics-${track.key}'), track: track);
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final side = box.biggest.shortestSide;
+        return Center(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: CoverArt(
+              key: ValueKey(track.key + (track.coverPath ?? '')),
+              track: track,
+              size: side,
+              cut: side * 0.16,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   Widget _info(BuildContext context, MediaItem item, Track track) {
@@ -112,28 +140,42 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final handler = app.handler;
     return Align(
       alignment: Alignment.centerLeft,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.headlineSmall),
-        const SizedBox(height: 4),
-        InkWell(
-          onTap: () => openArtist(context, track.artist),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(item.artist ?? '',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.headlineSmall,
+          ),
+          const SizedBox(height: 4),
+          InkWell(
+            onTap: () => openArtist(context, track.artist),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(
+                item.artist ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.tt.titleMedium!.copyWith(color: context.rt.textDim, fontWeight: FontWeight.w500)),
-          ),
-        ),
-        if (app.visualizer && !_showLyrics)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: StreamBuilder<bool>(
-              stream: handler.playbackState.map((s) => s.playing).distinct(),
-              builder: (context, s) => AudioBars(playing: s.data ?? false, height: 26),
+                style: context.tt.titleMedium!.copyWith(
+                  color: context.rt.textDim,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
           ),
-      ]),
+          if (app.visualizer && !_showLyrics)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: StreamBuilder<bool>(
+                stream: handler.playbackState.map((s) => s.playing).distinct(),
+                builder: (context, s) =>
+                    AudioBars(playing: s.data ?? false, height: 26),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -154,7 +196,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         children: [
-          _TopBar(track: track, showLyrics: _showLyrics, onToggleLyrics: _toggleLyrics),
+          _TopBar(
+            track: track,
+            showLyrics: _showLyrics,
+            onToggleLyrics: _toggleLyrics,
+          ),
           Expanded(child: _stage(context, track)),
           const SizedBox(height: 20),
           _info(context, item, track),
@@ -174,34 +220,43 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   Widget _wide(BuildContext context, MediaItem item, Track track) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(children: [
-        Expanded(
-          flex: 5,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: _stage(context, track),
-          ),
-        ),
-        const SizedBox(width: 32),
-        Expanded(
-          flex: 5,
-          child: Center(
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                _TopBar(track: track, showLyrics: _showLyrics, onToggleLyrics: _toggleLyrics),
-                const SizedBox(height: 8),
-                _info(context, item, track),
-                const SizedBox(height: 8),
-                _seek(context, item, track),
-                const SizedBox(height: 4),
-                const _Transport(),
-                const SizedBox(height: 4),
-                _Utilities(trackKey: track.key),
-              ]),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 5,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: _stage(context, track),
             ),
           ),
-        ),
-      ]),
+          const SizedBox(width: 32),
+          Expanded(
+            flex: 5,
+            child: Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _TopBar(
+                      track: track,
+                      showLyrics: _showLyrics,
+                      onToggleLyrics: _toggleLyrics,
+                    ),
+                    const SizedBox(height: 8),
+                    _info(context, item, track),
+                    const SizedBox(height: 8),
+                    _seek(context, item, track),
+                    const SizedBox(height: 4),
+                    const _Transport(),
+                    const SizedBox(height: 4),
+                    _Utilities(trackKey: track.key),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -250,9 +305,13 @@ class _CoverTintState extends State<CoverTint> {
   Widget build(BuildContext context) {
     final c = context.rt;
     final accent = widget.path == null ? null : _accent;
-    final bg = accent == null ? c.bg : Color.lerp(c.bg, accent, c.isDark ? 0.24 : 0.2)!;
+    final bg = accent == null
+        ? c.bg
+        : Color.lerp(c.bg, accent, c.isDark ? 0.24 : 0.2)!;
     return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 500),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 500),
       color: bg,
       child: widget.child,
     );
@@ -261,7 +320,11 @@ class _CoverTintState extends State<CoverTint> {
 
 /// Fechar, timer de sono, velocidade, letra e menu.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.track, required this.showLyrics, required this.onToggleLyrics});
+  const _TopBar({
+    required this.track,
+    required this.showLyrics,
+    required this.onToggleLyrics,
+  });
   final Track track;
   final bool showLyrics;
   final VoidCallback onToggleLyrics;
@@ -271,71 +334,76 @@ class _TopBar extends StatelessWidget {
     final app = AppScope.of(context);
     final handler = app.handler;
     final chipStyle = context.tt.labelMedium;
-    return Row(children: [
-      IconButton(
-        tooltip: 'Fechar',
-        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-      Expanded(
-        child: Wrap(spacing: 6, children: [
-          ValueListenableBuilder<SleepState>(
-            valueListenable: handler.sleep,
-            builder: (context, s, _) => s.active
-                ? ActionChip(
-                    avatar: const Icon(Icons.bedtime_outlined, size: 16),
-                    label: SleepCountdown(state: s, style: chipStyle),
-                    tooltip: 'Timer de sono',
-                    onPressed: () => showSleepTimerSheet(context),
-                  )
-                : const SizedBox.shrink(),
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Fechar',
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        Expanded(
+          child: Wrap(
+            spacing: 6,
+            children: [
+              ValueListenableBuilder<SleepState>(
+                valueListenable: handler.sleep,
+                builder: (context, s, _) => s.active
+                    ? ActionChip(
+                        avatar: const Icon(Icons.bedtime_outlined, size: 16),
+                        label: SleepCountdown(state: s, style: chipStyle),
+                        tooltip: 'Timer de sono',
+                        onPressed: () => showSleepTimerSheet(context),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              ListenableBuilder(
+                listenable: app,
+                builder: (context, _) => (app.speed - 1).abs() > 0.01
+                    ? ActionChip(
+                        avatar: const Icon(Icons.speed_rounded, size: 16),
+                        label: Text(formatSpeed(app.speed), style: chipStyle),
+                        tooltip: 'Velocidade',
+                        onPressed: () => showSpeedSheet(context),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
           ),
-          ListenableBuilder(
-            listenable: app,
-            builder: (context, _) => (app.speed - 1).abs() > 0.01
-                ? ActionChip(
-                    avatar: const Icon(Icons.speed_rounded, size: 16),
-                    label: Text(formatSpeed(app.speed), style: chipStyle),
-                    tooltip: 'Velocidade',
-                    onPressed: () => showSpeedSheet(context),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ]),
-      ),
-      IconButton(
-        tooltip: showLyrics ? 'Mostrar capa' : 'Mostrar letra',
-        isSelected: showLyrics,
-        icon: const Icon(Icons.lyrics_outlined),
-        selectedIcon: const Icon(Icons.lyrics_rounded),
-        onPressed: onToggleLyrics,
-      ),
-      PopupMenuButton<String>(
-        tooltip: 'Mais ações',
-        icon: const Icon(Icons.more_vert_rounded),
-        onSelected: (v) {
-          switch (v) {
-            case 'sleep':
-              showSleepTimerSheet(context);
-            case 'speed':
-              showSpeedSheet(context);
-            case 'eq':
-              openEqualizer(context);
-            case 'lyrics':
-              showLyricsEditor(context, track);
-            case 'track':
-              showTrackActions(context, track);
-          }
-        },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'sleep', child: Text('Timer de sono')),
-          PopupMenuItem(value: 'speed', child: Text('Velocidade')),
-          PopupMenuItem(value: 'eq', child: Text('Equalizador')),
-          PopupMenuItem(value: 'lyrics', child: Text('Editar letra')),
-          PopupMenuItem(value: 'track', child: Text('Ações da música')),
-        ],
-      ),
-    ]);
+        ),
+        IconButton(
+          tooltip: showLyrics ? 'Mostrar capa' : 'Mostrar letra',
+          isSelected: showLyrics,
+          icon: const Icon(Icons.lyrics_outlined),
+          selectedIcon: const Icon(Icons.lyrics_rounded),
+          onPressed: onToggleLyrics,
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Mais ações',
+          icon: const Icon(Icons.more_vert_rounded),
+          onSelected: (v) {
+            switch (v) {
+              case 'sleep':
+                showSleepTimerSheet(context);
+              case 'speed':
+                showSpeedSheet(context);
+              case 'eq':
+                openEqualizer(context);
+              case 'lyrics':
+                showLyricsEditor(context, track);
+              case 'track':
+                showTrackActions(context, track);
+            }
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'sleep', child: Text('Timer de sono')),
+            PopupMenuItem(value: 'speed', child: Text('Velocidade')),
+            PopupMenuItem(value: 'eq', child: Text('Equalizador')),
+            PopupMenuItem(value: 'lyrics', child: Text('Editar letra')),
+            PopupMenuItem(value: 'track', child: Text('Ações da música')),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -361,7 +429,12 @@ class _Transport extends StatelessWidget {
               onPressed: handler.skipToPrevious,
             ),
             const SizedBox(width: 20),
-            PlayBlock(size: 76, playing: playing, loading: loading, onPressed: playing ? handler.pause : handler.play),
+            PlayBlock(
+              size: 76,
+              playing: playing,
+              loading: loading,
+              onPressed: playing ? handler.pause : handler.play,
+            ),
             const SizedBox(width: 20),
             IconButton(
               tooltip: 'Próxima',
@@ -390,21 +463,34 @@ class _Utilities extends StatelessWidget {
       stream: handler.playbackState,
       builder: (context, snap) {
         final s = snap.data;
-        final shuffle = (s?.shuffleMode ?? AudioServiceShuffleMode.none) != AudioServiceShuffleMode.none;
+        final shuffle =
+            (s?.shuffleMode ?? AudioServiceShuffleMode.none) !=
+            AudioServiceShuffleMode.none;
         final repeat = s?.repeatMode ?? AudioServiceRepeatMode.none;
-        Widget toggle({required String tip, required IconData icon, required bool on, required VoidCallback onTap}) =>
-            Semantics(
-              toggled: on,
-              child: IconButton(
-                tooltip: tip,
-                onPressed: onTap,
-                icon: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, color: on ? c.text : c.textDim),
-                  const SizedBox(height: 3),
-                  SizedBox(width: 16, height: 3, child: on ? CustomPaint(painter: _Dash(c.text)) : null),
-                ]),
-              ),
-            );
+        Widget toggle({
+          required String tip,
+          required IconData icon,
+          required bool on,
+          required VoidCallback onTap,
+        }) => Semantics(
+          toggled: on,
+          child: IconButton(
+            tooltip: tip,
+            onPressed: onTap,
+            icon: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: on ? c.text : c.textDim),
+                const SizedBox(height: 3),
+                SizedBox(
+                  width: 16,
+                  height: 3,
+                  child: on ? CustomPaint(painter: _Dash(c.text)) : null,
+                ),
+              ],
+            ),
+          ),
+        );
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -412,7 +498,11 @@ class _Utilities extends StatelessWidget {
               tip: shuffle ? 'Desativar aleatório' : 'Ativar aleatório',
               icon: Icons.shuffle_rounded,
               on: shuffle,
-              onTap: () => handler.setShuffleMode(shuffle ? AudioServiceShuffleMode.none : AudioServiceShuffleMode.all),
+              onTap: () => handler.setShuffleMode(
+                shuffle
+                    ? AudioServiceShuffleMode.none
+                    : AudioServiceShuffleMode.all,
+              ),
             ),
             toggle(
               tip: switch (repeat) {
@@ -420,11 +510,14 @@ class _Utilities extends StatelessWidget {
                 AudioServiceRepeatMode.one => 'Desativar repetição',
                 _ => 'Repetir esta música',
               },
-              icon: repeat == AudioServiceRepeatMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+              icon: repeat == AudioServiceRepeatMode.one
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
               on: repeat != AudioServiceRepeatMode.none,
               onTap: () => handler.setRepeatMode(switch (repeat) {
                 AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
-                AudioServiceRepeatMode.all || AudioServiceRepeatMode.group => AudioServiceRepeatMode.one,
+                AudioServiceRepeatMode.all ||
+                AudioServiceRepeatMode.group => AudioServiceRepeatMode.one,
                 AudioServiceRepeatMode.one => AudioServiceRepeatMode.none,
               }),
             ),
@@ -435,7 +528,9 @@ class _Utilities extends StatelessWidget {
                 final fav = t != null && app.isFavorite(t);
                 return toggle(
                   tip: fav ? 'Remover dos favoritos' : 'Favoritar',
-                  icon: fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  icon: fav
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
                   on: fav,
                   onTap: t == null ? () {} : () => app.toggleFavorite(t),
                 );

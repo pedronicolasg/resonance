@@ -26,23 +26,31 @@ String _errorsOnly(String raw) {
 /// Falhas que se repetiriam em todas as faixas de uma playlist.
 bool isFatalError(String raw) {
   final e = _errorsOnly(raw);
-  return _network.hasMatch(e) || e.contains('No space left') || raw.startsWith('SETUP: ');
+  return _network.hasMatch(e) ||
+      e.contains('No space left') ||
+      raw.startsWith('SETUP: ');
 }
 
 /// Falhas que um yt-dlp mais novo pode resolver (SABR, PO token, 403, mudança no site).
 bool isExtractionError(String raw) {
   final e = _errorsOnly(raw);
-  return !_unavailable.hasMatch(e) && !_network.hasMatch(e) && _extraction.hasMatch(e);
+  return !_unavailable.hasMatch(e) &&
+      !_network.hasMatch(e) &&
+      _extraction.hasMatch(e);
 }
 
 String friendlyDownloadError(String raw) {
   // Falha ao preparar as ferramentas (computador): a mensagem já é para o usuário.
-  if (raw.startsWith('SETUP: ') && !_network.hasMatch(raw)) return raw.substring(7);
+  if (raw.startsWith('SETUP: ') && !_network.hasMatch(raw)) {
+    return raw.substring(7);
+  }
   final e = _errorsOnly(raw);
   if (_unavailable.hasMatch(e)) {
     return 'Este vídeo não está disponível para download (privado, removido ou restrito).';
   }
-  if (_network.hasMatch(e)) return 'Sem conexão com o YouTube. Verifique a internet e tente de novo.';
+  if (_network.hasMatch(e)) {
+    return 'Sem conexão com o YouTube. Verifique a internet e tente de novo.';
+  }
   if (_extraction.hasMatch(e)) {
     return 'O YouTube recusou o download (SABR/403). Tente de novo mais tarde.';
   }
@@ -73,9 +81,18 @@ PlaylistLink playlistLink(String input) {
 /// Aceita só links do YouTube (o resto do app não usa a rede).
 /// Devolve o link em https ou null.
 String? youtubeUrl(String input) {
-  final match = RegExp(r'https?://\S+').firstMatch(input.trim()); // "Compartilhar" traz texto junto
+  final match = RegExp(r'https?://\S+')
+      .firstMatch(input.trim()); // "Compartilhar" traz texto junto
   final uri = match == null ? null : Uri.tryParse(match.group(0)!);
   if (uri == null) return null;
-  const hosts = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'};
-  return hosts.contains(uri.host.toLowerCase()) ? uri.replace(scheme: 'https').toString() : null;
+  const hosts = {
+    'youtube.com',
+    'www.youtube.com',
+    'm.youtube.com',
+    'music.youtube.com',
+    'youtu.be',
+  };
+  return hosts.contains(uri.host.toLowerCase())
+      ? uri.replace(scheme: 'https').toString()
+      : null;
 }

@@ -11,7 +11,11 @@ class PlaylistsScreen extends StatelessWidget {
   const PlaylistsScreen({super.key});
 
   Future<void> _create(BuildContext context, AppController app) async {
-    final name = await promptName(context, title: 'Nova playlist', action: 'Criar');
+    final name = await promptName(
+      context,
+      title: 'Nova playlist',
+      action: 'Criar',
+    );
     if (name == null || !context.mounted) return;
     final p = await app.createPlaylist(name);
     if (context.mounted) openPlaylist(context, p.id);
@@ -43,20 +47,27 @@ class PlaylistsScreen extends StatelessWidget {
                   _PlaylistRow(
                     title: AppController.autoTitle(list),
                     count: app.autoTracks(list).length,
-                    coverKey: app.autoTracks(list, limit: 1).isEmpty ? null : app.autoTracks(list, limit: 1).first.key,
+                    coverKey: app.autoTracks(list, limit: 1).isEmpty
+                        ? null
+                        : app.autoTracks(list, limit: 1).first.key,
                     icon: icon,
                     onTap: () => openAuto(context, list),
                   ),
                 if (app.playlists.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-                    child: Text('Suas playlists', style: context.tt.titleMedium!.copyWith(color: c.textDim)),
+                    child: Text(
+                      'Suas playlists',
+                      style: context.tt.titleMedium!.copyWith(color: c.textDim),
+                    ),
                   ),
                 for (final p in app.playlists)
                   _PlaylistRow(
                     title: p.name,
                     count: app.tracksOf(p).length,
-                    coverKey: app.tracksOf(p).isEmpty ? null : app.tracksOf(p).first.key,
+                    coverKey: app.tracksOf(p).isEmpty
+                        ? null
+                        : app.tracksOf(p).first.key,
                     onTap: () => openPlaylist(context, p.id),
                   ),
                 if (app.playlists.isEmpty)
@@ -86,7 +97,13 @@ class PlaylistsScreen extends StatelessWidget {
 }
 
 class _PlaylistRow extends StatelessWidget {
-  const _PlaylistRow({required this.title, required this.count, required this.onTap, this.coverKey, this.icon});
+  const _PlaylistRow({
+    required this.title,
+    required this.count,
+    required this.onTap,
+    this.coverKey,
+    this.icon,
+  });
   final String title;
   final int count;
   final String? coverKey;
@@ -103,22 +120,38 @@ class _PlaylistRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 72),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: Row(children: [
-          Stack(alignment: Alignment.center, children: [
-            CoverArt(track: cover, size: 56, cut: 12),
-            if (icon != null && cover == null)
-              Icon(icon, color: c.text, size: 24),
-          ]),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
-              const SizedBox(height: 2),
-              Text(count == 1 ? '1 música' : '$count músicas', style: context.tt.bodySmall),
-            ]),
-          ),
-          Icon(Icons.chevron_right_rounded, color: c.textDim),
-        ]),
+        child: Row(
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                CoverArt(track: cover, size: 56, cut: 12),
+                if (icon != null && cover == null)
+                  Icon(icon, color: c.text, size: 24),
+              ],
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleMedium,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    count == 1 ? '1 música' : '$count músicas',
+                    style: context.tt.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.textDim),
+          ],
+        ),
       ),
     );
   }

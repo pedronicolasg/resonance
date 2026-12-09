@@ -33,52 +33,60 @@ class SelectionBar extends StatelessWidget {
       color: c.surfaceHigh,
       child: SizedBox(
         height: 56,
-        child: Row(children: [
-          IconButton(tooltip: 'Cancelar seleção', icon: const Icon(Icons.close_rounded), onPressed: onClose),
-          Expanded(
-            child: Text(
-              count == 1 ? '1 selecionada' : '$count selecionadas',
-              style: context.tt.titleMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Cancelar seleção',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: onClose,
             ),
-          ),
-          IconButton(
-            tooltip: 'Selecionar todas',
-            icon: const Icon(Icons.select_all_rounded),
-            onPressed: count == total ? null : onSelectAll,
-          ),
-          IconButton(
-            tooltip: 'Adicionar à playlist',
-            icon: const Icon(Icons.playlist_add_rounded),
-            onPressed: () async {
-              await showAddToPlaylist(context, [for (final t in tracks) t.key]);
-              onClose();
-            },
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Mais ações',
-            onSelected: (v) {
-              switch (v) {
-                case 'next':
-                  app.handler.playNextAll(tracks);
-                  say('${plural(tracks.length)} vão tocar a seguir');
-                case 'queue':
-                  app.handler.enqueueAll(tracks);
-                  say('${plural(tracks.length)} adicionadas à fila');
-                case 'fav':
-                  app.addFavorites(tracks);
-                  say('${plural(tracks.length)} nos favoritos');
-              }
-              onClose();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'next', child: Text('Tocar a seguir')),
-              PopupMenuItem(value: 'queue', child: Text('Adicionar à fila')),
-              PopupMenuItem(value: 'fav', child: Text('Favoritar')),
-            ],
-          ),
-        ]),
+            Expanded(
+              child: Text(
+                count == 1 ? '1 selecionada' : '$count selecionadas',
+                style: context.tt.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Selecionar todas',
+              icon: const Icon(Icons.select_all_rounded),
+              onPressed: count == total ? null : onSelectAll,
+            ),
+            IconButton(
+              tooltip: 'Adicionar à playlist',
+              icon: const Icon(Icons.playlist_add_rounded),
+              onPressed: () async {
+                await showAddToPlaylist(context, [
+                  for (final t in tracks) t.key,
+                ]);
+                onClose();
+              },
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Mais ações',
+              onSelected: (v) {
+                switch (v) {
+                  case 'next':
+                    app.handler.playNextAll(tracks);
+                    say('${plural(tracks.length)} vão tocar a seguir');
+                  case 'queue':
+                    app.handler.enqueueAll(tracks);
+                    say('${plural(tracks.length)} adicionadas à fila');
+                  case 'fav':
+                    app.addFavorites(tracks);
+                    say('${plural(tracks.length)} nos favoritos');
+                }
+                onClose();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'next', child: Text('Tocar a seguir')),
+                PopupMenuItem(value: 'queue', child: Text('Adicionar à fila')),
+                PopupMenuItem(value: 'fav', child: Text('Favoritar')),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -20,7 +20,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fakes.dart';
 
 const _url = 'https://youtu.be/abc';
-const _sabr = 'WARNING: SABR\nERROR: unable to download video data: HTTP Error 403: Forbidden';
+const _sabr =
+    'WARNING: SABR\nERROR: unable to download video data: HTTP Error 403: Forbidden';
 
 /// ID3v2.3 com TIT2 ("Oi!"), seguido de um quadro MPEG vazio.
 final _mp3 = <int>[
@@ -52,15 +53,20 @@ class _Extractor extends AudioExtractor {
     onProgress(40);
     if (!started.isCompleted) started.complete();
     if (hold != null) await hold!.future;
-    if (result == null) File('$outputDir/musica [$video].mp3').writeAsBytesSync(_mp3);
+    if (result == null) {
+      File('$outputDir/musica [$video].mp3').writeAsBytesSync(_mp3);
+    }
     return result;
   }
 
   Listing listing = (ids: const [], error: null);
 
   @override
-  Future<Listing> list({required String url, required String outputDir, required String processId}) async =>
-      listing;
+  Future<Listing> list({
+    required String url,
+    required String outputDir,
+    required String processId,
+  }) async => listing;
 
   @override
   Future<void> cancel(String processId) async => hold?.complete();
@@ -89,15 +95,16 @@ void main() {
   tearDown(() => root.deleteSync(recursive: true));
 
   DownloadManager manager(_Extractor e) => DownloadManager(
-        extractor: e,
-        dir: '${root.path}/Downloads',
-        coverDir: '${root.path}/art',
-        notifier: _Silent(),
-      );
+    extractor: e,
+    dir: '${root.path}/Downloads',
+    coverDir: '${root.path}/art',
+    notifier: _Silent(),
+  );
 
   List<String> files() => [
-        for (final f in root.listSync(recursive: true).whereType<File>()) f.uri.pathSegments.last,
-      ];
+    for (final f in root.listSync(recursive: true).whereType<File>())
+      f.uri.pathSegments.last,
+  ];
 
   test('sucesso deixa só o MP3 e avisa a chave e a playlist', () async {
     final m = manager(_Extractor([null]));
@@ -124,27 +131,39 @@ void main() {
     expect((m.notifier as _Silent).kills, 1);
   });
 
-  test('download concluído entra na biblioteca e na playlist escolhida', () async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await PreferencesStore.open();
-    final source = FakeLibrarySource(raw: [rawTrack(1)]);
-    final handler = ResonanceHandler(engine: FakeEngine(), artwork: NoArtwork(), persistence: prefs);
-    addTearDown(handler.dispose);
-    final m = manager(_Extractor([null]));
-    final app = AppController(
-      source: source,
-      repository: LibraryRepository(source),
-      prefs: prefs,
-      handler: handler,
-      artwork: NoArtwork(),
-      downloads: m,
-    );
-    await app.init();
-    final playlist = await app.createPlaylist('Offline');
-    await m.start(_url, playlistId: playlist.id);
-    expect(app.playlistById(playlist.id)!.keys, ['Music/Downloads/musica [abc].mp3']);
-    expect(app.tracks.map((t) => t.key), contains('Music/Downloads/musica [abc].mp3'));
-  });
+  test(
+    'download concluído entra na biblioteca e na playlist escolhida',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesStore.open();
+      final source = FakeLibrarySource(raw: [rawTrack(1)]);
+      final handler = ResonanceHandler(
+        engine: FakeEngine(),
+        artwork: NoArtwork(),
+        persistence: prefs,
+      );
+      addTearDown(handler.dispose);
+      final m = manager(_Extractor([null]));
+      final app = AppController(
+        source: source,
+        repository: LibraryRepository(source),
+        prefs: prefs,
+        handler: handler,
+        artwork: NoArtwork(),
+        downloads: m,
+      );
+      await app.init();
+      final playlist = await app.createPlaylist('Offline');
+      await m.start(_url, playlistId: playlist.id);
+      expect(app.playlistById(playlist.id)!.keys, [
+        'Music/Downloads/musica [abc].mp3',
+      ]);
+      expect(
+        app.tracks.map((t) => t.key),
+        contains('Music/Downloads/musica [abc].mp3'),
+      );
+    },
+  );
 
   test('SABR/403 atualiza o yt-dlp e tenta de novo', () async {
     final e = _Extractor([_sabr, null]);
@@ -154,34 +173,56 @@ void main() {
     expect(m.status, DownloadStatus.done);
   });
 
-  test('SABR persistente vira erro legível e "tentar de novo" funciona', () async {
-    final e = _Extractor([_sabr, _sabr, null]);
-    final m = manager(e);
-    await m.start(_url);
-    expect(m.status, DownloadStatus.failed);
-    expect(m.error, contains('SABR/403'));
-    expect(files(), isEmpty);
-    await m.retry();
-    expect(m.status, DownloadStatus.done);
-  });
+  test(
+    'SABR persistente vira erro legível e "tentar de novo" funciona',
+    () async {
+      final e = _Extractor([_sabr, _sabr, null]);
+      final m = manager(e);
+      await m.start(_url);
+      expect(m.status, DownloadStatus.failed);
+      expect(m.error, contains('SABR/403'));
+      expect(files(), isEmpty);
+      await m.retry();
+      expect(m.status, DownloadStatus.done);
+    },
+  );
 
   test('computador: publicações oficiais e conferência de SHA-256', () {
     expect(releaseFor('yt-dlp', 'windows', arm: false)!.fileName, 'yt-dlp.exe');
     expect(releaseFor('ffmpeg', 'macos', arm: true), isNull);
     final hash = 'a' * 64;
-    expect(expectedSha256('${'b' * 64}  outro\n$hash *yt-dlp.exe\n', 'yt-dlp.exe'), hash);
-    expect(expectedSha256('Algorithm : SHA256\nHash      : ${'A' * 64}\n', 'deno.zip'), hash);
+    expect(
+      expectedSha256('${'b' * 64}  outro\n$hash *yt-dlp.exe\n', 'yt-dlp.exe'),
+      hash,
+    );
+    expect(
+      expectedSha256(
+        'Algorithm : SHA256\nHash      : ${'A' * 64}\n',
+        'deno.zip',
+      ),
+      hash,
+    );
     expect(expectedSha256('${'b' * 64}  x\n$hash  y\n', 'z'), isNull);
-    final args = ytDlpArguments(_url, 'saida', const ToolPaths(ytDlp: 'y', ffmpegDir: 'f', deno: 'd'));
+    final args = ytDlpArguments(
+      _url,
+      'saida',
+      const ToolPaths(ytDlp: 'y', ffmpegDir: 'f', deno: 'd'),
+    );
     expect(args.sublist(args.length - 2), ['--', _url]);
     expect(args, contains('--ignore-config'));
   });
 
-  testWidgets('computador: o diálogo de download abre e valida o link', (tester) async {
+  testWidgets('computador: o diálogo de download abre e valida o link', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await PreferencesStore.open();
     final source = FakeLibrarySource();
-    final handler = ResonanceHandler(engine: FakeEngine(), artwork: NoArtwork(), persistence: prefs);
+    final handler = ResonanceHandler(
+      engine: FakeEngine(),
+      artwork: NoArtwork(),
+      persistence: prefs,
+    );
     addTearDown(handler.dispose);
     final app = AppController(
       source: source,
@@ -191,12 +232,17 @@ void main() {
       artwork: NoArtwork(),
       downloads: manager(_Extractor([null])),
     );
-    await tester.pumpWidget(MaterialApp(
-      theme: buildTheme(RTheme.light, desktop: true),
-      home: Builder(
-        builder: (context) => TextButton(onPressed: () => showDownloadDialog(context, app), child: const Text('abrir')),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(RTheme.light, desktop: true),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDownloadDialog(context, app),
+            child: const Text('abrir'),
+          ),
+        ),
       ),
-    ));
+    );
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://exemplo.com');
@@ -209,7 +255,8 @@ void main() {
   const list = 'https://www.youtube.com/playlist?list=PL1';
 
   test('playlist baixa faixa a faixa, pula a que falha e "tentar de novo" não repete as prontas', () async {
-    final e = _Extractor([null, 'ERROR: Video unavailable', null])..listing = (ids: ['a', 'b', 'c'], error: null);
+    final e = _Extractor([null, 'ERROR: Video unavailable', null])
+      ..listing = (ids: ['a', 'b', 'c'], error: null);
     final m = manager(e);
     final keys = <String>[];
     m.onDownloaded = (key, playlist) async => keys.add('$key|$playlist');
@@ -217,7 +264,10 @@ void main() {
     expect(m.status, DownloadStatus.done);
     expect(m.statusText, contains('2 de 3'));
     expect(files(), unorderedEquals(['musica [a].mp3', 'musica [c].mp3']));
-    expect(keys, ['Music/Downloads/musica [a].mp3|p1', 'Music/Downloads/musica [c].mp3|p1']);
+    expect(keys, [
+      'Music/Downloads/musica [a].mp3|p1',
+      'Music/Downloads/musica [c].mp3|p1',
+    ]);
 
     e.results.add(null);
     await m.retry();
@@ -227,9 +277,11 @@ void main() {
   });
 
   test('cancelar a playlist mantém só as faixas prontas', () async {
-    final e = _Extractor([null, null])..listing = (ids: ['a', 'b'], error: null);
+    final e = _Extractor([null, null])
+      ..listing = (ids: ['a', 'b'], error: null);
     final m = manager(e);
-    m.onDownloaded = (_, _) async => e.hold = Completer<void>(); // segura a segunda
+    m.onDownloaded = (_, _) async =>
+        e.hold = Completer<void>(); // segura a segunda
     final run = m.start(list);
     while (e.attempts < 2) {
       await Future<void>.delayed(const Duration(milliseconds: 1));
@@ -241,7 +293,8 @@ void main() {
   });
 
   test('sem internet a playlist para na primeira falha', () async {
-    final e = _Extractor(['ERROR: getaddrinfo failed'])..listing = (ids: ['a', 'b'], error: null);
+    final e = _Extractor(['ERROR: getaddrinfo failed'])
+      ..listing = (ids: ['a', 'b'], error: null);
     final m = manager(e);
     await m.start(list);
     expect(m.status, DownloadStatus.failed);
@@ -249,7 +302,8 @@ void main() {
   });
 
   test('três recusas seguidas no começo param a playlist', () async {
-    final e = _Extractor(List.filled(6, _sabr))..listing = (ids: ['a', 'b', 'c', 'd'], error: null);
+    final e = _Extractor(List.filled(6, _sabr))
+      ..listing = (ids: ['a', 'b', 'c', 'd'], error: null);
     final m = manager(e);
     await m.start(list);
     expect(m.status, DownloadStatus.failed);
@@ -259,8 +313,14 @@ void main() {
 
   test('reconhece links de playlist', () {
     expect(playlistLink(list), PlaylistLink.only);
-    expect(playlistLink('https://youtu.be/abc?list=PL1'), PlaylistLink.optional);
-    expect(playlistLink('https://www.youtube.com/watch?v=abc&list=RDabc'), PlaylistLink.none);
+    expect(
+      playlistLink('https://youtu.be/abc?list=PL1'),
+      PlaylistLink.optional,
+    );
+    expect(
+      playlistLink('https://www.youtube.com/watch?v=abc&list=RDabc'),
+      PlaylistLink.none,
+    );
     expect(playlistLink(_url), PlaylistLink.none);
     expect(listedId('RESONANCE-ID:abc\r'), 'abc');
   });
@@ -269,7 +329,10 @@ void main() {
     expect(youtubeUrl('Olha: http://youtu.be/abc'), 'https://youtu.be/abc');
     expect(youtubeUrl('https://exemplo.com/a'), isNull);
     expect(youtubeUrl('--exec rm'), isNull);
-    expect(isExtractionError('WARNING: SABR\nERROR: Video unavailable'), isFalse);
+    expect(
+      isExtractionError('WARNING: SABR\nERROR: Video unavailable'),
+      isFalse,
+    );
   });
 
   test('biblioteca inclui as baixadas além do MediaStore', () async {
@@ -278,7 +341,10 @@ void main() {
     final repo = LibraryRepository(FakeLibrarySource(raw: [rawTrack(1)]))
       ..downloaded = () => scanDownloads(dir.path, '${root.path}/art');
     final tracks = await repo.load();
-    expect(tracks.map((t) => t.key), ['Music/faixa1.mp3', 'Music/Downloads/x.mp3']);
+    expect(tracks.map((t) => t.key), [
+      'Music/faixa1.mp3',
+      'Music/Downloads/x.mp3',
+    ]);
     expect(tracks.last.title, 'Oi!');
     expect(tracks.last.id, isNegative);
     expect(tracks.last.uri, startsWith('file:///'));

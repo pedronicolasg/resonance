@@ -51,24 +51,23 @@ class Track {
     int? year,
     int? trackNumber,
     String? coverPath,
-  }) =>
-      Track(
-        id: id,
-        uri: uri,
-        displayName: displayName,
-        title: title ?? this.title,
-        artist: artist ?? this.artist,
-        album: album ?? this.album,
-        duration: duration,
-        relativePath: relativePath,
-        albumId: albumId,
-        trackNumber: trackNumber ?? this.trackNumber,
-        year: year ?? this.year,
-        mimeType: mimeType,
-        size: size,
-        dateAdded: dateAdded,
-        coverPath: coverPath ?? this.coverPath,
-      );
+  }) => Track(
+    id: id,
+    uri: uri,
+    displayName: displayName,
+    title: title ?? this.title,
+    artist: artist ?? this.artist,
+    album: album ?? this.album,
+    duration: duration,
+    relativePath: relativePath,
+    albumId: albumId,
+    trackNumber: trackNumber ?? this.trackNumber,
+    year: year ?? this.year,
+    mimeType: mimeType,
+    size: size,
+    dateAdded: dateAdded,
+    coverPath: coverPath ?? this.coverPath,
+  );
 
   /// Lança [FormatException] se o mapa vier incompleto.
   factory Track.fromMap(Map<dynamic, dynamic> m) {
@@ -76,7 +75,10 @@ class Track {
     final uri = m['uri'];
     final displayName = m['displayName'];
     final relativePath = m['relativePath'];
-    if (id is! num || uri is! String || displayName is! String || relativePath is! String) {
+    if (id is! num ||
+        uri is! String ||
+        displayName is! String ||
+        relativePath is! String) {
       throw const FormatException('Metadados incompletos');
     }
     final rawTitle = (m['title'] as String?)?.trim() ?? '';

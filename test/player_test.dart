@@ -16,7 +16,11 @@ void main() {
   setUp(() {
     engine = FakeEngine();
     store = MemoryPersistence();
-    handler = ResonanceHandler(engine: engine, artwork: NoArtwork(), persistence: store);
+    handler = ResonanceHandler(
+      engine: engine,
+      artwork: NoArtwork(),
+      persistence: store,
+    );
     tracks = List.generate(4, (i) => makeTrack(i + 1));
   });
   tearDown(() => handler.dispose());
@@ -50,17 +54,20 @@ void main() {
       expect(currentId(), tracks[1].uri);
     });
 
-    test('anterior após 3s reinicia a faixa; no fim da fila, próxima não avança', () async {
-      await handler.playQueue(tracks, 2);
-      engine.position = const Duration(seconds: 10);
-      await handler.skipToPrevious();
-      expect(currentId(), tracks[2].uri);
-      expect(engine.position, Duration.zero);
+    test(
+      'anterior após 3s reinicia a faixa; no fim da fila, próxima não avança',
+      () async {
+        await handler.playQueue(tracks, 2);
+        engine.position = const Duration(seconds: 10);
+        await handler.skipToPrevious();
+        expect(currentId(), tracks[2].uri);
+        expect(engine.position, Duration.zero);
 
-      await handler.playQueue(tracks, 3);
-      await handler.skipToNext();
-      expect(currentId(), tracks[3].uri);
-    });
+        await handler.playQueue(tracks, 3);
+        await handler.skipToNext();
+        expect(currentId(), tracks[3].uri);
+      },
+    );
 
     test('reprodução contínua: fim da faixa avança para a próxima', () async {
       await handler.playQueue(tracks, 0);
@@ -89,7 +96,10 @@ void main() {
       expect(order.first, many[5]);
       expect(order.toSet(), many.toSet());
       expect(order, isNot(many)); // chance de falso positivo ≈ 1/29!
-      expect(handler.playbackState.value.shuffleMode, AudioServiceShuffleMode.all);
+      expect(
+        handler.playbackState.value.shuffleMode,
+        AudioServiceShuffleMode.all,
+      );
       expect(store.shuffle, isTrue);
 
       await handler.setShuffleMode(AudioServiceShuffleMode.none);
@@ -121,12 +131,18 @@ void main() {
       await handler.playQueue(tracks, 0);
       await handler.moveQueueItem(0, 2);
       expect(handler.model.items.map((t) => t.id), [2, 3, 1, 4]);
-      expect(handler.model.current, tracks[0]); // continua apontando para a faixa atual
+      expect(
+        handler.model.current,
+        tracks[0],
+      ); // continua apontando para a faixa atual
       await handler.removeQueueItemAt(3);
       expect(handler.model.length, 3);
       await handler.removeQueueItemAt(2); // remove a faixa atual (id 1)
       expect(handler.model.items.any((t) => t.id == 1), isFalse);
-      expect(currentId(), handler.model.current!.uri); // passou a tocar a seguinte
+      expect(
+        currentId(),
+        handler.model.current!.uri,
+      ); // passou a tocar a seguinte
     });
 
     test('tocar a seguir / adicionar à fila', () async {
@@ -175,14 +191,20 @@ void main() {
       await handler.playQueue(tracks, 0);
       await handler.onTaskRemoved();
       expect(handler.playbackState.value.playing, isFalse);
-      expect(handler.playbackState.value.processingState, AudioProcessingState.idle);
+      expect(
+        handler.playbackState.value.processingState,
+        AudioProcessingState.idle,
+      );
     });
 
     test('pausado e removido dos recentes sempre encerra o serviço', () async {
       await handler.playQueue(tracks, 0);
       await handler.pause();
       await handler.onTaskRemoved();
-      expect(handler.playbackState.value.processingState, AudioProcessingState.idle);
+      expect(
+        handler.playbackState.value.processingState,
+        AudioProcessingState.idle,
+      );
     });
   });
 
@@ -198,12 +220,21 @@ void main() {
       expect(currentId(), tracks[2].uri);
       expect(engine.position, const Duration(seconds: 42));
       expect(handler.playbackState.value.playing, isFalse);
-      expect(handler.playbackState.value.repeatMode, AudioServiceRepeatMode.all);
+      expect(
+        handler.playbackState.value.repeatMode,
+        AudioServiceRepeatMode.all,
+      );
     });
   });
 
-  test('estado de EngineProcessing.idle reflete em AudioProcessingState.idle', () {
-    expect(handler.playbackState.value.processingState, AudioProcessingState.idle);
-    expect(engine.state.processing, EngineProcessing.idle);
-  });
+  test(
+    'estado de EngineProcessing.idle reflete em AudioProcessingState.idle',
+    () {
+      expect(
+        handler.playbackState.value.processingState,
+        AudioProcessingState.idle,
+      );
+      expect(engine.state.processing, EngineProcessing.idle);
+    },
+  );
 }

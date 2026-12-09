@@ -11,9 +11,12 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
 
   @override
   void didChangeDependencies() {
@@ -39,13 +42,24 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         child: FadeTransition(
           opacity: curve,
           child: SlideTransition(
-            position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(curve),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const LogoMark(size: 144),
-              const SizedBox(height: 8),
-              Text('RESONANCE',
-                  style: context.tt.titleLarge!.copyWith(letterSpacing: 8, fontWeight: FontWeight.w800)),
-            ]),
+            position: Tween(
+              begin: const Offset(0, 0.04),
+              end: Offset.zero,
+            ).animate(curve),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LogoMark(size: 144),
+                const SizedBox(height: 8),
+                Text(
+                  'RESONANCE',
+                  style: context.tt.titleLarge!.copyWith(
+                    letterSpacing: 8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

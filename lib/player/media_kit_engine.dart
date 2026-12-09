@@ -21,7 +21,10 @@ String mediaKitSource(String uri) {
 /// Um player (instância do mpv) e o que o motor precisa saber dele. O crossfade
 /// abre um segundo player e troca de player ao terminar a rampa.
 class _Slot {
-  _Slot() : player = Player(configuration: const PlayerConfiguration(title: 'RESONANCE'));
+  _Slot()
+    : player = Player(
+        configuration: const PlayerConfiguration(title: 'RESONANCE'),
+      );
 
   final Player player;
 
@@ -104,7 +107,8 @@ class MediaKitEngine implements PlayerEngine {
 
   void _onPlayerError(String error) {
     final at = _advancedAt;
-    if (at != null && DateTime.now().difference(at) < const Duration(seconds: 3)) {
+    if (at != null &&
+        DateTime.now().difference(at) < const Duration(seconds: 3)) {
       _advancedAt = null;
       _advanceFailed.add(null);
     }
@@ -126,11 +130,18 @@ class MediaKitEngine implements PlayerEngine {
   void _onPosition(_Slot slot, Duration p) {
     if (slot != _slot) return;
     if (!_positions.isClosed) _positions.add(p);
-    if (_crossfade == Duration.zero || _nextUri == null || _fadeSlot != null || _starting) return;
+    if (_crossfade == Duration.zero ||
+        _nextUri == null ||
+        _fadeSlot != null ||
+        _starting) {
+      return;
+    }
     final player = slot.player;
     final d = player.state.duration;
     // Começa um pouco antes: abrir o segundo player leva algumas centenas de ms.
-    if (d > _crossfade * 3 && player.state.playing && d - p <= _crossfade + _crossfadeLead) {
+    if (d > _crossfade * 3 &&
+        player.state.playing &&
+        d - p <= _crossfade + _crossfadeLead) {
       unawaited(_startCrossfade());
     }
   }
@@ -196,8 +207,13 @@ class MediaKitEngine implements PlayerEngine {
       if (!errored.isCompleted) errored.complete();
     });
     try {
-      await slot.player.open(mk.Playlist([Media(mediaKitSource(uri))]), play: false);
-      if (gen != _gen) return; // substituída por outra carga; o handler ignora via token
+      await slot.player.open(
+        mk.Playlist([Media(mediaKitSource(uri))]),
+        play: false,
+      );
+      if (gen != _gen) {
+        return; // substituída por outra carga; o handler ignora via token
+      }
       await _waitLoaded(slot, errored.future);
     } on PlayerLoadException {
       if (gen == _gen) {
@@ -236,11 +252,21 @@ class MediaKitEngine implements PlayerEngine {
     try {
       await Future.any([
         loaded.future,
-        errored.then((_) => Future<void>.delayed(const Duration(milliseconds: 600))).then((_) {
-          if (!loaded.isCompleted) throw const PlayerLoadException('Erro de reprodução');
-        }),
+        errored
+            .then(
+              (_) => Future<void>.delayed(const Duration(milliseconds: 600)),
+            )
+            .then((_) {
+              if (!loaded.isCompleted) {
+                throw const PlayerLoadException('Erro de reprodução');
+              }
+            }),
         Future<void>.delayed(const Duration(seconds: 12)).then((_) {
-          if (!loaded.isCompleted) throw const PlayerLoadException('Tempo esgotado ao abrir o arquivo');
+          if (!loaded.isCompleted) {
+            throw const PlayerLoadException(
+              'Tempo esgotado ao abrir o arquivo',
+            );
+          }
         }),
       ]);
     } finally {
@@ -306,7 +332,8 @@ class MediaKitEngine implements PlayerEngine {
     if (fade != null) await _applyVolume(fade);
   }
 
-  Future<void> _applyVolume(_Slot slot) => slot.player.setVolume(_volume * slot.fade * 100);
+  Future<void> _applyVolume(_Slot slot) =>
+      slot.player.setVolume(_volume * slot.fade * 100);
 
   // ------------------------------------------------- gapless e crossfade
 
@@ -329,7 +356,10 @@ class MediaKitEngine implements PlayerEngine {
           await slot.player.remove(1);
         }
         // Com crossfade a próxima entra por um segundo player, não pela playlist.
-        if (uri != null && _crossfade == Duration.zero && slot.opened && !slot.player.state.completed) {
+        if (uri != null &&
+            _crossfade == Duration.zero &&
+            slot.opened &&
+            !slot.player.state.completed) {
           await slot.player.add(Media(mediaKitSource(uri)));
           slot.hasQueuedNext = true;
         }
@@ -348,7 +378,10 @@ class MediaKitEngine implements PlayerEngine {
     final old = _slot;
     final next = _Slot()..fade = 0;
     try {
-      await next.player.open(mk.Playlist([Media(mediaKitSource(uri))]), play: false);
+      await next.player.open(
+        mk.Playlist([Media(mediaKitSource(uri))]),
+        play: false,
+      );
       next.opened = true;
       await _waitLoaded(next, Completer<void>().future);
       if (token != _fadeToken) {
@@ -436,12 +469,19 @@ class MediaKitEngine implements PlayerEngine {
     final parts = <String>[];
     if (fx.eqEnabled) {
       for (var i = 0; i < eqFrequencies.length; i++) {
-        final g = (i < fx.gains.length ? fx.gains[i] : 0.0).clamp(-eqRangeDb, eqRangeDb);
+        final g = (i < fx.gains.length ? fx.gains[i] : 0.0).clamp(
+          -eqRangeDb,
+          eqRangeDb,
+        );
         if (g.abs() < 0.05) continue;
-        parts.add('equalizer=f=${eqFrequencies[i].round()}:t=o:w=2:g=${g.toStringAsFixed(2)}');
+        parts.add(
+          'equalizer=f=${eqFrequencies[i].round()}:t=o:w=2:g=${g.toStringAsFixed(2)}',
+        );
       }
     }
-    if (fx.loudnessDb > 0) parts.add('volume=${math.min(fx.loudnessDb, 15).toStringAsFixed(2)}dB');
+    if (fx.loudnessDb > 0) {
+      parts.add('volume=${math.min(fx.loudnessDb, 15).toStringAsFixed(2)}dB');
+    }
     return parts.isEmpty ? '' : 'lavfi=[${parts.join(',')}]';
   }
 
@@ -454,8 +494,11 @@ class MediaKitEngine implements PlayerEngine {
   }
 
   @override
-  Future<EqualizerInfo?> equalizerInfo() async =>
-      const EqualizerInfo(minDb: -eqRangeDb, maxDb: eqRangeDb, frequencies: eqFrequencies);
+  Future<EqualizerInfo?> equalizerInfo() async => const EqualizerInfo(
+    minDb: -eqRangeDb,
+    maxDb: eqRangeDb,
+    frequencies: eqFrequencies,
+  );
 
   @override
   Future<void> dispose() async {

@@ -68,16 +68,18 @@ Future<void> _runMobile() async {
           coverDir: '${cache.path}/download_art',
         );
 
-  runApp(ResonanceApp(
-    controller: AppController(
-      source: source,
-      repository: LibraryRepository(source),
-      prefs: prefs,
-      handler: handler,
-      artwork: artwork,
-      downloads: downloads,
+  runApp(
+    ResonanceApp(
+      controller: AppController(
+        source: source,
+        repository: LibraryRepository(source),
+        prefs: prefs,
+        handler: handler,
+        artwork: artwork,
+        downloads: downloads,
+      ),
     ),
-  ));
+  );
 }
 
 /// Windows, Linux e macOS: biblioteca na pasta Music do usuário, motor mpv, janela
@@ -90,19 +92,25 @@ Future<void> _runDesktop(List<String> args) async {
   DesktopWindowHost? host;
   final primary = await SingleInstance.claim(() => host?.show());
   if (!primary) exit(0);
-  host = await DesktopWindowHost.init(prefs: prefs, startHidden: args.contains(backgroundFlag));
+  host = await DesktopWindowHost.init(
+    prefs: prefs,
+    startHidden: args.contains(backgroundFlag),
+  );
 
   final source = DesktopLibrarySource();
   final artwork = ArtworkCache(source);
   final PlayerEngine engine = MediaKitEngine();
 
-  ResonanceHandler build() => ResonanceHandler(engine: engine, artwork: artwork, persistence: prefs);
+  ResonanceHandler build() =>
+      ResonanceHandler(engine: engine, artwork: artwork, persistence: prefs);
   ResonanceHandler handler;
   try {
     // Registra o player nos controles de mídia do sistema (teclas de mídia, tela de bloqueio).
     handler = await AudioService.init<ResonanceHandler>(
       builder: build,
-      config: const AudioServiceConfig(androidNotificationChannelId: 'br.resonance.resonance.playback'),
+      config: const AudioServiceConfig(
+        androidNotificationChannelId: 'br.resonance.resonance.playback',
+      ),
     );
   } catch (e) {
     // Sem integração com o sistema (ex.: Linux sem D-Bus): o player funciona do mesmo jeito.

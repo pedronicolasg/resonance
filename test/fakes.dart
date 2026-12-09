@@ -20,29 +20,32 @@ Map<String, Object?> rawTrack(
   int dateAdded = 0,
   int track = 1,
   int? year,
-}) =>
-    {
-      'id': id,
-      'uri': uri ?? 'content://media/external_primary/audio/media/$id',
-      'displayName': displayName ?? 'faixa$id.mp3',
-      'title': title ?? 'Faixa $id',
-      'artist': artist,
-      'album': album,
-      'albumId': 1,
-      'durationMs': 180000,
-      'track': track,
-      'year': year ?? 2020,
-      'dateAdded': dateAdded,
-      'mimeType': 'audio/mpeg',
-      'size': 1000,
-      'relativePath': relativePath,
-      'volume': volume,
-    };
+}) => {
+  'id': id,
+  'uri': uri ?? 'content://media/external_primary/audio/media/$id',
+  'displayName': displayName ?? 'faixa$id.mp3',
+  'title': title ?? 'Faixa $id',
+  'artist': artist,
+  'album': album,
+  'albumId': 1,
+  'durationMs': 180000,
+  'track': track,
+  'year': year ?? 2020,
+  'dateAdded': dateAdded,
+  'mimeType': 'audio/mpeg',
+  'size': 1000,
+  'relativePath': relativePath,
+  'volume': volume,
+};
 
 Track makeTrack(int id) => Track.fromMap(rawTrack(id));
 
 class FakeLibrarySource implements LibrarySource {
-  FakeLibrarySource({this.raw = const [], this.granted = true, this.grantOnRequest = true});
+  FakeLibrarySource({
+    this.raw = const [],
+    this.granted = true,
+    this.grantOnRequest = true,
+  });
   List<Map<dynamic, dynamic>> raw;
   bool granted;
   bool grantOnRequest;
@@ -79,8 +82,11 @@ class FakeLibrarySource implements LibrarySource {
 
   final List<String> widgetUpdates = [];
   @override
-  Future<void> updateWidget({required String title, required String artist, required bool playing}) async =>
-      widgetUpdates.add('$title|$artist|$playing');
+  Future<void> updateWidget({
+    required String title,
+    required String artist,
+    required bool playing,
+  }) async => widgetUpdates.add('$title|$artist|$playing');
 
   String? launchAction;
   @override
@@ -91,7 +97,8 @@ class FakeLibrarySource implements LibrarySource {
   }
 
   @override
-  set eventHandler(void Function(String event)? handler) => this.handler = handler;
+  set eventHandler(void Function(String event)? handler) =>
+      this.handler = handler;
   void Function(String event)? handler;
 }
 
@@ -123,7 +130,10 @@ class FakeEngine implements PlayerEngine {
   Stream<EngineState> get states => _ctrl.stream;
   @override
   EngineState get state => EngineState(
-      playing: _state.playing, processing: _state.processing, position: position);
+    playing: _state.playing,
+    processing: _state.processing,
+    position: position,
+  );
   final _posCtrl = StreamController<Duration>.broadcast();
   @override
   Stream<Duration> get positionStream => _posCtrl.stream;
@@ -174,12 +184,17 @@ class FakeEngine implements PlayerEngine {
   @override
   Future<void> applyEffects(AudioFx fx) async => lastFx = fx;
   @override
-  Future<EqualizerInfo?> equalizerInfo() async =>
-      const EqualizerInfo(minDb: -12, maxDb: 12, frequencies: [60, 230, 910, 3600, 14000]);
+  Future<EqualizerInfo?> equalizerInfo() async => const EqualizerInfo(
+    minDb: -12,
+    maxDb: 12,
+    frequencies: [60, 230, 910, 3600, 14000],
+  );
 
   @override
   Future<void> load(String uri, {Duration position = Duration.zero}) async {
-    if (failingUris.contains(uri)) throw const PlayerLoadException('formato inválido');
+    if (failingUris.contains(uri)) {
+      throw const PlayerLoadException('formato inválido');
+    }
     loaded.add(uri);
     this.position = position;
     prepared = null;
@@ -193,11 +208,16 @@ class FakeEngine implements PlayerEngine {
   @override
   Future<void> seek(Duration p) async {
     position = p;
-    _set(processing: _state.processing == EngineProcessing.completed ? EngineProcessing.ready : null);
+    _set(
+      processing: _state.processing == EngineProcessing.completed
+          ? EngineProcessing.ready
+          : null,
+    );
   }
 
   @override
-  Future<void> stop() async => _set(playing: false, processing: EngineProcessing.idle);
+  Future<void> stop() async =>
+      _set(playing: false, processing: EngineProcessing.idle);
   @override
   Future<void> dispose() async {}
 }
@@ -216,10 +236,14 @@ class MemoryPersistence implements PlaybackPersistence {
   }
 
   @override
-  Future<void> savePosition(Duration position) async => this.position = position;
+  Future<void> savePosition(Duration position) async =>
+      this.position = position;
 
   @override
-  Future<void> saveModes({required bool shuffle, required RepeatMode repeat}) async {
+  Future<void> saveModes({
+    required bool shuffle,
+    required RepeatMode repeat,
+  }) async {
     this.shuffle = shuffle;
     this.repeat = repeat;
   }
