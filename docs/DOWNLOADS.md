@@ -1,0 +1,22 @@
+# Baixar para ouvir offline
+
+> Os downloads são para audição pessoal offline. Respeite os termos de uso do YouTube e os direitos autorais do conteúdo. O projeto não é afiliado nem endossado pelo YouTube.
+
+O app converte o áudio de um link do YouTube em MP3 192 kbps, com título, artista (nome do canal) e capa quadrada (até 720×720, recorte central da miniatura).
+
+## Android
+
+- Na Biblioteca, toque no ícone de download, cole um link do YouTube e, se quiser, escolha uma playlist.
+- Link de playlist baixa todas as faixas, uma por vez; num vídeo aberto dentro de uma playlist, marque "Baixar a playlist inteira". "Mix" automático conta como vídeo avulso. Cancelar mantém as faixas prontas, e repetir não baixa de novo o que já existe.
+- Os arquivos ficam na pasta própria do app (`Android/data/br.resonance.resonance/files/Downloads`) e **são apagados se o app for desinstalado**. Ainda não há botão para excluir uma música baixada.
+- Se o YouTube recusar (SABR/403), o app atualiza o yt-dlp e tenta de novo.
+- yt-dlp, Python e FFmpeg vêm do [youtubedl-android](https://github.com/yausername/youtubedl-android) (**GPL-3.0**; considere isso ao distribuir o APK). A versão está fixada em `android/app/build.gradle.kts`, com o passo a passo para atualizar.
+- Gere o APK por arquitetura: `flutter build apk --release --split-per-abi`.
+
+## Computador (Windows, Linux e macOS)
+
+- Mesmo fluxo, pelo ícone de download em Músicas. Os MP3 vão para `Music/Downloads`, são arquivos seus e continuam lá se o app for removido.
+- Usa o yt-dlp, o FFmpeg/ffprobe e o Deno instalados no sistema. O que faltar é baixado das publicações oficiais no GitHub (yt-dlp, yt-dlp/FFmpeg-Builds, Deno), com SHA-256 conferido, para a pasta de dados do app.
+- Se o YouTube recusar o download, o app baixa um yt-dlp mais novo para si, sem mexer no instalado.
+- macOS: o FFmpeg não é baixado pelo app; instale com `brew install ffmpeg`.
+- Linux: para descompactar o Deno é preciso ter `unzip`.

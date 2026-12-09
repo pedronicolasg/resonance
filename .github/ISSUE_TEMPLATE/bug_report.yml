@@ -1,0 +1,29 @@
+name: Relatar um bug
+description: Algo não funciona como esperado
+labels: [bug]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Plataforma
+      options: [Android, Windows, Linux, macOS]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do app
+      description: Em Ajustes → Versão
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: Passos para reproduzir, o que você esperava e o que viu.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs ou capturas de tela
