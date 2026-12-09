@@ -46,3 +46,22 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Editores e ferramentas locais
+.vscode/
+.claude/
+*.iml
+
+# Segredos e assinatura (nunca versionar)
+.env
+.env.*
+key.properties
+*.keystore
+*.jks
+local.properties
+
+# Saídas de build e cobertura
+*.apk
+*.aab
+*.exe
+*.msix
