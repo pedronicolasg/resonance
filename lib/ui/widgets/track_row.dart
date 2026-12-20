@@ -2,12 +2,40 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
-import '../../core/theme.dart';
 import '../../data/track.dart';
+import '../../design/design.dart';
 import '../../state/app_scope.dart';
-import 'common.dart';
+import 'media.dart';
 import 'selection_bar.dart';
 import 'track_sheets.dart';
+
+/// Marcador redondo de seleção: vazio, ou violeta com visto.
+class SelectMark extends StatelessWidget {
+  const SelectMark({super.key, required this.selected});
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: Motion.of(context, Motion.fast),
+    curve: Motion.out,
+    width: 24,
+    height: 24,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: selected ? Tone.accent : Colors.transparent,
+      border: Border.all(
+        color: selected ? Tone.accent : Tone.lineStrong,
+        width: 1.5,
+      ),
+    ),
+    child: AnimatedScale(
+      scale: selected ? 1 : 0,
+      duration: Motion.of(context, Motion.fast),
+      curve: Motion.out,
+      child: const Icon(Icons.check_rounded, size: 16, color: Tone.onAccent),
+    ),
+  );
+}
 
 /// Linha de faixa, usada em biblioteca, playlists e favoritos. Toque = tocar;
 /// "mais" = ações da faixa; segurar = selecionar várias.
@@ -24,6 +52,7 @@ class TrackRow extends StatelessWidget {
     this.removeLabel,
     this.onRemove,
     this.trailingExtra,
+    this.number,
   });
   final Track track;
   final bool isCurrent;
@@ -31,7 +60,7 @@ class TrackRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
-  /// Modo de seleção: a linha mostra uma caixa de marcação no lugar do menu.
+  /// Modo de seleção: a linha mostra um marcador no lugar do menu.
   final bool selecting;
   final bool selected;
 
@@ -40,10 +69,11 @@ class TrackRow extends StatelessWidget {
   final VoidCallback? onRemove;
   final Widget? trailingExtra;
 
+  /// Número da faixa (páginas de álbum): aparece no lugar da capa.
+  final int? number;
+
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
-    final t = context.tt;
     void actions() => showTrackActions(
       context,
       track,
@@ -52,22 +82,45 @@ class TrackRow extends StatelessWidget {
     );
     return Semantics(
       selected: selecting ? selected : isCurrent,
-      child: InkWell(
+      child: Pressable(
         onTap: onTap,
         onLongPress: onLongPress ?? actions,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
-          color: selected ? c.surfaceHigh : (isCurrent ? c.surface : null),
+        onSecondaryTap: actions,
+        scale: 0.985,
+        builder: (context, st) => AnimatedContainer(
+          duration: Motion.of(context, Motion.fast),
+          margin: const EdgeInsets.symmetric(horizontal: Sp.x2, vertical: 1),
+          padding: const EdgeInsets.only(left: Sp.x2),
+          constraints: const BoxConstraints(minHeight: 62),
+          decoration: ShapeDecoration(
+            color: selected
+                ? Tone.accentSoft(0.12)
+                : (st.hovered
+                      ? Tone.white(0.05)
+                      : (isCurrent ? Tone.white(0.04) : Colors.transparent)),
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(Rad.md),
+            ),
+          ),
           child: Row(
             children: [
-              CoverArt(
-                track: track,
-                size: 48,
-                cut: 9,
-                playing: isCurrent && !selecting ? isPlaying : null,
-              ),
-              const SizedBox(width: 14),
+              if (number != null)
+                SizedBox(
+                  width: 36,
+                  child: Center(
+                    child: isCurrent
+                        ? PlayingBars(animating: isPlaying, size: 16)
+                        : Text('$number', style: Type.mono),
+                  ),
+                )
+              else
+                CoverArt(
+                  track: track,
+                  size: 48,
+                  radius: 10,
+                  playing: isCurrent && !selecting ? isPlaying : null,
+                ),
+              const SizedBox(width: Sp.x3),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -77,10 +130,9 @@ class TrackRow extends StatelessWidget {
                       track.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: t.titleMedium!.copyWith(
-                        fontWeight: isCurrent
-                            ? FontWeight.w800
-                            : FontWeight.w600,
+                      style: Type.title.copyWith(
+                        fontSize: 15.5,
+                        color: isCurrent ? Tone.accent : Tone.text,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -88,24 +140,28 @@ class TrackRow extends StatelessWidget {
                       track.artist,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: t.bodySmall,
+                      style: Type.small,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(formatDuration(track.duration), style: t.labelMedium),
+              const SizedBox(width: Sp.x2),
+              Text(formatDuration(track.duration), style: Type.mono),
               if (selecting)
-                SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Checkbox(value: selected, onChanged: (_) => onTap()),
+                const SizedBox(width: 12)
+              else
+                const SizedBox(width: 0),
+              if (selecting)
+                Padding(
+                  padding: const EdgeInsets.only(right: Sp.x3),
+                  child: SelectMark(selected: selected),
                 )
               else ...[
                 ?trailingExtra,
-                IconButton(
+                IconAction(
+                  icon: Icons.more_horiz_rounded,
                   tooltip: 'Mais ações',
-                  icon: Icon(Icons.more_vert_rounded, color: c.textDim),
+                  dense: true,
                   onPressed: actions,
                 ),
               ],
@@ -125,8 +181,9 @@ class TrackListView extends StatefulWidget {
     required this.tracks,
     this.header,
     this.footer,
-    this.bottomPadding = 16,
+    this.bottomPadding = 24,
     this.indexOf,
+    this.numbered = false,
   });
   final List<Track> tracks;
   final Widget? header;
@@ -135,6 +192,9 @@ class TrackListView extends StatefulWidget {
 
   /// Texto cuja primeira letra alimenta o índice A–Z (só com muitas faixas).
   final String Function(Track)? indexOf;
+
+  /// Mostra o número da faixa no lugar da capa (páginas de álbum).
+  final bool numbered;
 
   @override
   State<TrackListView> createState() => _TrackListViewState();
@@ -230,6 +290,9 @@ class _TrackListViewState extends State<TrackListView> {
                 isPlaying: cur && playing,
                 selecting: _selecting,
                 selected: _selected.contains(t.key),
+                number: widget.numbered
+                    ? (t.trackNumber > 0 ? t.trackNumber : i + 1)
+                    : null,
                 onTap: () => _selecting ? _toggle(t) : app.playList(tracks, i),
                 onLongPress: () => _toggle(t),
               );
@@ -249,7 +312,9 @@ class _TrackListViewState extends State<TrackListView> {
       child: Column(
         children: [
           AnimatedSize(
-            duration: const Duration(milliseconds: 180),
+            duration: Motion.of(context, Motion.base),
+            curve: Motion.out,
+            alignment: Alignment.topCenter,
             child: _selecting
                 ? SelectionBar(
                     count: _selected.length,
@@ -275,6 +340,7 @@ class _TrackListViewState extends State<TrackListView> {
                     bottom: 8,
                     child: _AlphaIndex(
                       letters: letters.keys.toList(),
+                      active: _bubble,
                       onPick: (letter) {
                         final i = letters[letter]!;
                         final target = _headerHeight + i * extent;
@@ -283,7 +349,10 @@ class _TrackListViewState extends State<TrackListView> {
                             target.clamp(0.0, _scroll.position.maxScrollExtent),
                           );
                         }
-                        if (_bubble != letter) setState(() => _bubble = letter);
+                        if (_bubble != letter) {
+                          HapticFeedback.selectionClick();
+                          setState(() => _bubble = letter);
+                        }
                       },
                       onEnd: () => setState(() => _bubble = null),
                     ),
@@ -291,18 +360,18 @@ class _TrackListViewState extends State<TrackListView> {
                 if (_bubble != null)
                   Center(
                     child: Container(
-                      width: 72,
-                      height: 72,
+                      width: 76,
+                      height: 76,
                       alignment: Alignment.center,
                       decoration: ShapeDecoration(
-                        color: context.rt.text,
-                        shape: context.rt.cut(18),
+                        color: Tone.text,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(Rad.xl),
+                        ),
                       ),
                       child: Text(
                         _bubble!,
-                        style: context.tt.headlineMedium!.copyWith(
-                          color: context.rt.inverse,
-                        ),
+                        style: Type.h1.copyWith(color: Tone.inverse),
                       ),
                     ),
                   ),
@@ -319,16 +388,17 @@ class _TrackListViewState extends State<TrackListView> {
 class _AlphaIndex extends StatelessWidget {
   const _AlphaIndex({
     required this.letters,
+    required this.active,
     required this.onPick,
     required this.onEnd,
   });
   final List<String> letters;
+  final String? active;
   final ValueChanged<String> onPick;
   final VoidCallback onEnd;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     return LayoutBuilder(
       builder: (context, box) {
         final slot = box.maxHeight / letters.length;
@@ -349,7 +419,7 @@ class _AlphaIndex extends StatelessWidget {
             onTapDown: (d) => pick(d.localPosition.dy),
             onTapUp: (_) => onEnd(),
             child: SizedBox(
-              width: 24,
+              width: 26,
               child: Column(
                 children: [
                   for (final l in letters)
@@ -358,9 +428,9 @@ class _AlphaIndex extends StatelessWidget {
                       child: Center(
                         child: Text(
                           l,
-                          style: context.tt.labelSmall!.copyWith(
-                            color: c.textDim,
+                          style: Type.eyebrow.copyWith(
                             fontSize: 10,
+                            color: l == active ? Tone.accent : Tone.textMute,
                           ),
                         ),
                       ),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
+import '../design/design.dart';
 import '../state/app_controller.dart';
 import 'download_errors.dart';
 import 'download_manager.dart';
@@ -10,6 +10,7 @@ Future<void> openDownloadSheet(BuildContext context, AppController app) =>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
       builder: (_) => DownloadSheet(app: app),
     );
 
@@ -60,10 +61,10 @@ class _DownloadSheetState extends State<DownloadSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
+        Sp.x6,
+        Sp.x2,
+        Sp.x6,
+        Sp.x5 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: ListenableBuilder(
         listenable: _manager,
@@ -74,8 +75,8 @@ class _DownloadSheetState extends State<DownloadSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Baixar para ouvir offline', style: context.tt.titleLarge),
-                const SizedBox(height: 16),
+                const Text('Baixar para ouvir offline', style: Type.h3),
+                const SizedBox(height: Sp.x4),
                 TextField(
                   controller: _url,
                   enabled: !busy,
@@ -94,7 +95,9 @@ class _DownloadSheetState extends State<DownloadSheet> {
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
                             'Todas as músicas da playlist serão baixadas.',
-                            style: context.tt.bodyMedium,
+                            style: context.tt.bodyMedium!.copyWith(
+                              color: Tone.textDim,
+                            ),
                           ),
                         ),
                         PlaylistLink.optional => StatefulBuilder(
@@ -134,41 +137,46 @@ class _DownloadSheetState extends State<DownloadSheet> {
                 ],
                 const SizedBox(height: 16),
                 if (busy) ...[
-                  LinearProgressIndicator(
-                    value: _manager.status == DownloadStatus.downloading
-                        ? _manager.percent / 100
-                        : null,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      value: _manager.status == DownloadStatus.downloading
+                          ? _manager.percent / 100
+                          : null,
+                    ),
                   ),
                   const SizedBox(height: 8),
                 ],
                 if (_manager.statusText.isNotEmpty) ...[
                   Text(
                     _manager.cancelling ? 'Cancelando…' : _manager.statusText,
-                    style: context.tt.bodyMedium,
+                    style: context.tt.bodyMedium!.copyWith(color: Tone.textDim),
                   ),
                   const SizedBox(height: 12),
                 ],
                 if (busy)
-                  OutlinedButton(
+                  AppButton(
+                    expand: true,
+                    style: AppButtonStyle.outline,
                     onPressed: _manager.cancelling ? null : _manager.cancel,
-                    child: const Text('Cancelar'),
+                    label: 'Cancelar',
                   )
                 else ...[
-                  FilledButton(onPressed: _start, child: const Text('Baixar')),
+                  AppButton(expand: true, onPressed: _start, label: 'Baixar'),
                   if (_manager.status == DownloadStatus.failed &&
                       _manager.url != null) ...[
                     const SizedBox(height: 8),
-                    OutlinedButton(
+                    AppButton(
+                      expand: true,
+                      style: AppButtonStyle.outline,
                       onPressed: _manager.retry,
-                      child: const Text('Tentar de novo'),
+                      label: 'Tentar de novo',
                     ),
                   ],
                 ],
-                const SizedBox(height: 8),
-                Text(
-                  'Para uso pessoal e offline.',
-                  style: context.tt.labelMedium,
-                ),
+                const SizedBox(height: Sp.x3),
+                const Eyebrow('Para uso pessoal e offline'),
               ],
             ),
           );

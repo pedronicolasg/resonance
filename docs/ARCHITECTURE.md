@@ -31,6 +31,12 @@ UI desktop (lib/desktop)  ──►  AppController  ──►  ResonanceHandler 
 - `WindowHost` é a fronteira com a janela. `DesktopWindowHost` (window_manager, tray_manager, launch_at_startup) cuida da barra de título própria, da bandeja, do "fechar = segundo plano" e da instância única; `NoopWindowHost` serve aos testes.
 - A interface fica em `lib/desktop`: `DesktopShell` (atalhos), `DesktopNav` (histórico e painel lateral), `DesktopTrackTable`, barra do player, painéis e Ajustes. Telas do celular reaproveitadas (editar música, equalizador, seletor de músicas) abrem em diálogos.
 
+## Interface e sistema de design
+
+- `lib/design`: tokens (`Tone`, `Sp`, `Rad`, `Motion`, `Screen`), tema único escuro (`buildTheme`) e componentes reutilizáveis (`Pressable`, `AppButton`, `IconAction`, `PlayButton`, `SeekBar`, `SearchField`, `SegmentedTabs`, `StateMessage`, folhas e diálogos). Fontes Geist/Geist Mono em `assets/fonts`.
+- Celular/tablet: `ShellScreen` mantém o player compacto e a navegação fora de um `Navigator` interno; telas de detalhe abrem por `ShellNav.push`, então ficam sob o player. O player expandido abre no navegador raiz.
+- Computador: `DesktopShell` (barra lateral adaptável, conteúdo, painel direito, `DesktopPlayerBar` fixa na base).
+
 ## Escopo da biblioteca
 
 1. `MainActivity.queryMusic` consulta o MediaStore só em `external_primary` com `RELATIVE_PATH LIKE 'Music/%'`.
@@ -81,7 +87,7 @@ O canal `br.resonance/library` leva chamadas do Dart ao Android (consulta, capa,
 
 - `queue_model_test`, `player_test`, `features_test`: lógica pura e handler com motor falso.
 - `library_test`, `playlists_edits_test`: biblioteca, escopo, playlists e edições.
-- `ui_smoke_test`, `ui_features_test`: telas em tema escuro e claro, seleção em lote, Tocando agora, paisagem e edição de faixa.
+- `ui_smoke_test`, `ui_features_test`: telas no tema escuro, seleção em lote, Tocando agora, paisagem e edição de faixa.
 - `desktop_library_test`: varredura da pasta Music, cache, ids, capas, observador e filtros do motor mpv.
 - `desktop_ui_test`: interface de computador (tabela, seleção, atalhos, menu de contexto, painéis, playlists, arrastar e soltar, Ajustes, janela mínima).
 - `integration_test/` (roda de verdade no desktop, com `-d windows|linux|macos`): `desktop_engine_test` (mpv real: gapless, crossfade, formatos, efeitos, tags e capas) e `desktop_app_test` (percorre o app inteiro tocando áudio).

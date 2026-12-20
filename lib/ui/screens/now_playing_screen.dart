@@ -2,41 +2,48 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/cover_color.dart';
-import '../../core/theme.dart';
 import '../../data/track.dart';
+import '../../design/design.dart';
 import '../../player/resonance_handler.dart';
 import '../../state/app_scope.dart';
 import '../widgets/audio_bars.dart';
-import '../widgets/common.dart';
 import '../widgets/lyrics_panel.dart';
+import '../widgets/media.dart';
+import '../widgets/playback_seek.dart';
 import '../widgets/playback_sheets.dart';
-import '../widgets/segmented_seek.dart';
 import '../widgets/track_sheets.dart';
+import '../widgets/transport.dart';
 import 'collection_screen.dart';
 import 'equalizer_screen.dart';
 import 'queue_screen.dart';
 
+/// Abre o player expandido sobre tudo. A capa do player compacto voa até aqui
+/// (Hero) enquanto a tela sobe; arrastar para baixo fecha.
 void openNowPlaying(BuildContext context) {
-  Navigator.of(context).push(
+  Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
+      transitionDuration: Motion.expand,
+      reverseTransitionDuration: Motion.slow,
+      opaque: true,
       pageBuilder: (_, _, _) => const NowPlayingScreen(),
       transitionsBuilder: (context, anim, _, child) {
-        if (MediaQuery.disableAnimationsOf(context)) {
+        if (Motion.reduced(context)) {
           return FadeTransition(opacity: anim, child: child);
         }
         final curved = CurvedAnimation(
           parent: anim,
-          curve: Curves.easeOutQuart,
+          curve: Motion.out,
           reverseCurve: Curves.easeInCubic,
         );
-        return SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 1),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: anim, curve: const Interval(0, 0.5)),
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.06),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
         );
       },
     ),
@@ -50,8 +57,36 @@ class NowPlayingScreen extends StatefulWidget {
   State<NowPlayingScreen> createState() => _NowPlayingScreenState();
 }
 
-class _NowPlayingScreenState extends State<NowPlayingScreen> {
+class _NowPlayingScreenState extends State<NowPlayingScreen>
+    with SingleTickerProviderStateMixin {
   bool _showLyrics = false;
+  double _drag = 0;
+  late final AnimationController _snap = AnimationController(vsync: this)
+    ..addListener(() => setState(() => _drag = _snap.value));
+
+  @override
+  void dispose() {
+    _snap.dispose();
+    super.dispose();
+  }
+
+  void _dragUpdate(DragUpdateDetails d) {
+    _snap.stop();
+    setState(() => _drag = (_drag + d.delta.dy).clamp(0.0, 600.0));
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    if (_drag > 130 || (d.primaryVelocity ?? 0) > 900) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _snap.value = _drag;
+    _snap.animateTo(
+      0,
+      duration: Motion.of(context, Motion.base),
+      curve: Motion.out,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,19 +107,25 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             path: app.coverColors ? path : null,
             child: Scaffold(
               backgroundColor: Colors.transparent,
-              body: SafeArea(
-                child: item == null || track == null
-                    ? _empty(context)
-                    : LayoutBuilder(
-                        builder: (context, box) {
-                          final wide =
-                              box.maxWidth >= 720 ||
-                              box.maxWidth > box.maxHeight * 1.1;
-                          return wide
-                              ? _wide(context, item, track)
-                              : _portrait(context, item, track);
-                        },
-                      ),
+              body: Transform.translate(
+                offset: Offset(0, _drag),
+                child: Opacity(
+                  opacity: (1 - _drag / 700).clamp(0.4, 1.0),
+                  child: SafeArea(
+                    child: item == null || track == null
+                        ? _empty(context)
+                        : LayoutBuilder(
+                            builder: (context, box) {
+                              final wide =
+                                  box.maxWidth >= 720 ||
+                                  box.maxWidth > box.maxHeight * 1.1;
+                              return wide
+                                  ? _wide(context, item, track)
+                                  : _portrait(context, item, track);
+                            },
+                          ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -97,10 +138,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     children: [
       Align(
         alignment: Alignment.centerLeft,
-        child: IconButton(
-          tooltip: 'Fechar',
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
-          onPressed: () => Navigator.of(context).pop(),
+        child: Padding(
+          padding: const EdgeInsets.all(Sp.x2),
+          child: IconAction(
+            tooltip: 'Fechar',
+            icon: Icons.keyboard_arrow_down_rounded,
+            size: 30,
+            color: Tone.text,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
       ),
       const Expanded(
@@ -114,74 +160,128 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   );
 
   Widget _stage(BuildContext context, Track track) {
-    if (_showLyrics) {
-      return LyricsPanel(key: ValueKey('lyrics-${track.key}'), track: track);
-    }
-    return LayoutBuilder(
-      builder: (context, box) {
-        final side = box.biggest.shortestSide;
-        return Center(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: CoverArt(
-              key: ValueKey(track.key + (track.coverPath ?? '')),
-              track: track,
-              size: side,
-              cut: side * 0.16,
+    return AnimatedSwitcher(
+      duration: Motion.of(context, Motion.base),
+      switchInCurve: Motion.out,
+      child: _showLyrics
+          ? LyricsPanel(key: ValueKey('lyrics-${track.key}'), track: track)
+          : LayoutBuilder(
+              key: const ValueKey('cover'),
+              builder: (context, box) {
+                final side = box.biggest.shortestSide;
+                return GestureDetector(
+                  onVerticalDragUpdate: _dragUpdate,
+                  onVerticalDragEnd: _dragEnd,
+                  child: Center(
+                    child: Hero(
+                      tag: 'np-cover',
+                      child: AnimatedSwitcher(
+                        duration: Motion.of(context, Motion.slow),
+                        switchInCurve: Motion.out,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: ScaleTransition(
+                            scale: Tween(begin: 0.94, end: 1.0).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: DecoratedBox(
+                          key: ValueKey(track.key + (track.coverPath ?? '')),
+                          position: DecorationPosition.background,
+                          decoration: const BoxDecoration(
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x80000000),
+                                blurRadius: 48,
+                                offset: Offset(0, 20),
+                              ),
+                            ],
+                          ),
+                          child: CoverArt(
+                            track: track,
+                            size: side,
+                            radius: side * 0.07 + 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
-          ),
-        );
-      },
     );
   }
 
   Widget _info(BuildContext context, MediaItem item, Track track) {
     final app = AppScope.of(context);
     final handler = app.handler;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            item.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.tt.headlineSmall,
-          ),
-          const SizedBox(height: 4),
-          InkWell(
-            onTap: () => openArtist(context, track.artist),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                item.artist ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.titleMedium!.copyWith(
-                  color: context.rt.textDim,
-                  fontWeight: FontWeight.w500,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: Motion.of(context, Motion.base),
+                switchInCurve: Motion.out,
+                layoutBuilder: (cur, prev) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...prev, ?cur],
+                ),
+                child: Column(
+                  key: ValueKey(track.key),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Type.h1.copyWith(fontSize: 28),
+                    ),
+                    const SizedBox(height: 4),
+                    Pressable(
+                      onTap: () => openArtist(context, track.artist),
+                      semanticLabel: 'Ir para o artista ${track.artist}',
+                      scale: 0.98,
+                      focusRadius: Rad.sm,
+                      builder: (context, st) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                          item.artist ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Type.title.copyWith(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w500,
+                            color: st.hovered ? Tone.text : Tone.textDim,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-          if (app.visualizer && !_showLyrics)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: StreamBuilder<bool>(
-                stream: handler.playbackState.map((s) => s.playing).distinct(),
-                builder: (context, s) =>
-                    AudioBars(playing: s.data ?? false, height: 26),
-              ),
+            FavoriteButton(track: track),
+          ],
+        ),
+        if (app.visualizer && !_showLyrics)
+          Padding(
+            padding: const EdgeInsets.only(top: Sp.x2),
+            child: StreamBuilder<bool>(
+              stream: handler.playbackState.map((s) => s.playing).distinct(),
+              builder: (context, s) =>
+                  AudioBars(playing: s.data ?? false, height: 24),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
   Widget _seek(BuildContext context, MediaItem item, Track track) {
     final handler = AppScope.of(context).handler;
-    return SegmentedSeek(
+    return PlaybackSeek(
       key: ValueKey(track.key),
       duration: item.duration ?? track.duration,
       positionStream: handler.positionStream,
@@ -192,25 +292,30 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   void _toggleLyrics() => setState(() => _showLyrics = !_showLyrics);
 
   Widget _portrait(BuildContext context, MediaItem item, Track track) {
+    final gut = gutterFor(MediaQuery.sizeOf(context).width) + 4;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: gut),
       child: Column(
         children: [
-          _TopBar(
+          _TopBar(track: track),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+              child: _stage(context, track),
+            ),
+          ),
+          _info(context, item, track),
+          const SizedBox(height: Sp.x2),
+          _seek(context, item, track),
+          const SizedBox(height: Sp.x2),
+          const TransportRow(),
+          const SizedBox(height: Sp.x2),
+          _Utilities(
             track: track,
             showLyrics: _showLyrics,
             onToggleLyrics: _toggleLyrics,
           ),
-          Expanded(child: _stage(context, track)),
-          const SizedBox(height: 20),
-          _info(context, item, track),
-          const SizedBox(height: 8),
-          _seek(context, item, track),
-          const SizedBox(height: 4),
-          const _Transport(),
-          const SizedBox(height: 4),
-          _Utilities(trackKey: track.key),
-          const SizedBox(height: 8),
+          const SizedBox(height: Sp.x2),
         ],
       ),
     );
@@ -218,50 +323,56 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   /// Paisagem, tablet e dobráveis abertos: capa/letra de um lado, controles do outro.
   Widget _wide(BuildContext context, MediaItem item, Track track) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: _stage(context, track),
-            ),
-          ),
-          const SizedBox(width: 32),
-          Expanded(
-            flex: 5,
-            child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _TopBar(
-                      track: track,
-                      showLyrics: _showLyrics,
-                      onToggleLyrics: _toggleLyrics,
-                    ),
-                    const SizedBox(height: 8),
-                    _info(context, item, track),
-                    const SizedBox(height: 8),
-                    _seek(context, item, track),
-                    const SizedBox(height: 4),
-                    const _Transport(),
-                    const SizedBox(height: 4),
-                    _Utilities(trackKey: track.key),
-                  ],
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x6),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+                  child: _stage(context, track),
                 ),
               ),
-            ),
+              const SizedBox(width: Sp.x10),
+              Expanded(
+                flex: 5,
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TopBar(track: track),
+                        const SizedBox(height: Sp.x6),
+                        _info(context, item, track),
+                        const SizedBox(height: Sp.x3),
+                        _seek(context, item, track),
+                        const SizedBox(height: Sp.x3),
+                        const TransportRow(),
+                        const SizedBox(height: Sp.x3),
+                        _Utilities(
+                          track: track,
+                          showLyrics: _showLyrics,
+                          onToggleLyrics: _toggleLyrics,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Fundo que adota um tom da capa (quando "Cores da capa" está ligado).
+/// Fundo que acompanha o brilho da capa (quando "Tom da capa" está ligado),
+/// sempre em tons de cinza: a interface continua preta e branca.
 class CoverTint extends StatefulWidget {
   const CoverTint({super.key, required this.path, required this.child});
   final String? path;
@@ -303,24 +414,99 @@ class _CoverTintState extends State<CoverTint> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     final accent = widget.path == null ? null : _accent;
-    final bg = accent == null
-        ? c.bg
-        : Color.lerp(c.bg, accent, c.isDark ? 0.24 : 0.2)!;
+    Color bg = Tone.bg;
+    if (accent != null) {
+      final l = HSLColor.fromColor(accent).lightness;
+      final v = (l * 255).round();
+      bg = Color.lerp(Tone.bg, Color.fromARGB(255, v, v, v), 0.2)!;
+    }
     return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 500),
-      color: bg,
+      duration: Motion.of(context, const Duration(milliseconds: 600)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [bg, Tone.bg],
+          stops: const [0, 0.85],
+        ),
+      ),
       child: widget.child,
     );
   }
 }
 
-/// Fechar, timer de sono, velocidade, letra e menu.
+/// Fechar, contexto da música e menu.
 class _TopBar extends StatelessWidget {
-  const _TopBar({
+  const _TopBar({required this.track});
+  final Track track;
+
+  @override
+  Widget build(BuildContext context) {
+    final dragger = context.findAncestorStateOfType<_NowPlayingScreenState>();
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: dragger?._dragUpdate,
+      onVerticalDragEnd: dragger?._dragEnd,
+      child: Row(
+        children: [
+          IconAction(
+            tooltip: 'Fechar',
+            icon: Icons.keyboard_arrow_down_rounded,
+            size: 32,
+            color: Tone.text,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Eyebrow('Tocando agora'),
+                const SizedBox(height: 2),
+                Text(
+                  track.album,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Type.small.copyWith(color: Tone.text),
+                ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Mais ações',
+            icon: const Icon(Icons.more_horiz_rounded),
+            onSelected: (v) {
+              switch (v) {
+                case 'sleep':
+                  showSleepTimerSheet(context);
+                case 'speed':
+                  showSpeedSheet(context);
+                case 'eq':
+                  openEqualizer(context);
+                case 'lyrics':
+                  showLyricsEditor(context, track);
+                case 'track':
+                  showTrackActions(context, track);
+              }
+            },
+            itemBuilder: (_) => [
+              menuItem('sleep', 'Timer de sono', Icons.bedtime_outlined),
+              menuItem('speed', 'Velocidade', Icons.speed_rounded),
+              menuItem('eq', 'Equalizador', Icons.equalizer_rounded),
+              menuItem('lyrics', 'Editar letra', Icons.lyrics_outlined),
+              menuItem('track', 'Ações da música', Icons.more_horiz_rounded),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Letra, timer de sono, velocidade e fila.
+class _Utilities extends StatelessWidget {
+  const _Utilities({
     required this.track,
     required this.showLyrics,
     required this.onToggleLyrics,
@@ -333,239 +519,99 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final handler = app.handler;
-    final chipStyle = context.tt.labelMedium;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        IconButton(
-          tooltip: 'Fechar',
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        Expanded(
-          child: Wrap(
-            spacing: 6,
-            children: [
-              ValueListenableBuilder<SleepState>(
-                valueListenable: handler.sleep,
-                builder: (context, s, _) => s.active
-                    ? ActionChip(
-                        avatar: const Icon(Icons.bedtime_outlined, size: 16),
-                        label: SleepCountdown(state: s, style: chipStyle),
-                        tooltip: 'Timer de sono',
-                        onPressed: () => showSleepTimerSheet(context),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              ListenableBuilder(
-                listenable: app,
-                builder: (context, _) => (app.speed - 1).abs() > 0.01
-                    ? ActionChip(
-                        avatar: const Icon(Icons.speed_rounded, size: 16),
-                        label: Text(formatSpeed(app.speed), style: chipStyle),
-                        tooltip: 'Velocidade',
-                        onPressed: () => showSpeedSheet(context),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
-        ),
-        IconButton(
+        IconAction(
           tooltip: showLyrics ? 'Mostrar capa' : 'Mostrar letra',
-          isSelected: showLyrics,
-          icon: const Icon(Icons.lyrics_outlined),
-          selectedIcon: const Icon(Icons.lyrics_rounded),
+          icon: Icons.lyrics_outlined,
+          selectedIcon: Icons.lyrics_rounded,
+          selected: showLyrics,
+          accentWhenSelected: true,
           onPressed: onToggleLyrics,
         ),
-        PopupMenuButton<String>(
-          tooltip: 'Mais ações',
-          icon: const Icon(Icons.more_vert_rounded),
-          onSelected: (v) {
-            switch (v) {
-              case 'sleep':
-                showSleepTimerSheet(context);
-              case 'speed':
-                showSpeedSheet(context);
-              case 'eq':
-                openEqualizer(context);
-              case 'lyrics':
-                showLyricsEditor(context, track);
-              case 'track':
-                showTrackActions(context, track);
-            }
-          },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'sleep', child: Text('Timer de sono')),
-            PopupMenuItem(value: 'speed', child: Text('Velocidade')),
-            PopupMenuItem(value: 'eq', child: Text('Equalizador')),
-            PopupMenuItem(value: 'lyrics', child: Text('Editar letra')),
-            PopupMenuItem(value: 'track', child: Text('Ações da música')),
-          ],
+        ValueListenableBuilder<SleepState>(
+          valueListenable: handler.sleep,
+          builder: (context, s, _) => s.active
+              ? _StatusPill(
+                  icon: Icons.bedtime_outlined,
+                  tooltip: 'Timer de sono',
+                  onTap: () => showSleepTimerSheet(context),
+                  child: SleepCountdown(
+                    state: s,
+                    style: Type.mono.copyWith(color: Tone.accent),
+                  ),
+                )
+              : IconAction(
+                  tooltip: 'Timer de sono',
+                  icon: Icons.bedtime_outlined,
+                  onPressed: () => showSleepTimerSheet(context),
+                ),
+        ),
+        ListenableBuilder(
+          listenable: app,
+          builder: (context, _) => (app.speed - 1).abs() > 0.01
+              ? _StatusPill(
+                  icon: Icons.speed_rounded,
+                  tooltip: 'Velocidade',
+                  onTap: () => showSpeedSheet(context),
+                  child: Text(
+                    formatSpeed(app.speed),
+                    style: Type.mono.copyWith(color: Tone.accent),
+                  ),
+                )
+              : IconAction(
+                  tooltip: 'Velocidade',
+                  icon: Icons.speed_rounded,
+                  onPressed: () => showSpeedSheet(context),
+                ),
+        ),
+        IconAction(
+          tooltip: 'Fila de reprodução',
+          icon: Icons.queue_music_rounded,
+          onPressed: () => openQueue(context),
         ),
       ],
     );
   }
 }
 
-class _Transport extends StatelessWidget {
-  const _Transport();
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final handler = AppScope.of(context).handler;
-    return StreamBuilder<PlaybackState>(
-      stream: handler.playbackState,
-      builder: (context, snap) {
-        final s = snap.data;
-        final playing = s?.playing ?? false;
-        final loading = s?.processingState == AudioProcessingState.loading;
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Pressable(
+      onTap: onTap,
+      semanticLabel: tooltip,
+      focusRadius: Rad.pill,
+      scale: 0.95,
+      builder: (context, st) => Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: ShapeDecoration(
+          color: Tone.accentSoft(st.hovered ? 0.22 : 0.14),
+          shape: const StadiumBorder(side: BorderSide(color: Tone.accent)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              tooltip: 'Anterior',
-              iconSize: 40,
-              icon: const Icon(Icons.skip_previous_rounded),
-              onPressed: handler.skipToPrevious,
-            ),
-            const SizedBox(width: 20),
-            PlayBlock(
-              size: 76,
-              playing: playing,
-              loading: loading,
-              onPressed: playing ? handler.pause : handler.play,
-            ),
-            const SizedBox(width: 20),
-            IconButton(
-              tooltip: 'Próxima',
-              iconSize: 40,
-              icon: const Icon(Icons.skip_next_rounded),
-              onPressed: handler.skipToNext,
-            ),
+            Icon(icon, size: 16, color: Tone.accent),
+            const SizedBox(width: 6),
+            child,
           ],
-        );
-      },
-    );
-  }
-}
-
-/// Embaralhar, repetir, favoritar e fila. Estado ativo = ícone cheio + traço inclinado.
-class _Utilities extends StatelessWidget {
-  const _Utilities({required this.trackKey});
-  final String trackKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final handler = app.handler;
-    final c = context.rt;
-    return StreamBuilder<PlaybackState>(
-      stream: handler.playbackState,
-      builder: (context, snap) {
-        final s = snap.data;
-        final shuffle =
-            (s?.shuffleMode ?? AudioServiceShuffleMode.none) !=
-            AudioServiceShuffleMode.none;
-        final repeat = s?.repeatMode ?? AudioServiceRepeatMode.none;
-        Widget toggle({
-          required String tip,
-          required IconData icon,
-          required bool on,
-          required VoidCallback onTap,
-        }) => Semantics(
-          toggled: on,
-          child: IconButton(
-            tooltip: tip,
-            onPressed: onTap,
-            icon: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: on ? c.text : c.textDim),
-                const SizedBox(height: 3),
-                SizedBox(
-                  width: 16,
-                  height: 3,
-                  child: on ? CustomPaint(painter: _Dash(c.text)) : null,
-                ),
-              ],
-            ),
-          ),
-        );
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            toggle(
-              tip: shuffle ? 'Desativar aleatório' : 'Ativar aleatório',
-              icon: Icons.shuffle_rounded,
-              on: shuffle,
-              onTap: () => handler.setShuffleMode(
-                shuffle
-                    ? AudioServiceShuffleMode.none
-                    : AudioServiceShuffleMode.all,
-              ),
-            ),
-            toggle(
-              tip: switch (repeat) {
-                AudioServiceRepeatMode.none => 'Repetir fila',
-                AudioServiceRepeatMode.one => 'Desativar repetição',
-                _ => 'Repetir esta música',
-              },
-              icon: repeat == AudioServiceRepeatMode.one
-                  ? Icons.repeat_one_rounded
-                  : Icons.repeat_rounded,
-              on: repeat != AudioServiceRepeatMode.none,
-              onTap: () => handler.setRepeatMode(switch (repeat) {
-                AudioServiceRepeatMode.none => AudioServiceRepeatMode.all,
-                AudioServiceRepeatMode.all ||
-                AudioServiceRepeatMode.group => AudioServiceRepeatMode.one,
-                AudioServiceRepeatMode.one => AudioServiceRepeatMode.none,
-              }),
-            ),
-            ListenableBuilder(
-              listenable: app,
-              builder: (context, _) {
-                final t = handler.currentTrack;
-                final fav = t != null && app.isFavorite(t);
-                return toggle(
-                  tip: fav ? 'Remover dos favoritos' : 'Favoritar',
-                  icon: fav
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  on: fav,
-                  onTap: t == null ? () {} : () => app.toggleFavorite(t),
-                );
-              },
-            ),
-            toggle(
-              tip: 'Fila de reprodução',
-              icon: Icons.queue_music_rounded,
-              on: false,
-              onTap: () => openQueue(context),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _Dash extends CustomPainter {
-  _Dash(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final skew = size.height * 1.2;
-    canvas.drawPath(
-      Path()
-        ..moveTo(skew, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width - skew, size.height)
-        ..lineTo(0, size.height)
-        ..close(),
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Dash old) => old.color != color;
+        ),
+      ),
+    ),
+  );
 }

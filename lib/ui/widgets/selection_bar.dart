@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
 import '../../data/track.dart';
+import '../../design/design.dart';
 import '../../state/app_scope.dart';
 import 'track_sheets.dart';
 
@@ -24,38 +24,48 @@ class SelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.rt;
 
     void say(String m) => showMessage(context, m);
     String plural(int n) => n == 1 ? '1 música' : '$n músicas';
 
-    return Material(
-      color: c.surfaceHigh,
-      child: SizedBox(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Sp.x2, Sp.x1, Sp.x2, Sp.x2),
+      child: Container(
         height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
+        decoration: ShapeDecoration(
+          color: Tone.s3,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(Rad.lg),
+            side: const BorderSide(color: Tone.lineStrong),
+          ),
+        ),
         child: Row(
           children: [
-            IconButton(
+            IconAction(
               tooltip: 'Cancelar seleção',
-              icon: const Icon(Icons.close_rounded),
+              icon: Icons.close_rounded,
               onPressed: onClose,
+              color: Tone.text,
             ),
             Expanded(
               child: Text(
                 count == 1 ? '1 selecionada' : '$count selecionadas',
-                style: context.tt.titleMedium,
+                style: Type.title.copyWith(color: Tone.accent),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            IconButton(
+            IconAction(
               tooltip: 'Selecionar todas',
-              icon: const Icon(Icons.select_all_rounded),
+              icon: Icons.select_all_rounded,
               onPressed: count == total ? null : onSelectAll,
+              color: Tone.text,
             ),
-            IconButton(
+            IconAction(
               tooltip: 'Adicionar à playlist',
-              icon: const Icon(Icons.playlist_add_rounded),
+              icon: Icons.playlist_add_rounded,
+              color: Tone.text,
               onPressed: () async {
                 await showAddToPlaylist(context, [
                   for (final t in tracks) t.key,
@@ -65,6 +75,7 @@ class SelectionBar extends StatelessWidget {
             ),
             PopupMenuButton<String>(
               tooltip: 'Mais ações',
+              icon: const Icon(Icons.more_horiz_rounded),
               onSelected: (v) {
                 switch (v) {
                   case 'next':
@@ -79,10 +90,14 @@ class SelectionBar extends StatelessWidget {
                 }
                 onClose();
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'next', child: Text('Tocar a seguir')),
-                PopupMenuItem(value: 'queue', child: Text('Adicionar à fila')),
-                PopupMenuItem(value: 'fav', child: Text('Favoritar')),
+              itemBuilder: (_) => [
+                menuItem('next', 'Tocar a seguir', Icons.skip_next_rounded),
+                menuItem(
+                  'queue',
+                  'Adicionar à fila',
+                  Icons.queue_music_rounded,
+                ),
+                menuItem('fav', 'Favoritar', Icons.favorite_border_rounded),
               ],
             ),
           ],

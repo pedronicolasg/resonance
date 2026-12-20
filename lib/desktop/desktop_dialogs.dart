@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
+import '../design/design.dart';
 import '../data/track.dart';
 import '../state/app_scope.dart';
 import '../ui/screens/edit_track_screen.dart';
@@ -27,20 +27,7 @@ Future<void> _showScreenDialog(
         child: SizedBox(
           width: width,
           height: height.clamp(320, size.height - 80).toDouble(),
-          child: Stack(
-            children: [
-              screen,
-              Positioned(
-                top: 8,
-                right: 8,
-                child: IconButton(
-                  tooltip: 'Fechar',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(dialog).pop(),
-                ),
-              ),
-            ],
-          ),
+          child: screen,
         ),
       );
     },
@@ -95,19 +82,7 @@ Future<void> showDesktopTrackMenu(
   final fav = single && app.isFavorite(first);
 
   PopupMenuItem<String> item(String value, IconData icon, String label) =>
-      PopupMenuItem(
-        value: value,
-        height: 38,
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: context.rt.textDim),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-      );
+      menuItem(value, label, icon);
 
   final choice = await showMenu<String>(
     context: context,

@@ -9,7 +9,9 @@ import 'package:resonance/ui/screens/collection_screen.dart';
 import 'package:resonance/ui/screens/edit_track_screen.dart';
 import 'package:resonance/ui/screens/equalizer_screen.dart';
 import 'package:resonance/ui/screens/now_playing_screen.dart';
+import 'package:resonance/ui/shell/nav_widgets.dart' show AppNavRail;
 import 'package:resonance/ui/widgets/audio_bars.dart';
+import 'package:resonance/ui/widgets/cards.dart' show ArtistRow;
 import 'package:resonance/ui/widgets/mini_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,12 +30,13 @@ Future<Rig> pumpApp(
   int tracks = 12,
   Size size = const Size(1080, 2340),
   Map<String, Object> prefsValues = const {},
+  bool openLibrary = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
 
-  SharedPreferences.setMockInitialValues({'theme': 'dark', ...prefsValues});
+  SharedPreferences.setMockInitialValues({...prefsValues});
   final prefs = await PreferencesStore.open();
   final source = FakeLibrarySource(
     raw: [for (var i = 1; i <= tracks; i++) rawTrack(i)],
@@ -54,6 +57,11 @@ Future<Rig> pumpApp(
   await tester.pumpWidget(ResonanceApp(controller: app));
   await tester.pump(const Duration(milliseconds: 2400));
   await tester.pump(const Duration(milliseconds: 600));
+  // O app abre no Início; a maioria dos testes usa a lista da Biblioteca.
+  if (openLibrary) {
+    await tester.tap(find.text('Biblioteca'));
+    await settle(tester);
+  }
   return Rig(app, handler, source, engine);
 }
 
@@ -67,6 +75,11 @@ Future<void> finish(WidgetTester tester, Rig rig) async {
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Voltar'));
+  await settle(tester);
 }
 
 Future<void> openPlayer(WidgetTester tester, Rig rig) async {
@@ -90,7 +103,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('1 selecionada'), findsOneWidget);
 
-      await tester.tap(find.text('Faixa 2'));
+      await tester.tap(find.text('Faixa 10'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('2 selecionadas'), findsOneWidget);
 
@@ -100,12 +113,12 @@ void main() {
       await settle(tester);
       expect(rig.handler.model.items.map((t) => t.title), [
         'Faixa 1',
-        'Faixa 2',
+        'Faixa 10',
       ]);
       expect(find.textContaining('selecionada'), findsNothing);
 
       // Voltar do sistema fecha a seleção em vez de sair da tela.
-      await tester.longPress(find.text('Faixa 10'));
+      await tester.longPress(find.text('Faixa 11'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('1 selecionada'), findsOneWidget);
       await tester.binding.handlePopRoute();
@@ -198,7 +211,7 @@ void main() {
     await settle(tester);
     expect(rig.app.fx.preset, 'rock');
     expect(rig.engine.lastFx!.gains.length, 5); // o fake expõe 5 bandas
-    await tester.tap(find.byType(Switch).first);
+    await tester.tap(find.text('Ativar equalizador'));
     await settle(tester);
     expect(rig.app.fx.eqEnabled, isTrue);
 
@@ -214,8 +227,8 @@ void main() {
     await tester.tap(inPlayer(find.text('Artista')));
     await settle(tester);
     expect(find.byType(CollectionScreen), findsOneWidget);
-    expect(find.text('12 músicas, 36 min'), findsOneWidget);
-    expect(find.text('Reproduzir'), findsOneWidget);
+    expect(find.text('12 músicas · 36 min'), findsOneWidget);
+    expect(find.text('Reproduzir'), findsWidgets);
 
     await finish(tester, rig);
   });
@@ -225,7 +238,7 @@ void main() {
   ) async {
     final rig = await pumpApp(tester, size: const Size(2400, 1080));
     expect(
-      find.byType(NavigationRail),
+      find.byType(AppNavRail),
       findsOneWidget,
     ); // navegação lateral no modo largo
 
@@ -253,14 +266,13 @@ void main() {
       await tester.tap(find.text('Reproduzir'));
       await settle(tester);
       expect(rig.handler.model.length, 12);
-      await tester.pageBack();
-      await settle(tester);
+      await back(tester);
 
       await tester.tap(find.text('Artistas'));
       await settle(tester);
       expect(
         find.descendant(
-          of: find.byType(ListTile),
+          of: find.byType(ArtistRow),
           matching: find.text('Artista'),
         ),
         findsOneWidget,
@@ -318,8 +330,7 @@ void main() {
     await tester.tap(find.text('Mais tocadas'));
     await settle(tester);
     expect(find.textContaining('Ouça algumas músicas'), findsOneWidget);
-    await tester.pageBack();
-    await settle(tester);
+    await back(tester);
 
     await tester.tap(find.text('Mix'));
     await settle(tester);
@@ -339,7 +350,7 @@ void main() {
     await settle(tester);
 
     for (final label in [
-      'Cores da capa',
+      'Tom da capa',
       'Sem pausa entre músicas',
       'Transição suave',
       'Equalizador e volume',
@@ -405,7 +416,7 @@ void main() {
     },
   );
 
-  testWidgets('Cores da capa ligadas não quebram a tela Tocando agora', (
+  testWidgets('Tom da capa ligado não quebra a tela Tocando agora', (
     tester,
   ) async {
     final rig = await pumpApp(

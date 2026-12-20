@@ -11,6 +11,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Capas das músicas baixadas quadradas e com qualidade bem maior (até 720×720). Quem já foi baixada precisa ser baixada de novo pelo link do vídeo para ganhar a capa nova.
 
 ### Alterado
+- **Nova interface, só no tema escuro**: preto, branco e um único violeta (#8C7BFF) para o que está vivo (faixa tocando, progresso, seleção e foco). Fonte Geist embutida, cantos contínuos, sistema de design único em `lib/design` e animações que respeitam "reduzir movimento".
+- Nova tela **Início** (celular e computador), montada com o histórico e a biblioteca reais.
+- **Player compacto sempre visível**: no celular e no tablet ele fica acima da navegação em todas as telas, inclusive álbuns, playlists e fila (as telas de detalhe abrem num navegador interno); no computador continua ancorado na base. O player expandido abre com a capa "voando" do compacto e fecha arrastando para baixo.
+- Layouts por largura: navegação inferior no celular, trilho lateral no tablet, barra lateral que vira só ícones em janelas estreitas no computador.
+- Removidos os temas claro e automático (e a opção em Ajustes). "Cores da capa" virou "Tom da capa" e acompanha só o brilho da capa, em cinza.
 - O app Android passa a declarar a permissão `INTERNET`, usada só pelos downloads.
 
 ## [2.2.0] - 2026-11-20

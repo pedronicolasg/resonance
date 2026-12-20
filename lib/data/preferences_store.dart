@@ -38,7 +38,6 @@ class PreferencesStore implements PlaybackPersistence {
       PreferencesStore(await SharedPreferences.getInstance());
 
   static const _kFavorites = 'favorites';
-  static const _kTheme = 'theme';
   static const _kShuffle = 'shuffle';
   static const _kRepeat = 'repeat';
   static const _kQueue = 'queue';
@@ -208,10 +207,6 @@ class PreferencesStore implements PlaybackPersistence {
       (_prefs.getStringList(_kFavorites) ?? const []).toSet();
   Future<void> saveFavorites(Set<String> keys) =>
       _prefs.setStringList(_kFavorites, keys.toList());
-
-  /// 'system' | 'dark' | 'light'
-  String readTheme() => _prefs.getString(_kTheme) ?? 'system';
-  Future<void> saveTheme(String value) => _prefs.setString(_kTheme, value);
 
   DateTime? readLastScan() {
     final ms = _prefs.getInt(_kLastScan);

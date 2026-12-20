@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart' show DragToResizeArea;
 
 import '../core/platform.dart';
-import '../core/theme.dart';
+import '../design/design.dart';
 import '../state/app_scope.dart';
 import '../sync/phone_sync.dart';
 import 'desktop_chrome.dart';
@@ -122,34 +122,58 @@ class _DesktopShellState extends State<DesktopShell> {
     final app = AppScope.of(context);
     final handler = app.handler;
     final nav = _nav!;
-    final c = context.rt;
     final platform = Theme.of(context).platform;
     final mac = platform == TargetPlatform.macOS;
 
     Widget content = Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: Tone.bg,
       body: Column(
         children: [
           const DesktopTitleBar(),
-          Container(height: 1, color: c.outline),
           Expanded(
-            child: Row(
-              children: [
-                const DesktopSidebar(),
-                Container(width: 1, color: c.outline),
-                Expanded(
-                  child: ListenableBuilder(
-                    listenable: nav,
-                    builder: (context, _) => _page(nav.current),
-                  ),
-                ),
-                ListenableBuilder(
-                  listenable: nav,
-                  builder: (context, _) => nav.panel.isEmpty
-                      ? const SizedBox.shrink()
-                      : const DesktopRightPanel(),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, box) => ListenableBuilder(
+                listenable: nav,
+                builder: (context, _) {
+                  // A lateral vira só ícones quando falta espaço para o conteúdo.
+                  final panel = nav.panel.isEmpty
+                      ? 0.0
+                      : DesktopRightPanel.width;
+                  final compact =
+                      box.maxWidth - DesktopSidebar.defaultWidth - panel < 640;
+                  final sideWidth = compact
+                      ? DesktopSidebar.compactWidth
+                      : DesktopSidebar.defaultWidth;
+                  return Row(
+                    children: [
+                      AnimatedContainer(
+                        duration: Motion.of(context, Motion.base),
+                        curve: Motion.out,
+                        width: sideWidth,
+                        child: DesktopSidebar(width: sideWidth),
+                      ),
+                      Expanded(
+                        // Só entra (sem sair): a página nova surge por cima, sem
+                        // deixar a anterior viva durante a troca.
+                        child: Reveal(
+                          key: ValueKey(nav.current),
+                          dy: 6,
+                          duration: Motion.base,
+                          child: _page(nav.current),
+                        ),
+                      ),
+                      AnimatedSize(
+                        duration: Motion.of(context, Motion.base),
+                        curve: Motion.out,
+                        alignment: Alignment.centerRight,
+                        child: nav.panel.isEmpty
+                            ? const SizedBox.shrink()
+                            : const DesktopRightPanel(),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
           const DesktopPlayerBar(),
@@ -210,6 +234,7 @@ class _DesktopShellState extends State<DesktopShell> {
   }
 
   Widget _page(DesktopRoute r) => switch (r.page) {
+    DesktopPage.home => const DesktopHomeView(key: ValueKey('home')),
     DesktopPage.songs => const DesktopSongsView(key: ValueKey('songs')),
     DesktopPage.albums => const DesktopGroupsView(
       key: ValueKey('albums'),

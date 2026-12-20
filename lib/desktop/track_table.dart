@@ -5,11 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/formatters.dart';
-import '../core/theme.dart';
+import '../design/design.dart';
 import '../data/track.dart';
 import '../state/app_controller.dart';
 import '../state/app_scope.dart';
-import '../ui/widgets/common.dart';
+import '../ui/widgets/media.dart';
 import '../ui/widgets/track_sheets.dart';
 import 'desktop_dialogs.dart';
 import 'desktop_nav.dart';
@@ -166,7 +166,8 @@ class _DesktopTrackTableState extends State<DesktopTrackTable> {
           return Column(
             children: [
               AnimatedSize(
-                duration: const Duration(milliseconds: 160),
+                duration: Motion.of(context, Motion.base),
+                curve: Motion.out,
                 alignment: Alignment.topCenter,
                 child: _selected.length > 1
                     ? _SelectionBar(
@@ -316,55 +317,56 @@ class _HeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     Widget label(
       String text, {
       SortMode? mode,
       TextAlign align = TextAlign.start,
     }) {
       final active = mode != null && sort == mode;
-      final style = context.tt.labelMedium!.copyWith(
-        color: active ? c.text : c.textDim,
-        fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-      );
       final child = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
             child: Text(
-              text,
+              text.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: style,
+              style: Type.eyebrow.copyWith(
+                color: active ? Tone.accent : Tone.textMute,
+              ),
               textAlign: align,
             ),
           ),
           if (active)
-            Icon(Icons.arrow_drop_down_rounded, size: 18, color: c.text),
+            const Icon(
+              Icons.arrow_drop_down_rounded,
+              size: 18,
+              color: Tone.accent,
+            ),
         ],
       );
       if (mode == null || onSort == null) return child;
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onSort!(mode),
-          child: child,
-        ),
+      return Pressable(
+        onTap: () => onSort!(mode),
+        scale: 1,
+        focusRadius: Rad.xs,
+        semanticLabel: 'Ordenar por $text',
+        builder: (context, st) =>
+            Opacity(opacity: st.hovered && !active ? 0.75 : 1, child: child),
       );
     }
 
     return Container(
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border(bottom: BorderSide(color: c.outline)),
+      decoration: const BoxDecoration(
+        color: Tone.bg,
+        border: Border(bottom: BorderSide(color: Tone.line)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          SizedBox(
+          const SizedBox(
             width: _indexWidth,
-            child: Center(child: Text('#', style: context.tt.labelMedium)),
+            child: Center(child: Eyebrow('#')),
           ),
           Expanded(
             flex: 5,
@@ -434,21 +436,20 @@ class _TrackRowState extends State<_TrackRow> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
-    final t = context.tt;
     final app = AppScope.of(context);
     final nav = DesktopScope.of(context);
     final track = widget.track;
     final cur = widget.isCurrent;
     final bg = widget.selected
-        ? c.surfaceHigh
+        ? Tone.accentSoft(0.12)
         : _hover
-        ? c.surface
-        : null;
-    final titleStyle = t.titleSmall!.copyWith(
-      fontWeight: cur ? FontWeight.w800 : FontWeight.w600,
-      color: c.text,
+        ? Tone.white(0.05)
+        : Colors.transparent;
+    final titleStyle = Type.title.copyWith(
+      fontSize: 14.5,
+      color: cur ? Tone.accent : Tone.text,
     );
+    final dim = Type.body.copyWith(fontSize: 13.5, color: Tone.textDim);
 
     Widget link(String text, VoidCallback onTap, TextStyle style) =>
         _HoverLink(text: text, style: style, onTap: onTap);
@@ -456,17 +457,18 @@ class _TrackRowState extends State<_TrackRow> {
     Widget indexCell() {
       Widget child;
       if (_hover && !cur) {
-        child = IconButton(
+        child = IconAction(
           tooltip: 'Reproduzir',
-          iconSize: 22,
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.play_arrow_rounded),
+          size: 22,
+          dense: true,
+          color: Tone.text,
+          icon: Icons.play_arrow_rounded,
           onPressed: widget.onPlay,
         );
       } else if (cur) {
         child = PlayingBars(animating: widget.isPlaying, size: 16);
       } else {
-        child = Text('${widget.number}', style: t.labelMedium);
+        child = Text('${widget.number}', style: Type.mono);
       }
       if (widget.reorderIndex != null) {
         child = ReorderableDragStartListener(
@@ -485,8 +487,14 @@ class _TrackRowState extends State<_TrackRow> {
 
     Widget row = Container(
       height: _rowHeight,
-      color: bg,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: ShapeDecoration(
+        color: bg,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(Rad.sm),
+        ),
+      ),
       child: Row(
         children: [
           indexCell(),
@@ -494,7 +502,7 @@ class _TrackRowState extends State<_TrackRow> {
             flex: 5,
             child: Row(
               children: [
-                CoverArt(track: track, size: 40, cut: 8),
+                CoverArt(track: track, size: 38, radius: 8),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -512,7 +520,7 @@ class _TrackRowState extends State<_TrackRow> {
                         link(
                           track.artist,
                           () => nav.openArtist(track.artist),
-                          t.bodySmall!,
+                          Type.small,
                         ),
                       ],
                     ],
@@ -529,7 +537,7 @@ class _TrackRowState extends State<_TrackRow> {
                 child: link(
                   track.artist,
                   () => nav.openArtist(track.artist),
-                  t.bodyMedium!.copyWith(color: c.textDim),
+                  dim,
                 ),
               ),
             ),
@@ -538,18 +546,14 @@ class _TrackRowState extends State<_TrackRow> {
               flex: 3,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: link(
-                  track.album,
-                  () => nav.openAlbum(track.album),
-                  t.bodyMedium!.copyWith(color: c.textDim),
-                ),
+                child: link(track.album, () => nav.openAlbum(track.album), dim),
               ),
             ),
           SizedBox(
             width: _durationWidth,
             child: Align(
               alignment: Alignment.centerRight,
-              child: Text(formatDuration(track.duration), style: t.labelMedium),
+              child: Text(formatDuration(track.duration), style: Type.mono),
             ),
           ),
           SizedBox(
@@ -563,30 +567,25 @@ class _TrackRowState extends State<_TrackRow> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     if (fav || show)
-                      IconButton(
+                      IconAction(
                         tooltip: fav ? 'Remover dos favoritos' : 'Favoritar',
-                        iconSize: 20,
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          fav
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: fav ? c.text : c.textDim,
-                        ),
+                        size: 20,
+                        dense: true,
+                        icon: Icons.favorite_border_rounded,
+                        selectedIcon: Icons.favorite_rounded,
+                        selected: fav,
+                        accentWhenSelected: true,
                         onPressed: () => app.toggleFavorite(track),
                       )
                     else
                       const SizedBox(width: 36),
                     if (show)
                       Builder(
-                        builder: (context) => IconButton(
+                        builder: (context) => IconAction(
                           tooltip: 'Mais ações',
-                          iconSize: 20,
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(
-                            Icons.more_horiz_rounded,
-                            color: c.textDim,
-                          ),
+                          size: 20,
+                          dense: true,
+                          icon: Icons.more_horiz_rounded,
                           onPressed: () {
                             final box =
                                 context.findRenderObject()! as RenderBox;
@@ -643,15 +642,22 @@ class _TrackRowState extends State<_TrackRow> {
           color: Colors.transparent,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: ShapeDecoration(color: c.text, shape: c.cut(8)),
+            decoration: const ShapeDecoration(
+              color: Tone.text,
+              shape: StadiumBorder(),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.music_note_rounded, size: 18, color: c.inverse),
+                const Icon(
+                  Icons.music_note_rounded,
+                  size: 18,
+                  color: Tone.inverse,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   n == 1 ? track.title : '$n músicas',
-                  style: t.labelLarge!.copyWith(color: c.inverse),
+                  style: Type.button.copyWith(color: Tone.inverse),
                 ),
               ],
             ),
@@ -721,7 +727,6 @@ class _SelectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.rt;
     String plural(int n) => n == 1 ? '1 música' : '$n músicas';
     void next() {
       app.handler.playNextAll(tracks);
@@ -748,7 +753,14 @@ class _SelectionBar extends StatelessWidget {
 
     return Container(
       height: 52,
-      color: c.surfaceHigh,
+      margin: const EdgeInsets.fromLTRB(Sp.x4, Sp.x1, Sp.x4, Sp.x2),
+      decoration: ShapeDecoration(
+        color: Tone.s3,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(Rad.lg),
+          side: const BorderSide(color: Tone.lineStrong),
+        ),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -756,14 +768,19 @@ class _SelectionBar extends StatelessWidget {
           final labels = box.maxWidth >= 1000;
           Widget action(IconData icon, String label, VoidCallback onTap) =>
               labels
-              ? TextButton.icon(
-                  icon: Icon(icon, size: 18),
-                  label: Text(label),
+              ? AppButton(
+                  icon: icon,
+                  label: label,
+                  compact: true,
+                  style: AppButtonStyle.ghost,
                   onPressed: onTap,
                 )
-              : IconButton(
+              : IconAction(
                   tooltip: label,
-                  icon: Icon(icon, size: 20),
+                  icon: icon,
+                  size: 20,
+                  dense: true,
+                  color: Tone.text,
                   onPressed: onTap,
                 );
           return Row(
@@ -773,19 +790,24 @@ class _SelectionBar extends StatelessWidget {
                   '${tracks.length} selecionadas',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.tt.titleSmall,
+                  style: Type.title.copyWith(color: Tone.accent, fontSize: 14),
                 ),
               ),
               const SizedBox(width: 8),
               if (labels)
-                TextButton(
+                AppButton(
+                  label: 'Selecionar todas',
+                  compact: true,
+                  style: AppButtonStyle.ghost,
                   onPressed: tracks.length == total ? null : onSelectAll,
-                  child: const Text('Selecionar todas'),
                 )
               else
-                IconButton(
+                IconAction(
                   tooltip: 'Selecionar todas',
-                  icon: const Icon(Icons.select_all_rounded, size: 20),
+                  icon: Icons.select_all_rounded,
+                  size: 20,
+                  dense: true,
+                  color: Tone.text,
                   onPressed: tracks.length == total ? null : onSelectAll,
                 ),
               const Spacer(),
@@ -793,9 +815,11 @@ class _SelectionBar extends StatelessWidget {
               action(Icons.queue_music_rounded, 'Adicionar à fila', queue),
               action(Icons.playlist_add_rounded, 'Playlist', playlist),
               action(Icons.favorite_border_rounded, 'Favoritar', favorite),
-              IconButton(
+              IconAction(
                 tooltip: 'Limpar seleção',
-                icon: const Icon(Icons.close_rounded),
+                icon: Icons.close_rounded,
+                dense: true,
+                color: Tone.text,
                 onPressed: onClose,
               ),
             ],

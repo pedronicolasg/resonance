@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/theme.dart';
-import '../ui/widgets/common.dart';
+import '../design/design.dart';
 import 'desktop_nav.dart';
 import 'window_host.dart';
 
@@ -14,34 +13,45 @@ class DesktopTitleBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     final nav = DesktopScope.of(context);
     final host = DesktopScope.hostOf(context);
     return Container(
       height: height,
-      color: c.bg,
+      decoration: const BoxDecoration(
+        color: Tone.bg,
+        border: Border(bottom: BorderSide(color: Tone.lineSoft)),
+      ),
       child: Row(
         children: [
           SizedBox(width: host.nativeControls ? 84 : 14),
-          const LogoMark(size: 28),
+          const LogoMark(size: 26),
           const SizedBox(width: 10),
           Text(
             'RESONANCE',
-            style: context.tt.titleSmall!.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2.4,
+            style: Type.eyebrow.copyWith(
+              color: Tone.text,
+              fontSize: 11.5,
+              letterSpacing: 3,
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(width: 18),
-          _NavArrow(
-            icon: Icons.arrow_back_rounded,
-            tooltip: 'Voltar',
-            onPressed: nav.canBack ? nav.back : null,
-          ),
-          _NavArrow(
-            icon: Icons.arrow_forward_rounded,
-            tooltip: 'Avançar',
-            onPressed: nav.canForward ? nav.forward : null,
+          const SizedBox(width: 20),
+          ListenableBuilder(
+            listenable: nav,
+            builder: (context, _) => Row(
+              children: [
+                _NavArrow(
+                  icon: Icons.arrow_back_rounded,
+                  tooltip: 'Voltar',
+                  onPressed: nav.canBack ? nav.back : null,
+                ),
+                _NavArrow(
+                  icon: Icons.arrow_forward_rounded,
+                  tooltip: 'Avançar',
+                  onPressed: nav.canForward ? nav.forward : null,
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: GestureDetector(
@@ -69,15 +79,14 @@ class _NavArrow extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      iconSize: 20,
-      visualDensity: VisualDensity.compact,
-      onPressed: onPressed,
-      icon: Icon(icon),
-    );
-  }
+  Widget build(BuildContext context) => IconAction(
+    icon: icon,
+    tooltip: tooltip,
+    size: 18,
+    dense: true,
+    color: Tone.text,
+    onPressed: onPressed,
+  );
 }
 
 /// Minimizar, maximizar/restaurar e fechar, no formato do Windows.
@@ -136,9 +145,8 @@ class _CaptionButtonState extends State<_CaptionButton> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     final hot = _hover && widget.danger;
-    final fg = hot ? Colors.white : c.text;
+    final fg = hot ? Tone.inverse : Tone.text;
     return Tooltip(
       message: widget.tooltip,
       child: MouseRegion(
@@ -151,7 +159,7 @@ class _CaptionButtonState extends State<_CaptionButton> {
             width: 48,
             height: DesktopTitleBar.height,
             color: _hover
-                ? (widget.danger ? const Color(0xFFC42B1C) : c.surfaceHigh)
+                ? (widget.danger ? Tone.text : Tone.s3)
                 : Colors.transparent,
             alignment: Alignment.center,
             child: CustomPaint(

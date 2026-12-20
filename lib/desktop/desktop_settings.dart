@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/platform.dart';
-import '../core/theme.dart';
+import '../design/design.dart';
 import '../data/music_scope.dart';
 import '../state/app_controller.dart';
 import '../state/app_scope.dart';
 import '../sync/phone_sync.dart';
 import '../ui/screens/settings_screen.dart' show appCreator, appVersion;
+import '../ui/widgets/settings_parts.dart' show SettingsGroup;
 import 'desktop_dialogs.dart';
 import 'desktop_nav.dart';
 import 'window_host.dart';
@@ -26,7 +27,7 @@ class DesktopSettingsView extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => ListView(
-        padding: const EdgeInsets.fromLTRB(28, 24, 28, 40),
+        padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
         children: [
           Align(
             alignment: Alignment.topLeft,
@@ -35,37 +36,14 @@ class DesktopSettingsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Ajustes', style: context.tt.headlineLarge),
-                  const SizedBox(height: 24),
+                  const Eyebrow('RESONANCE'),
+                  const SizedBox(height: 8),
+                  Text('Ajustes', style: Type.display.copyWith(fontSize: 40)),
+                  const SizedBox(height: 28),
                   _Section('Aparência', [
                     _Row(
-                      title: 'Tema',
-                      control: SegmentedButton<ThemeMode>(
-                        showSelectedIcon: false,
-                        style: SegmentedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        segments: const [
-                          ButtonSegment(
-                            value: ThemeMode.system,
-                            label: Text('Automático'),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.dark,
-                            label: Text('Escuro'),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.light,
-                            label: Text('Claro'),
-                          ),
-                        ],
-                        selected: {app.themeMode},
-                        onSelectionChanged: (s) => app.setThemeMode(s.first),
-                      ),
-                    ),
-                    _Row(
-                      title: 'Cores da capa',
-                      description: 'O painel Tocando agora ganha um tom da capa do álbum.',
+                      title: 'Tom da capa',
+                      description: 'O painel Tocando agora acompanha o brilho da capa do álbum.',
                       control: Switch(
                         value: app.coverColors,
                         onChanged: app.setCoverColors,
@@ -96,9 +74,11 @@ class DesktopSettingsView extends StatelessWidget {
                       description: app.fx.eqEnabled
                           ? 'Equalizador ligado'
                           : 'Graves, agudos e reforço de volume',
-                      control: OutlinedButton(
+                      control: AppButton(
                         onPressed: () => showEqualizerDialog(context),
-                        child: const Text('Abrir'),
+                        label: 'Abrir',
+                        compact: true,
+                        style: AppButtonStyle.outline,
                       ),
                     ),
                   ]),
@@ -119,23 +99,25 @@ class DesktopSettingsView extends StatelessWidget {
                     _Row(
                       title: 'Pasta de músicas',
                       description: '$musicDisplayPath (e subpastas)',
-                      control: OutlinedButton(
+                      control: AppButton(
                         onPressed: app.source.openAppSettings,
-                        child: const Text('Abrir pasta'),
+                        label: 'Abrir pasta',
+                        compact: true,
+                        style: AppButtonStyle.outline,
                       ),
                     ),
                     _Row(
                       title: 'Músicas',
                       control: Text(
                         '${app.tracks.length}',
-                        style: context.tt.bodyLarge,
+                        style: Type.body.copyWith(color: Tone.textDim),
                       ),
                     ),
                     _Row(
                       title: 'Playlists',
                       control: Text(
                         '${app.playlists.length}',
-                        style: context.tt.bodyLarge,
+                        style: Type.body.copyWith(color: Tone.textDim),
                       ),
                     ),
                     _Row(
@@ -148,9 +130,11 @@ class DesktopSettingsView extends StatelessWidget {
                               height: 22,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : OutlinedButton(
+                          : AppButton(
                               onPressed: () => app.scan(),
-                              child: const Text('Atualizar'),
+                              label: 'Atualizar',
+                              compact: true,
+                              style: AppButtonStyle.outline,
                             ),
                     ),
                   ]),
@@ -180,17 +164,23 @@ class DesktopSettingsView extends StatelessWidget {
                   _Section('Sobre', [
                     _Row(
                       title: 'Criado por',
-                      control: Text(appCreator, style: context.tt.bodyLarge),
+                      control: Text(
+                        appCreator,
+                        style: Type.body.copyWith(color: Tone.textDim),
+                      ),
                     ),
                     _Row(
                       title: 'Versão',
-                      control: Text(appVersion, style: context.tt.bodyLarge),
+                      control: Text(
+                        appVersion,
+                        style: Type.body.copyWith(color: Tone.textDim),
+                      ),
                     ),
                     _Row(
                       title: 'Privacidade',
                       control: Text(
                         'Funciona offline, sem anúncios',
-                        style: context.tt.bodyLarge,
+                        style: Type.body.copyWith(color: Tone.textDim),
                       ),
                     ),
                   ]),
@@ -216,43 +206,7 @@ class _Section extends StatelessWidget {
   final List<Widget> rows;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.rt;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              title,
-              style: context.tt.titleMedium!.copyWith(color: c.textDim),
-            ),
-          ),
-          Material(
-            color: c.surface,
-            clipBehavior: Clip.antiAlias,
-            shape: BeveledRectangleBorder(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                bottomRight: Radius.circular(16),
-              ),
-              side: BorderSide(color: c.outline),
-            ),
-            child: Column(
-              children: [
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: c.outline),
-                  rows[i],
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SettingsGroup(title, rows);
 }
 
 class _Row extends StatelessWidget {
@@ -266,10 +220,10 @@ class _Row extends StatelessWidget {
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: context.tt.bodyLarge),
+        Text(title, style: Type.title.copyWith(fontWeight: FontWeight.w500)),
         if (description != null) ...[
           const SizedBox(height: 2),
-          Text(description!, style: context.dimStyle),
+          Text(description!, style: Type.small),
         ],
       ],
     );
@@ -315,11 +269,16 @@ class _Keys extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: ShapeDecoration(color: c.surfaceHigh, shape: c.cut(6)),
-      child: Text(keys, style: context.tt.labelMedium!.copyWith(color: c.text)),
+      decoration: ShapeDecoration(
+        color: Tone.s3,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(Rad.xs + 2),
+          side: const BorderSide(color: Tone.lineStrong),
+        ),
+      ),
+      child: Text(keys, style: Type.mono.copyWith(color: Tone.text)),
     );
   }
 }
@@ -367,7 +326,7 @@ class _CrossfadeRowState extends State<_CrossfadeRow> {
               child: Text(
                 label,
                 textAlign: TextAlign.end,
-                style: context.tt.labelMedium,
+                style: Type.mono.copyWith(color: Tone.accent),
               ),
             ),
           ],
@@ -488,9 +447,11 @@ class _PhoneSyncSectionState extends State<_PhoneSyncSection> {
                     child: LinearProgressIndicator(value: s.progress),
                   ),
                   const SizedBox(width: 12),
-                  OutlinedButton(
+                  AppButton(
                     onPressed: s.cancel,
-                    child: const Text('Cancelar'),
+                    label: 'Cancelar',
+                    compact: true,
+                    style: AppButtonStyle.outline,
                   ),
                 ],
               ),
@@ -501,9 +462,10 @@ class _PhoneSyncSectionState extends State<_PhoneSyncSection> {
               description: s.error == null
                   ? description
                   : '${s.error}\n$description',
-              control: FilledButton(
+              control: AppButton(
                 onPressed: s.syncNow,
-                child: const Text('Sincronizar agora'),
+                label: 'Sincronizar agora',
+                compact: true,
               ),
             ),
           _Row(

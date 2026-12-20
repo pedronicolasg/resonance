@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'core/theme.dart';
+import 'design/design.dart';
 import 'desktop/desktop_shell.dart';
 import 'desktop/window_host.dart';
 import 'state/app_controller.dart';
@@ -80,40 +80,35 @@ class _ResonanceAppState extends State<ResonanceApp>
   Widget build(BuildContext context) {
     final host = widget.host;
     final desktop = host != null;
+    final theme = buildTheme(desktop: desktop);
     return AppScope(
       controller: widget.controller,
-      child: ListenableBuilder(
-        listenable: widget.controller,
-        builder: (context, _) => MaterialApp(
-          title: 'RESONANCE',
-          debugShowCheckedModeBanner: false,
-          scaffoldMessengerKey: _messenger,
-          themeMode: widget.controller.themeMode,
-          theme: buildTheme(RTheme.light, desktop: desktop),
-          darkTheme: buildTheme(RTheme.dark, desktop: desktop),
-          builder: (context, child) {
-            final dark = context.rt.isDark;
-            final icons = dark ? Brightness.light : Brightness.dark;
-            return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: Colors.transparent,
-                systemNavigationBarContrastEnforced: false,
-                statusBarIconBrightness: icons,
-                systemNavigationBarIconBrightness: icons,
-              ),
-              child: child!,
-            );
-          },
-          home: host != null
-              ? DesktopShell(host: host, phoneSync: widget.phoneSync)
-              : AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  child: _splash
-                      ? const SplashScreen(key: ValueKey('splash'))
-                      : const ShellScreen(key: ValueKey('shell')),
-                ),
+      child: MaterialApp(
+        title: 'RESONANCE',
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messenger,
+        themeMode: ThemeMode.dark,
+        theme: theme,
+        darkTheme: theme,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarContrastEnforced: false,
+            statusBarIconBrightness: Brightness.light,
+            systemNavigationBarIconBrightness: Brightness.light,
+          ),
+          child: child!,
         ),
+        home: host != null
+            ? DesktopShell(host: host, phoneSync: widget.phoneSync)
+            : AnimatedSwitcher(
+                duration: Motion.slow,
+                switchInCurve: Motion.out,
+                child: _splash
+                    ? const SplashScreen(key: ValueKey('splash'))
+                    : const ShellScreen(key: ValueKey('shell')),
+              ),
       ),
     );
   }

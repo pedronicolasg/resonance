@@ -12,13 +12,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fakes.dart';
 
 void main() {
-  for (final mode in ['dark', 'light']) {
-    testWidgets('UI renderiza sem erros no tema $mode', (tester) async {
+  {
+    testWidgets('UI renderiza sem erros', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.reset);
 
-      SharedPreferences.setMockInitialValues({'theme': mode});
+      SharedPreferences.setMockInitialValues({});
       final prefs = await PreferencesStore.open();
       final source = FakeLibrarySource(
         raw: [for (var i = 1; i <= 12; i++) rawTrack(i)],
@@ -40,7 +40,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 2400));
       await tester.pump(const Duration(milliseconds: 600));
 
-      expect(find.text('Músicas'), findsWidgets);
+      // Início: o player compacto já está na tela, mesmo sem nada tocando.
+      expect(find.byType(MiniPlayer), findsOneWidget);
+      expect(find.text('Nada tocando'), findsOneWidget);
+
+      await tester.tap(find.text('Biblioteca'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Faixa 1'), findsOneWidget);
 
       // Toca uma faixa → mini player aparece; abre o player completo.

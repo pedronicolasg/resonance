@@ -5,6 +5,7 @@ import '../sync/phone_sync.dart';
 import 'window_host.dart';
 
 enum DesktopPage {
+  home,
   songs,
   albums,
   artists,
@@ -34,6 +35,7 @@ class DesktopRoute {
     : page = DesktopPage.auto,
       name = null;
 
+  static const home = DesktopRoute(DesktopPage.home);
   static const songs = DesktopRoute(DesktopPage.songs);
   static const albums = DesktopRoute(DesktopPage.albums);
   static const artists = DesktopRoute(DesktopPage.artists);
@@ -63,7 +65,7 @@ class DesktopNav extends ChangeNotifier {
   /// Campo de busca da biblioteca (Ctrl+F leva o foco para ele).
   final searchFocus = FocusNode(debugLabel: 'busca');
 
-  final List<DesktopRoute> _history = [DesktopRoute.songs];
+  final List<DesktopRoute> _history = [DesktopRoute.home];
   int _pos = 0;
   String _panel;
 

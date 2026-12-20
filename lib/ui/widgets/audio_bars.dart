@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../../design/design.dart';
 
 /// Barras inclinadas animadas, na linguagem da logo, enquanto a música toca.
 ///
@@ -43,8 +43,7 @@ class _AudioBarsState extends State<AudioBars>
   }
 
   void _sync() {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    if (widget.playing && !reduce) {
+    if (widget.playing && !Motion.reduced(context)) {
       if (!_ctrl.isAnimating) _ctrl.repeat();
     } else {
       _ctrl.stop();
@@ -59,7 +58,6 @@ class _AudioBarsState extends State<AudioBars>
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: AnimatedBuilder(
@@ -69,8 +67,8 @@ class _AudioBarsState extends State<AudioBars>
             painter: _BarsPainter(
               t: _ctrl.isAnimating ? _ctrl.value : null,
               bars: widget.bars,
-              color: c.text,
-              idle: c.outline,
+              color: Tone.white(0.34),
+              idle: Tone.s4,
             ),
           ),
         ),

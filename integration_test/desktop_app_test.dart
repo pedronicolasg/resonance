@@ -108,6 +108,10 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 800)),
     );
     await tester.pump(const Duration(milliseconds: 500));
+    // O app abre no Início; a lista de músicas está um clique depois.
+    await tester.tap(find.text('Músicas').first);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
     await shot(tester, '01-biblioteca');
 
     // duplo clique na primeira linha: toca de verdade
@@ -197,13 +201,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await shot(tester, '12-ajustes');
 
-    // tema claro
-    await app.setThemeMode(ThemeMode.light);
-    await tester.pump(const Duration(milliseconds: 600));
-    await shot(tester, '13-ajustes-claro');
     await tester.tap(find.text('Músicas').first);
     await tester.pump(const Duration(milliseconds: 500));
-    await shot(tester, '14-biblioteca-clara');
+    await shot(tester, '13-biblioteca');
 
     await handler.stop();
     await source.dispose();

@@ -1,181 +1,149 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
-import '../../core/theme.dart';
 import '../../data/collections.dart';
-import '../../data/music_scope.dart';
+import '../../design/design.dart';
 import '../../downloads/download_sheet.dart';
 import '../../state/app_controller.dart';
 import '../../state/app_scope.dart';
-import '../widgets/common.dart';
+import '../widgets/cards.dart';
+import '../widgets/library_gate.dart';
 import '../widgets/track_row.dart';
 import 'collection_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.view});
+
+  /// Aba aberta (0 músicas, 1 álbuns, 2 artistas). Compartilhada com o shell
+  /// para que "Ver tudo" da tela inicial caia na aba certa.
+  final ValueNotifier<int>? view;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
 
 class _LibraryScreenState extends State<LibraryScreen> {
-  int _view = 0; // 0 músicas, 1 álbuns, 2 artistas
+  late final ValueNotifier<int> _view = widget.view ?? ValueNotifier(0);
+
+  @override
+  void dispose() {
+    if (widget.view == null) _view.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final gut = gutterFor(MediaQuery.sizeOf(context).width);
     return SafeArea(
       bottom: false,
       child: ListenableBuilder(
-        listenable: app,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 4, 0),
-              child: Row(
-                children: [
-                  const LogoMark(size: 34),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text('Biblioteca', style: context.tt.headlineMedium),
-                  ),
-                  if (_view == 0)
-                    PopupMenuButton<SortMode>(
-                      tooltip: 'Ordenar',
-                      icon: const Icon(Icons.sort_rounded),
-                      initialValue: app.sort,
-                      onSelected: app.setSort,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
-                          value: SortMode.title,
-                          child: Text('Por título'),
+        listenable: Listenable.merge([app, _view]),
+        builder: (context, _) {
+          final view = _view.value;
+          return ContentWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(gut, Sp.x4, gut - 8, Sp.x4),
+                  child: ScreenHeader(
+                    eyebrow: app.tracks.isEmpty
+                        ? 'Pasta Music'
+                        : countLabel(app.tracks.length),
+                    title: 'Biblioteca',
+                    actions: [
+                      if (view == 0)
+                        PopupMenuButton<SortMode>(
+                          tooltip: 'Ordenar',
+                          icon: const Icon(Icons.swap_vert_rounded),
+                          initialValue: app.sort,
+                          onSelected: app.setSort,
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: SortMode.title,
+                              child: Text('Por título'),
+                            ),
+                            PopupMenuItem(
+                              value: SortMode.artist,
+                              child: Text('Por artista'),
+                            ),
+                            PopupMenuItem(
+                              value: SortMode.album,
+                              child: Text('Por álbum'),
+                            ),
+                          ],
                         ),
-                        PopupMenuItem(
-                          value: SortMode.artist,
-                          child: Text('Por artista'),
+                      if (app.downloads != null)
+                        IconAction(
+                          tooltip: 'Baixar para ouvir offline',
+                          icon: Icons.download_rounded,
+                          color: Tone.text,
+                          onPressed: () => openDownloadSheet(context, app),
                         ),
-                        PopupMenuItem(
-                          value: SortMode.album,
-                          child: Text('Por álbum'),
-                        ),
-                      ],
-                    ),
-                  if (app.downloads != null)
-                    IconButton(
-                      tooltip: 'Baixar para ouvir offline',
-                      icon: const Icon(Icons.download_rounded),
-                      onPressed: () => openDownloadSheet(context, app),
-                    ),
-                  IconButton(
-                    tooltip: 'Atualizar biblioteca',
-                    icon: const Icon(Icons.refresh_rounded),
-                    onPressed: app.status == LibraryStatus.loading
-                        ? null
-                        : () => app.scan(),
-                  ),
-                ],
-              ),
-            ),
-            if (app.tracks.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: _SearchField(app: app),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: 0, label: Text('Músicas')),
-                      ButtonSegment(value: 1, label: Text('Álbuns')),
-                      ButtonSegment(value: 2, label: Text('Artistas')),
+                      IconAction(
+                        tooltip: 'Atualizar biblioteca',
+                        icon: Icons.refresh_rounded,
+                        color: Tone.text,
+                        onPressed: app.status == LibraryStatus.loading
+                            ? null
+                            : () => app.scan(),
+                      ),
                     ],
-                    selected: {_view},
-                    onSelectionChanged: (s) => setState(() => _view = s.first),
                   ),
                 ),
-              ),
-            ],
-            Expanded(child: _body(context, app)),
-          ],
-        ),
+                if (app.tracks.isNotEmpty) ...[
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: gut),
+                    child: SearchField(
+                      hint: 'Buscar título, artista ou álbum',
+                      onChanged: app.setQuery,
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(gut, Sp.x3, gut, Sp.x2),
+                    child: SegmentedTabs(
+                      labels: const ['Músicas', 'Álbuns', 'Artistas'],
+                      selected: view,
+                      onChanged: (i) => _view.value = i,
+                    ),
+                  ),
+                ],
+                Expanded(
+                  child: LibraryGate(
+                    app: app,
+                    builder: (context) => AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.base),
+                      switchInCurve: Motion.out,
+                      child: KeyedSubtree(
+                        key: ValueKey(view),
+                        child: _list(context, app, view, gut),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _body(BuildContext context, AppController app) {
-    switch (app.status) {
-      case LibraryStatus.loading:
-        if (app.tracks.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return _list(context, app);
-      case LibraryStatus.denied:
-        return StateMessage(
-          icon: Icons.lock_outline_rounded,
-          title: 'Permita o acesso ao áudio',
-          message:
-              'O RESONANCE precisa dessa permissão para listar as músicas. '
-              'Ele só usa a pasta $musicDisplayPath e suas subpastas.',
-          actions: [
-            FilledButton(
-              onPressed: () => app.scan(requestPermission: true),
-              child: const Text('Permitir acesso'),
-            ),
-            OutlinedButton(
-              onPressed: app.source.openAppSettings,
-              child: const Text('Abrir ajustes'),
-            ),
-          ],
-        );
-      case LibraryStatus.error:
-        return StateMessage(
-          icon: Icons.error_outline_rounded,
-          title: 'Não foi possível ler a pasta Music',
-          message: app.errorMessage ?? 'Tente atualizar a biblioteca.',
-          actions: [
-            FilledButton(
-              onPressed: () => app.scan(),
-              child: const Text('Tentar de novo'),
-            ),
-          ],
-        );
-      case LibraryStatus.empty:
-        return StateMessage(
-          icon: Icons.folder_open_rounded,
-          title: 'Nenhuma música em Music',
-          message:
-              'Copie seus arquivos de áudio para $musicDisplayPath (subpastas valem) e atualize.',
-          actions: [
-            FilledButton(
-              onPressed: () => app.scan(),
-              child: const Text('Atualizar biblioteca'),
-            ),
-          ],
-        );
-      case LibraryStatus.ready:
-        return _list(context, app);
-    }
-  }
-
-  Widget _list(BuildContext context, AppController app) {
-    if (_view == 1) return _groups(context, app, albums: true);
-    if (_view == 2) return _groups(context, app, albums: false);
-    final c = context.rt;
+  Widget _list(BuildContext context, AppController app, int view, double gut) {
+    if (view == 1) return _groups(context, app, albums: true, gut: gut);
+    if (view == 2) return _groups(context, app, albums: false, gut: gut);
     final visible = app.visible;
     final filtered = app.query.isNotEmpty || app.favoritesOnly;
     return RefreshIndicator(
-      color: c.inverse,
-      backgroundColor: c.text,
+      color: Tone.onAccent,
+      backgroundColor: Tone.accent,
       onRefresh: () => app.scan(),
       child: TrackListView(
         tracks: visible,
         indexOf: app.sortKeyOf,
         header: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          padding: EdgeInsets.fromLTRB(gut, Sp.x2, gut, Sp.x3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -184,55 +152,51 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 runSpacing: 10,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FilledButton.icon(
+                  AppButton(
+                    icon: Icons.play_arrow_rounded,
+                    label: 'Reproduzir',
+                    compact: true,
                     onPressed: visible.isEmpty
                         ? null
                         : () => app.playAll(visible),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Reproduzir'),
                   ),
-                  OutlinedButton.icon(
+                  AppButton(
+                    icon: Icons.shuffle_rounded,
+                    label: 'Aleatório',
+                    compact: true,
+                    style: AppButtonStyle.outline,
                     onPressed: visible.isEmpty
                         ? null
                         : () => app.playAll(visible, shuffle: true),
-                    icon: const Icon(Icons.shuffle_rounded),
-                    label: const Text('Aleatório'),
                   ),
-                  FilterChip(
-                    label: const Text('Favoritas'),
-                    avatar: Icon(
-                      app.favoritesOnly
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: 18,
-                    ),
+                  FilterPill(
+                    label: 'Favoritas',
+                    iconOnly: true,
+                    icon: Icons.favorite_border_rounded,
+                    selectedIcon: Icons.favorite_rounded,
                     selected: app.favoritesOnly,
-                    showCheckmark: false,
-                    onSelected: app.setFavoritesOnly,
+                    onChanged: app.setFavoritesOnly,
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                filtered
-                    ? '${visible.length} resultados'
-                    : '${visible.length} músicas',
-                style: context.tt.labelMedium,
-              ),
+              if (filtered) ...[
+                const SizedBox(height: Sp.x4),
+                Eyebrow('${visible.length} resultados'),
+              ],
               if (visible.isEmpty && app.query.isEmpty && app.favoritesOnly)
-                Padding(
-                  padding: const EdgeInsets.only(top: 32),
+                const Padding(
+                  padding: EdgeInsets.only(top: Sp.x8),
                   child: Text(
                     'Você ainda não favoritou nenhuma música.',
-                    style: context.tt.bodyMedium,
+                    style: Type.body,
                   ),
                 ),
               if (visible.isEmpty && app.query.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 32),
+                  padding: const EdgeInsets.only(top: Sp.x8),
                   child: Text(
                     'Nada encontrado para "${app.query}".',
-                    style: context.tt.bodyMedium,
+                    style: Type.body,
                   ),
                 ),
             ],
@@ -246,6 +210,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BuildContext context,
     AppController app, {
     required bool albums,
+    required double gut,
   }) {
     final q = foldText(app.query.trim());
     final source = albums ? app.albums : app.artists;
@@ -268,98 +233,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
     if (albums) {
       return GridView.builder(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+        padding: EdgeInsets.fromLTRB(gut - 6, Sp.x2, gut - 6, Sp.x6),
         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 200,
-          childAspectRatio: 0.78,
+          maxCrossAxisExtent: 210,
+          mainAxisExtent: 248,
         ),
         itemCount: groups.length,
-        itemBuilder: (context, i) => _GroupTile(
-          group: groups[i],
-          onTap: () => openAlbum(context, groups[i].name),
-        ),
+        itemBuilder: (context, i) => _albumCard(context, app, groups[i], i),
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 16),
+      padding: const EdgeInsets.only(top: Sp.x2, bottom: Sp.x6),
       itemCount: groups.length,
       itemBuilder: (context, i) {
         final g = groups[i];
-        final n = g.tracks.length;
-        return ListTile(
-          minTileHeight: 68,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          leading: CoverArt(track: g.cover, size: 48, cut: 9),
-          title: Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text('${g.subtitle} · $n ${n == 1 ? 'música' : 'músicas'}'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => openArtist(context, g.name),
-        );
+        return ArtistRow(group: g, onTap: () => openArtist(context, g.name));
       },
     );
   }
-}
 
-class _GroupTile extends StatelessWidget {
-  const _GroupTile({required this.group, required this.onTap});
-  final TrackGroup group;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = group.tracks.length;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LayoutBuilder(
-              builder: (context, box) =>
-                  CoverArt(track: group.cover, size: box.maxWidth, cut: 20),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              group.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.titleSmall,
-            ),
-            Text(
-              '${group.subtitle} · $n ${n == 1 ? 'música' : 'músicas'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.bodySmall,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchField extends StatelessWidget {
-  const _SearchField({required this.app});
-  final AppController app;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.rt;
-    return DecoratedBox(
-      decoration: ShapeDecoration(color: c.surface, shape: c.cut(14)),
-      child: TextField(
-        onChanged: app.setQuery,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          hintText: 'Buscar título, artista ou álbum',
-          prefixIcon: Icon(Icons.search_rounded, color: c.textDim),
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 15),
-        ),
-      ),
-    );
-  }
+  Widget _albumCard(
+    BuildContext context,
+    AppController app,
+    TrackGroup g,
+    int i,
+  ) => CoverCard(
+    track: g.cover,
+    title: g.name,
+    subtitle: '${g.subtitle} · ${countLabel(g.tracks.length)}',
+    onTap: () => openAlbum(context, g.name),
+    onPlay: () => app.playAll(g.tracks),
+  );
 }

@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../../data/collections.dart';
+import '../../design/design.dart';
 import '../../state/app_scope.dart';
-import '../widgets/common.dart';
+import '../shell/shell_nav.dart';
+import '../widgets/cards.dart';
+import '../widgets/collection_hero.dart';
+import '../widgets/detail_bar.dart';
+import '../widgets/media.dart';
 import '../widgets/track_row.dart';
 
 enum CollectionKind { album, artist }
@@ -13,7 +18,8 @@ void openArtist(BuildContext context, String name) =>
     _open(context, CollectionKind.artist, name);
 
 void _open(BuildContext context, CollectionKind kind, String name) {
-  Navigator.of(context).push(
+  ShellNav.push(
+    context,
     MaterialPageRoute<void>(
       builder: (_) => CollectionScreen(kind: kind, name: name),
     ),
@@ -32,12 +38,11 @@ class CollectionScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final group = kind == CollectionKind.album
-            ? app.albumNamed(name)
-            : app.artistNamed(name);
+        final isAlbum = kind == CollectionKind.album;
+        final group = isAlbum ? app.albumNamed(name) : app.artistNamed(name);
         if (group == null) {
           return Scaffold(
-            appBar: AppBar(),
+            appBar: detailBar(context),
             body: const StateMessage(
               icon: Icons.music_off_outlined,
               title: 'Não encontrado',
@@ -48,69 +53,67 @@ class CollectionScreen extends StatelessWidget {
         final tracks = group.tracks;
         final minutes = group.total.inMinutes;
         final summary =
-            '${tracks.length} ${tracks.length == 1 ? 'música' : 'músicas'}, '
+            '${countLabel(tracks.length)} · '
             '${minutes < 1 ? 'menos de 1 min' : '$minutes min'}';
-        final header = Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  CoverArt(track: group.cover, size: 112, cut: 22),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          group.name,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.headlineSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          kind == CollectionKind.album
-                              ? group.subtitle
-                              : group.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.titleSmall!.copyWith(
-                            color: context.rt.textDim,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(summary, style: context.tt.bodySmall),
-                      ],
-                    ),
-                  ),
-                ],
+        final albums = isAlbum ? const <TrackGroup>[] : groupAlbums(tracks);
+        final header = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CollectionHero(
+              eyebrow: isAlbum ? 'Álbum' : 'Artista',
+              title: group.name,
+              subtitle: group.subtitle,
+              meta: summary,
+              cover: (size) => CoverArt(
+                track: group.cover,
+                size: size,
+                radius: isAlbum ? Rad.lg : size / 2,
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: () => app.playAll(tracks),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Reproduzir'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => app.playAll(tracks, shuffle: true),
-                    icon: const Icon(Icons.shuffle_rounded),
-                    label: const Text('Aleatório'),
-                  ),
-                ],
+              actions: [
+                AppButton(
+                  icon: Icons.play_arrow_rounded,
+                  label: 'Reproduzir',
+                  onPressed: () => app.playAll(tracks),
+                ),
+                AppButton(
+                  icon: Icons.shuffle_rounded,
+                  label: 'Aleatório',
+                  style: AppButtonStyle.outline,
+                  onPressed: () => app.playAll(tracks, shuffle: true),
+                ),
+              ],
+            ),
+            if (albums.length > 1) ...[
+              const SectionHeader(
+                title: 'Álbuns',
+                padding: EdgeInsets.fromLTRB(Sp.x5, Sp.x2, Sp.x5, Sp.x2),
+              ),
+              Shelf(
+                itemCount: albums.length,
+                itemBuilder: (context, i) => CoverCard(
+                  track: albums[i].cover,
+                  title: albums[i].name,
+                  subtitle: countLabel(albums[i].tracks.length),
+                  onTap: () => openAlbum(context, albums[i].name),
+                ),
+              ),
+              const SectionHeader(
+                title: 'Músicas',
+                padding: EdgeInsets.fromLTRB(Sp.x5, Sp.x4, Sp.x5, Sp.x1),
               ),
             ],
-          ),
+          ],
         );
         return Scaffold(
-          appBar: AppBar(),
-          body: TrackListView(tracks: tracks, header: header),
+          appBar: detailBar(context),
+          body: ContentWidth(
+            max: 960,
+            child: TrackListView(
+              tracks: tracks,
+              header: header,
+              numbered: isAlbum,
+            ),
+          ),
         );
       },
     );

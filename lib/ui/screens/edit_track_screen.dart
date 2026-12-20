@@ -1,14 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
+import '../../design/design.dart';
 import '../../data/models.dart';
 import '../../data/track.dart';
 import '../../state/app_controller.dart';
 import '../../state/app_scope.dart';
-import '../widgets/common.dart';
+import '../shell/shell_nav.dart';
+import '../widgets/detail_bar.dart';
+import '../widgets/media.dart';
 
 void openEditTrack(BuildContext context, Track track) {
-  Navigator.of(context).push(
+  ShellNav.push(
+    context,
     MaterialPageRoute<void>(
       builder: (_) => EditTrackScreen(trackKey: track.key),
     ),
@@ -118,7 +121,6 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     // Pré-visualização da capa em edição (copyWith não consegue limpar a capa).
     final shown = Track(
       id: _current.id,
@@ -133,112 +135,124 @@ class _EditTrackScreenState extends State<EditTrackScreen> {
     );
     final hadEdit = _app.edits.containsKey(widget.trackKey);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Editar informações'),
+      appBar: detailBar(
+        context,
+        title: 'Editar informações',
         actions: [
-          TextButton(
+          AppButton(
+            label: 'Salvar',
+            compact: true,
             onPressed: _busy ? null : _save,
-            child: const Text('Salvar'),
           ),
-          const SizedBox(width: 8),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: [
-          Center(child: CoverArt(track: shown, size: 176, cut: 32)),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _pickCover,
-                icon: const Icon(Icons.image_outlined),
-                label: const Text('Escolher capa'),
-              ),
-              if (_cover != null) ...[
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: () => setState(() => _cover = null),
-                  child: const Text('Remover capa'),
+      body: ContentWidth(
+        max: 640,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(Sp.x5, Sp.x2, Sp.x5, Sp.x8),
+          children: [
+            Center(
+              child: CoverArt(track: shown, size: 176, radius: Rad.xl),
+            ),
+            const SizedBox(height: Sp.x4),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                AppButton(
+                  onPressed: _busy ? null : _pickCover,
+                  icon: Icons.image_outlined,
+                  label: 'Escolher capa',
+                  style: AppButtonStyle.outline,
+                  compact: true,
+                ),
+                if (_cover != null)
+                  AppButton(
+                    onPressed: () => setState(() => _cover = null),
+                    label: 'Remover capa',
+                    style: AppButtonStyle.ghost,
+                    compact: true,
+                  ),
+              ],
+            ),
+            const SizedBox(height: Sp.x6),
+            TextField(
+              controller: _title,
+              decoration: const InputDecoration(labelText: 'Título'),
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            const SizedBox(height: Sp.x3),
+            TextField(
+              controller: _artist,
+              decoration: const InputDecoration(labelText: 'Artista'),
+              textCapitalization: TextCapitalization.words,
+            ),
+            const SizedBox(height: Sp.x3),
+            TextField(
+              controller: _album,
+              decoration: const InputDecoration(labelText: 'Álbum'),
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _year,
+                    decoration: const InputDecoration(labelText: 'Ano'),
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    buildCounter: (
+                      _, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
+                  ),
+                ),
+                const SizedBox(width: Sp.x3),
+                Expanded(
+                  child: TextField(
+                    controller: _number,
+                    decoration: const InputDecoration(labelText: 'Faixa nº'),
+                    keyboardType: TextInputType.number,
+                    maxLength: 3,
+                    buildCounter: (
+                      _, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
+                  ),
                 ),
               ],
-            ],
-          ),
-          const SizedBox(height: 24),
-          TextField(
-            controller: _title,
-            decoration: const InputDecoration(labelText: 'Título'),
-            textCapitalization: TextCapitalization.sentences,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _artist,
-            decoration: const InputDecoration(labelText: 'Artista'),
-            textCapitalization: TextCapitalization.words,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _album,
-            decoration: const InputDecoration(labelText: 'Álbum'),
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _year,
-                  decoration: const InputDecoration(labelText: 'Ano'),
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  buildCounter: (
-                    _, {
-                    required currentLength,
-                    required isFocused,
-                    maxLength,
-                  }) => null,
-                ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: TextField(
-                  controller: _number,
-                  decoration: const InputDecoration(labelText: 'Faixa nº'),
-                  keyboardType: TextInputType.number,
-                  maxLength: 3,
-                  buildCounter: (
-                    _, {
-                    required currentLength,
-                    required isFocused,
-                    maxLength,
-                  }) => null,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-          Text(_base.displayName, style: context.tt.titleSmall),
-          const SizedBox(height: 2),
-          Text(_base.relativePath, style: context.tt.bodySmall),
-          const SizedBox(height: 12),
-          Text(
-            'As alterações valem dentro do RESONANCE (biblioteca, playlists, notificação e tela de bloqueio). '
-            'O arquivo de áudio original não é modificado.',
-            style: context.tt.bodySmall!.copyWith(color: c.textDim),
-          ),
-          if (hadEdit) ...[
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: _restore,
-                child: const Text('Restaurar informações originais'),
-              ),
             ),
+            const SizedBox(height: Sp.x8),
+            Text(_base.displayName, style: context.tt.titleSmall),
+            const SizedBox(height: 2),
+            Text(_base.relativePath, style: Type.mono),
+            const SizedBox(height: Sp.x3),
+            const Text(
+              'As alterações valem dentro do RESONANCE (biblioteca, playlists, notificação e tela de bloqueio). '
+              'O arquivo de áudio original não é modificado.',
+              style: Type.small,
+            ),
+            if (hadEdit) ...[
+              const SizedBox(height: Sp.x4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  onPressed: _restore,
+                  label: 'Restaurar informações originais',
+                  style: AppButtonStyle.outline,
+                  compact: true,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

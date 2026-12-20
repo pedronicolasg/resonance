@@ -1,19 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme.dart';
 import '../../data/track.dart';
+import '../../design/design.dart';
 import '../../state/app_scope.dart';
 import '../screens/collection_screen.dart';
 import '../screens/edit_track_screen.dart';
-import 'common.dart';
+import 'media.dart';
 
-void _snack(BuildContext context, String msg) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
-}
-
-/// Ações de uma faixa em uma bottom sheet (padrão Material para ações de contexto).
+/// Ações de uma faixa em uma folha (padrão para ações de contexto).
 Future<void> showTrackActions(
   BuildContext context,
   Track track, {
@@ -25,20 +19,20 @@ Future<void> showTrackActions(
   void say(String m) => messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(m)));
-  return showAdaptiveSheet<void>(
+  return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) {
       final fav = app.isFavorite(track);
-      Widget item(IconData icon, String label, VoidCallback onTap) => ListTile(
-        leading: Icon(icon),
-        title: Text(label),
-        minTileHeight: 52,
-        onTap: () {
-          Navigator.of(sheet).pop();
-          onTap();
-        },
-      );
+      Widget item(IconData icon, String label, VoidCallback onTap) =>
+          ActionTile(
+            icon: icon,
+            label: label,
+            onTap: () {
+              Navigator.of(sheet).pop();
+              onTap();
+            },
+          );
       return SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -46,11 +40,11 @@ Future<void> showTrackActions(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(Sp.x6, 0, Sp.x6, Sp.x4),
                 child: Row(
                   children: [
-                    CoverArt(track: track, size: 52, cut: 10),
-                    const SizedBox(width: 14),
+                    CoverArt(track: track, size: 56, radius: 12),
+                    const SizedBox(width: Sp.x4),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,13 +53,14 @@ Future<void> showTrackActions(
                             track.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: sheet.tt.titleMedium,
+                            style: Type.title,
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             '${track.artist} · ${track.album}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: sheet.tt.bodySmall,
+                            style: Type.small,
                           ),
                         ],
                       ),
@@ -73,7 +68,8 @@ Future<void> showTrackActions(
                   ],
                 ),
               ),
-              const Divider(),
+              const Divider(indent: Sp.x6, endIndent: Sp.x6),
+              const SizedBox(height: Sp.x2),
               item(Icons.skip_next_rounded, 'Tocar a seguir', () {
                 app.handler.playNext(track);
                 say('Vai tocar a seguir');
@@ -113,7 +109,7 @@ Future<void> showTrackActions(
                   removeLabel,
                   onRemove,
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Sp.x2),
             ],
           ),
         ),
@@ -126,7 +122,7 @@ Future<void> showTrackActions(
 Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
   final app = AppScope.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final choice = await showAdaptiveSheet<String>(
+  final choice = await showAppSheet<String>(
     context: context,
     isScrollControlled: true,
     builder: (sheet) => SafeArea(
@@ -139,31 +135,20 @@ Future<void> showAddToPlaylist(BuildContext context, List<String> keys) async {
           builder: (context, _) => ListView(
             shrinkWrap: true,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text(
-                  'Adicionar à playlist',
-                  style: context.tt.titleLarge,
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.add_rounded),
-                title: const Text('Nova playlist'),
-                minTileHeight: 56,
+              const SheetTitle('Adicionar à playlist'),
+              ActionTile(
+                icon: Icons.add_rounded,
+                label: 'Nova playlist',
                 onTap: () => Navigator.of(sheet).pop('__new__'),
               ),
               for (final p in app.playlists)
-                ListTile(
-                  leading: const Icon(Icons.queue_music_rounded),
-                  title: Text(
-                    p.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  subtitle: Text('${p.keys.length} músicas'),
-                  minTileHeight: 56,
+                ActionTile(
+                  icon: Icons.queue_music_rounded,
+                  label: p.name,
+                  subtitle: '${p.keys.length} músicas',
                   onTap: () => Navigator.of(sheet).pop(p.id),
                 ),
+              const SizedBox(height: Sp.x2),
             ],
           ),
         ),
@@ -199,37 +184,4 @@ Future<String?> promptName(
   required String title,
   required String action,
   String initial = '',
-}) {
-  final ctrl = TextEditingController(text: initial);
-  return showDialog<String>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        maxLength: 60,
-        decoration: const InputDecoration(labelText: 'Nome'),
-        onSubmitted: (v) =>
-            Navigator.of(dialog).pop(v.trim().isEmpty ? null : v.trim()),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialog).pop(),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: () {
-            final v = ctrl.text.trim();
-            Navigator.of(dialog).pop(v.isEmpty ? null : v);
-          },
-          child: Text(action),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Feedback curto reutilizável.
-void showMessage(BuildContext context, String msg) => _snack(context, msg);
+}) => showNamePrompt(context, title: title, action: action, initial: initial);

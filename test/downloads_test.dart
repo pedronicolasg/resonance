@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:resonance/core/theme.dart';
+import 'package:resonance/design/design.dart';
 import 'package:resonance/downloads/download_sheet.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/downloads/audio_extractor.dart';
@@ -234,7 +234,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildTheme(RTheme.light, desktop: true),
+        theme: buildTheme(desktop: true),
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => showDownloadDialog(context, app),

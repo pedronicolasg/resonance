@@ -88,7 +88,6 @@ class AppController extends ChangeNotifier implements SyncLibrary {
   @override
   List<Playlist> playlists = [];
   Map<String, PlayStat> stats = {};
-  ThemeMode themeMode = ThemeMode.system;
   DateTime? lastScan;
   bool permissionGranted = false;
   String manufacturer = '';
@@ -118,7 +117,6 @@ class AppController extends ChangeNotifier implements SyncLibrary {
     stats = prefs.readStats();
     _lyrics = prefs.readLyrics();
     _syncRevision = prefs.readSyncRevision();
-    themeMode = _themeFrom(prefs.readTheme());
     lastScan = prefs.readLastScan();
     keepPlaying = prefs.readKeepPlaying();
     handler.keepPlayingWhenClosed = keepPlaying;
@@ -762,24 +760,6 @@ class AppController extends ChangeNotifier implements SyncLibrary {
     notifyListeners();
     await prefs.saveVisualizer(v);
   }
-
-  // ---------------------------------------------------------------- tema
-
-  Future<void> setThemeMode(ThemeMode m) async {
-    themeMode = m;
-    notifyListeners();
-    await prefs.saveTheme(switch (m) {
-      ThemeMode.dark => 'dark',
-      ThemeMode.light => 'light',
-      ThemeMode.system => 'system',
-    });
-  }
-
-  static ThemeMode _themeFrom(String s) => switch (s) {
-    'dark' => ThemeMode.dark,
-    'light' => ThemeMode.light,
-    _ => ThemeMode.system,
-  };
 
   // ------------------------------------------------------------ reprodução
 

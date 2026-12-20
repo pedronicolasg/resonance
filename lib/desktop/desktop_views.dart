@@ -1,23 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../downloads/download_sheet.dart';
 import '../core/formatters.dart';
-import '../core/theme.dart';
 import '../data/collections.dart';
 import '../data/music_scope.dart';
-import '../data/track.dart';
+import '../design/design.dart';
+import '../downloads/download_sheet.dart';
 import '../state/app_controller.dart';
 import '../state/app_scope.dart';
-import '../ui/widgets/common.dart';
+import '../ui/screens/home_screen.dart';
+import '../ui/widgets/cards.dart';
+import '../ui/widgets/collection_hero.dart';
+import '../ui/widgets/media.dart';
+import '../ui/widgets/track_sheets.dart' show promptName;
+import 'desktop_dialogs.dart';
 import 'desktop_nav.dart';
 import 'desktop_sidebar.dart';
-import 'desktop_dialogs.dart';
-import '../ui/widgets/track_sheets.dart' show promptName;
 import 'track_table.dart';
 
-const _pagePadding = 28.0;
+const _pagePadding = 32.0;
 
-/// Cabeçalho de página: título grande e, à direita, o que a página oferecer (busca).
+/// Cabeçalho de página: legenda, título grande e, à direita, o que a página oferecer (busca).
 class _PageTitle extends StatelessWidget {
   const _PageTitle({required this.title, this.subtitle, this.trailing});
   final String title;
@@ -27,19 +29,29 @@ class _PageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(_pagePadding, 24, _pagePadding, 4),
+      padding: const EdgeInsets.fromLTRB(_pagePadding, 28, _pagePadding, 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: context.tt.headlineLarge),
-              if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(subtitle!, style: context.dimStyle),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (subtitle != null) ...[
+                  Eyebrow(subtitle!),
+                  const SizedBox(height: 8),
+                ],
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Type.display.copyWith(fontSize: 40),
+                  ),
+                ),
               ],
-            ],
+            ),
           ),
           if (trailing != null) ...[
             const SizedBox(width: 16),
@@ -89,34 +101,42 @@ class _DesktopSearchFieldState extends State<DesktopSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     final app = AppScope.of(context);
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 320),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(color: c.surface, shape: c.cut(12)),
-        child: TextField(
-          controller: _ctrl,
-          focusNode: DesktopScope.of(context).searchFocus,
-          onChanged: app.setQuery,
-          decoration: InputDecoration(
-            hintText: 'Buscar título, artista ou álbum',
-            prefixIcon: Icon(Icons.search_rounded, color: c.textDim, size: 20),
-            suffixIcon: _ctrl.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar busca',
-                    iconSize: 18,
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => app.setQuery(''),
-                  ),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 13),
-          ),
-        ),
+      constraints: const BoxConstraints(maxWidth: 340),
+      child: SearchField(
+        controller: _ctrl,
+        focusNode: DesktopScope.of(context).searchFocus,
+        onChanged: app.setQuery,
+        hint: 'Buscar título, artista ou álbum',
       ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ início
+
+class DesktopHomeView extends StatelessWidget {
+  const DesktopHomeView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final nav = DesktopScope.of(context);
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final state = _libraryState(context, app);
+        if (state != null) return state;
+        return HomeContent(
+          app: app,
+          onOpenAlbum: nav.openAlbum,
+          onOpenArtist: nav.openArtist,
+          onOpenAuto: (l) => nav.go(DesktopRoute.autoList(l)),
+          onOpenLibrary: (v) =>
+              nav.go(v == 1 ? DesktopRoute.albums : DesktopRoute.artists),
+        );
+      },
     );
   }
 }
@@ -153,50 +173,48 @@ class DesktopSongsView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   _pagePadding,
-                  16,
+                  20,
                   _pagePadding,
-                  12,
+                  16,
                 ),
                 child: Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    FilledButton.icon(
+                    AppButton(
+                      icon: Icons.play_arrow_rounded,
+                      label: 'Reproduzir',
                       onPressed: visible.isEmpty
                           ? null
                           : () => app.playAll(visible),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Reproduzir'),
                     ),
-                    OutlinedButton.icon(
+                    AppButton(
+                      icon: Icons.shuffle_rounded,
+                      label: 'Aleatório',
+                      style: AppButtonStyle.outline,
                       onPressed: visible.isEmpty
                           ? null
                           : () => app.playAll(visible, shuffle: true),
-                      icon: const Icon(Icons.shuffle_rounded),
-                      label: const Text('Aleatório'),
                     ),
-                    FilterChip(
-                      label: const Text('Favoritas'),
-                      avatar: Icon(
-                        app.favoritesOnly
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 18,
-                      ),
+                    FilterPill(
+                      label: 'Favoritas',
+                      icon: Icons.favorite_border_rounded,
+                      selectedIcon: Icons.favorite_rounded,
                       selected: app.favoritesOnly,
-                      showCheckmark: false,
-                      onSelected: app.setFavoritesOnly,
+                      onChanged: app.setFavoritesOnly,
                     ),
                     if (app.downloads != null)
-                      IconButton(
+                      IconAction(
                         tooltip: 'Baixar para ouvir offline',
-                        icon: const Icon(Icons.download_rounded),
+                        icon: Icons.download_rounded,
+                        color: Tone.text,
                         onPressed: () => showDownloadDialog(context, app),
                       ),
-                    IconButton(
+                    IconAction(
                       tooltip: 'Atualizar biblioteca',
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: Icons.refresh_rounded,
+                      color: Tone.text,
                       onPressed: app.status == LibraryStatus.loading
                           ? null
                           : () => app.scan(),
@@ -220,12 +238,12 @@ class DesktopSongsView extends StatelessWidget {
                   ),
                   child: Text(
                     'Nada encontrado para "${app.query}".',
-                    style: context.tt.bodyMedium,
+                    style: Type.body,
                   ),
                 ),
               if (visible.isEmpty && app.query.isEmpty && app.favoritesOnly)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(
                     _pagePadding,
                     8,
                     _pagePadding,
@@ -233,7 +251,7 @@ class DesktopSongsView extends StatelessWidget {
                   ),
                   child: Text(
                     'Você ainda não favoritou nenhuma música.',
-                    style: context.tt.bodyMedium,
+                    style: Type.body,
                   ),
                 ),
             ],
@@ -248,9 +266,7 @@ class DesktopSongsView extends StatelessWidget {
 Widget? _libraryState(BuildContext context, AppController app) {
   switch (app.status) {
     case LibraryStatus.loading:
-      return app.tracks.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : null;
+      return app.tracks.isEmpty ? const TrackListSkeleton() : null;
     case LibraryStatus.denied:
     case LibraryStatus.error:
       return StateMessage(
@@ -260,13 +276,11 @@ Widget? _libraryState(BuildContext context, AppController app) {
             app.errorMessage ??
             'Confira se a pasta $musicDisplayPath existe e tente de novo.',
         actions: [
-          FilledButton(
-            onPressed: () => app.scan(),
-            child: const Text('Tentar de novo'),
-          ),
-          OutlinedButton(
+          AppButton(label: 'Tentar de novo', onPressed: () => app.scan()),
+          AppButton(
+            label: 'Abrir pasta',
+            style: AppButtonStyle.outline,
             onPressed: app.source.openAppSettings,
-            child: const Text('Abrir pasta'),
           ),
         ],
       );
@@ -278,18 +292,20 @@ Widget? _libraryState(BuildContext context, AppController app) {
             'Copie seus arquivos de áudio (mp3, flac, m4a, ogg, wav e outros) para $musicDisplayPath. '
             'Subpastas valem, e a biblioteca atualiza sozinha.',
         actions: [
-          FilledButton(
+          AppButton(
+            label: 'Abrir pasta',
             onPressed: app.source.openAppSettings,
-            child: const Text('Abrir pasta'),
           ),
-          OutlinedButton(
+          AppButton(
+            label: 'Atualizar biblioteca',
+            style: AppButtonStyle.outline,
             onPressed: () => app.scan(),
-            child: const Text('Atualizar biblioteca'),
           ),
           if (app.downloads != null)
-            FilledButton(
+            AppButton(
+              label: 'Baixar uma música',
+              style: AppButtonStyle.outline,
               onPressed: () => showDownloadDialog(context, app),
-              child: const Text('Baixar uma música'),
             ),
         ],
       );
@@ -341,22 +357,26 @@ class DesktopGroupsView extends StatelessWidget {
                     )
                   : GridView.builder(
                       padding: const EdgeInsets.fromLTRB(
-                        _pagePadding - 8,
-                        16,
-                        _pagePadding - 8,
-                        28,
+                        _pagePadding - 6,
+                        Sp.x4,
+                        _pagePadding - 6,
+                        Sp.x8,
                       ),
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 210,
-                            childAspectRatio: 0.8,
+                            maxCrossAxisExtent: 220,
+                            mainAxisExtent: 262,
                           ),
                       itemCount: groups.length,
                       itemBuilder: (context, i) {
                         final g = groups[i];
-                        return _GroupTile(
-                          group: g,
-                          onOpen: () => albums
+                        return CoverCard(
+                          round: !albums,
+                          track: g.cover,
+                          title: g.name,
+                          subtitle:
+                              '${g.subtitle} · ${countLabel(g.tracks.length)}',
+                          onTap: () => albums
                               ? nav.openAlbum(g.name)
                               : nav.openArtist(g.name),
                           onPlay: () => app.playAll(g.tracks),
@@ -371,93 +391,6 @@ class DesktopGroupsView extends StatelessWidget {
   }
 }
 
-class _GroupTile extends StatefulWidget {
-  const _GroupTile({
-    required this.group,
-    required this.onOpen,
-    required this.onPlay,
-  });
-  final TrackGroup group;
-  final VoidCallback onOpen;
-  final VoidCallback onPlay;
-
-  @override
-  State<_GroupTile> createState() => _GroupTileState();
-}
-
-class _GroupTileState extends State<_GroupTile> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.rt;
-    final g = widget.group;
-    final n = g.tracks.length;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onOpen,
-        child: Container(
-          margin: const EdgeInsets.all(4),
-          padding: const EdgeInsets.all(10),
-          decoration: ShapeDecoration(
-            color: _hover ? c.surface : Colors.transparent,
-            shape: BeveledRectangleBorder(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                bottomRight: Radius.circular(18),
-              ),
-              side: BorderSide(color: _hover ? c.outline : Colors.transparent),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final side = box.biggest.shortestSide;
-                    return Stack(
-                      children: [
-                        CoverArt(track: g.cover, size: side, cut: side * 0.14),
-                        if (_hover)
-                          Positioned(
-                            right: 8,
-                            bottom: 8,
-                            child: PlayBlock(
-                              size: 44,
-                              playing: false,
-                              onPressed: widget.onPlay,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                g.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.titleSmall,
-              ),
-              Text(
-                '${g.subtitle} · $n ${n == 1 ? 'música' : 'músicas'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ------------------------------------------------------ detalhe de álbum/artista
 
 String _fmtTotal(Duration d) {
@@ -466,81 +399,6 @@ String _fmtTotal(Duration d) {
   return h > 0
       ? '$h h $m min'
       : (d.inMinutes < 1 ? 'menos de 1 min' : '${d.inMinutes} min');
-}
-
-/// Cabeçalho grande de uma coleção: capa, título, resumo e ações.
-class _Hero extends StatelessWidget {
-  const _Hero({
-    required this.cover,
-    required this.title,
-    required this.subtitle,
-    required this.summary,
-    required this.actions,
-    this.icon,
-  });
-  final Track? cover;
-  final IconData? icon;
-  final String title;
-  final String? subtitle;
-  final String summary;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.rt;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_pagePadding, 24, _pagePadding, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              CoverArt(track: cover, size: 188, cut: 30),
-              if (cover == null && icon != null)
-                Icon(icon, size: 56, color: c.text),
-            ],
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Text(
-                  title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.headlineLarge,
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleMedium!.copyWith(
-                      color: c.textDim,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                Text(summary, style: context.dimStyle),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: actions,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class DesktopCollectionView extends StatelessWidget {
@@ -555,6 +413,7 @@ class DesktopCollectionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final nav = DesktopScope.of(context);
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
@@ -567,26 +426,68 @@ class DesktopCollectionView extends StatelessWidget {
           );
         }
         final tracks = group.tracks;
+        final albums = album ? const <TrackGroup>[] : groupAlbums(tracks);
         final summary =
-            '${tracks.length} ${tracks.length == 1 ? 'música' : 'músicas'}, ${_fmtTotal(group.total)}';
+            '${countLabel(tracks.length)} · ${_fmtTotal(group.total)}';
         return DesktopTrackTable(
           tracks: tracks,
-          header: _Hero(
-            cover: group.cover,
-            title: group.name,
-            subtitle: group.subtitle,
-            summary: summary,
-            actions: [
-              FilledButton.icon(
-                onPressed: () => app.playAll(tracks),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Reproduzir'),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CollectionHero(
+                eyebrow: album ? 'Álbum' : 'Artista',
+                title: group.name,
+                subtitle: group.subtitle,
+                meta: summary,
+                cover: (size) => CoverArt(
+                  track: group.cover,
+                  size: size,
+                  radius: album ? Rad.lg : size / 2,
+                ),
+                actions: [
+                  AppButton(
+                    icon: Icons.play_arrow_rounded,
+                    label: 'Reproduzir',
+                    onPressed: () => app.playAll(tracks),
+                  ),
+                  AppButton(
+                    icon: Icons.shuffle_rounded,
+                    label: 'Aleatório',
+                    style: AppButtonStyle.outline,
+                    onPressed: () => app.playAll(tracks, shuffle: true),
+                  ),
+                ],
               ),
-              OutlinedButton.icon(
-                onPressed: () => app.playAll(tracks, shuffle: true),
-                icon: const Icon(Icons.shuffle_rounded),
-                label: const Text('Aleatório'),
-              ),
+              if (albums.length > 1) ...[
+                const SectionHeader(
+                  title: 'Álbuns',
+                  padding: EdgeInsets.fromLTRB(
+                    _pagePadding,
+                    8,
+                    _pagePadding,
+                    8,
+                  ),
+                ),
+                Shelf(
+                  itemCount: albums.length,
+                  itemBuilder: (context, i) => CoverCard(
+                    track: albums[i].cover,
+                    title: albums[i].name,
+                    subtitle: countLabel(albums[i].tracks.length),
+                    onTap: () => nav.openAlbum(albums[i].name),
+                    onPlay: () => app.playAll(albums[i].tracks),
+                  ),
+                ),
+                const SectionHeader(
+                  title: 'Músicas',
+                  padding: EdgeInsets.fromLTRB(
+                    _pagePadding,
+                    24,
+                    _pagePadding,
+                    8,
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -631,7 +532,7 @@ class DesktopPlaylistView extends StatelessWidget {
         );
         final summary = tracks.isEmpty
             ? 'Sem músicas'
-            : '${tracks.length} ${tracks.length == 1 ? 'música' : 'músicas'}, ${_fmtTotal(total)}';
+            : '${countLabel(tracks.length)} · ${_fmtTotal(total)}';
         final icon = switch (auto) {
           AutoList.favorites => Icons.favorite_rounded,
           AutoList.recentlyPlayed => Icons.history_rounded,
@@ -640,30 +541,32 @@ class DesktopPlaylistView extends StatelessWidget {
           null => Icons.queue_music_rounded,
         };
 
-        final hero = _Hero(
-          cover: tracks.isEmpty ? null : tracks.first,
-          icon: icon,
+        final hero = CollectionHero(
+          eyebrow: _isAuto ? 'Lista automática' : 'Playlist',
           title: title,
-          subtitle: _isAuto ? 'Lista automática' : 'Playlist',
-          summary: summary,
+          meta: summary,
+          cover: (size) =>
+              CollectionCover(tracks: tracks, size: size, icon: icon),
           actions: [
-            FilledButton.icon(
+            AppButton(
+              icon: Icons.play_arrow_rounded,
+              label: 'Reproduzir',
               onPressed: tracks.isEmpty ? null : () => app.playAll(tracks),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Reproduzir'),
             ),
-            OutlinedButton.icon(
+            AppButton(
+              icon: Icons.shuffle_rounded,
+              label: 'Aleatório',
+              style: AppButtonStyle.outline,
               onPressed: tracks.isEmpty
                   ? null
                   : () => app.playAll(tracks, shuffle: true),
-              icon: const Icon(Icons.shuffle_rounded),
-              label: const Text('Aleatório'),
             ),
             if (!_isAuto) ...[
-              OutlinedButton.icon(
+              AppButton(
+                icon: Icons.add_rounded,
+                label: 'Adicionar músicas',
+                style: AppButtonStyle.outline,
                 onPressed: () => showSongPickerDialog(context, playlist!.id),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Adicionar músicas'),
               ),
               PopupMenuButton<String>(
                 tooltip: 'Mais ações',
@@ -683,11 +586,12 @@ class DesktopPlaylistView extends StatelessWidget {
                     await confirmDeletePlaylist(context, app, nav, playlist!);
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'rename', child: Text('Renomear')),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Excluir playlist'),
+                itemBuilder: (_) => [
+                  menuItem('rename', 'Renomear', Icons.edit_outlined),
+                  menuItem(
+                    'delete',
+                    'Excluir playlist',
+                    Icons.delete_outline_rounded,
                   ),
                 ],
               ),
@@ -703,9 +607,7 @@ class DesktopPlaylistView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: _pagePadding),
                 child: Text(
                   _isAuto ? AppController.autoEmptyHint(auto!) : 'Esta playlist está vazia. Use Adicionar músicas ou arraste músicas da biblioteca para ela, na lateral.',
-                  style: context.tt.bodyMedium!.copyWith(
-                    color: context.rt.textDim,
-                  ),
+                  style: context.tt.bodyMedium!.copyWith(color: Tone.textDim),
                 ),
               ),
             ],
@@ -755,7 +657,6 @@ class _Missing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
     return Padding(
       padding: const EdgeInsets.fromLTRB(_pagePadding, 24, _pagePadding, 0),
       child: Column(
@@ -768,18 +669,20 @@ class _Missing extends StatelessWidget {
                   keys.length == 1
                       ? '1 faixa indisponível'
                       : '${keys.length} faixas indisponíveis',
-                  style: context.tt.titleMedium,
+                  style: Type.title,
                 ),
               ),
-              TextButton(
+              AppButton(
+                label: 'Remover da playlist',
+                compact: true,
+                style: AppButtonStyle.ghost,
                 onPressed: onRemoveAll,
-                child: const Text('Remover da playlist'),
               ),
             ],
           ),
-          Text(
+          const Text(
             'Os arquivos não estão na pasta Music. Se voltarem, as faixas reaparecem sozinhas.',
-            style: context.dimStyle,
+            style: Type.small,
           ),
           const SizedBox(height: 8),
           for (final k in keys)
@@ -787,20 +690,25 @@ class _Missing extends StatelessWidget {
               height: 44,
               child: Row(
                 children: [
-                  Icon(Icons.music_off_outlined, size: 18, color: c.textDim),
+                  const Icon(
+                    Icons.music_off_outlined,
+                    size: 18,
+                    color: Tone.textMute,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       _nameOf(k),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.textDim),
+                      style: const TextStyle(color: Tone.textDim),
                     ),
                   ),
-                  IconButton(
+                  IconAction(
                     tooltip: 'Remover da playlist',
-                    iconSize: 18,
-                    icon: const Icon(Icons.close_rounded),
+                    size: 18,
+                    dense: true,
+                    icon: Icons.close_rounded,
                     onPressed: () => onRemove(k),
                   ),
                 ],

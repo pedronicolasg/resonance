@@ -2,13 +2,12 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/formatters.dart';
-import '../core/theme.dart';
+import '../design/design.dart';
 import '../state/app_scope.dart';
 import '../ui/screens/now_playing_screen.dart' show CoverTint;
 import '../ui/widgets/audio_bars.dart';
-import '../ui/widgets/common.dart';
 import '../ui/widgets/lyrics_panel.dart';
-import '../ui/widgets/playback_sheets.dart';
+import '../ui/widgets/media.dart';
 import 'desktop_dialogs.dart';
 import 'desktop_nav.dart';
 
@@ -17,58 +16,60 @@ class DesktopRightPanel extends StatelessWidget {
   const DesktopRightPanel({super.key});
 
   static const width = 360.0;
+  static const _ids = ['queue', 'lyrics', 'playing'];
 
   @override
   Widget build(BuildContext context) {
     final nav = DesktopScope.of(context);
-    final c = context.rt;
     final panel = nav.panel;
+    final index = _ids.indexOf(panel).clamp(0, 2);
     return Container(
       width: width,
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border(left: BorderSide(color: c.outline)),
+      decoration: const BoxDecoration(
+        color: Tone.s1,
+        border: Border(left: BorderSide(color: Tone.lineSoft)),
       ),
       child: Column(
         children: [
           SizedBox(
-            height: 52,
+            height: 60,
             child: Padding(
-              padding: const EdgeInsets.only(left: 12, right: 4),
+              padding: const EdgeInsets.fromLTRB(Sp.x3, Sp.x2, Sp.x2, Sp.x2),
               child: Row(
                 children: [
                   Expanded(
-                    child: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      style: SegmentedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                      ),
-                      segments: const [
-                        ButtonSegment(value: 'queue', label: Text('Fila')),
-                        ButtonSegment(value: 'lyrics', label: Text('Letra')),
-                        ButtonSegment(value: 'playing', label: Text('Tocando')),
-                      ],
-                      selected: {panel},
-                      onSelectionChanged: (s) => nav.setPanel(s.first),
+                    child: SegmentedTabs(
+                      labels: const ['Fila', 'Letra', 'Tocando'],
+                      selected: index,
+                      onChanged: (i) => nav.setPanel(_ids[i]),
                     ),
                   ),
-                  IconButton(
+                  const SizedBox(width: Sp.x1),
+                  IconAction(
                     tooltip: 'Fechar painel',
-                    icon: const Icon(Icons.close_rounded),
+                    icon: Icons.close_rounded,
+                    dense: true,
+                    color: Tone.text,
                     onPressed: () => nav.setPanel(''),
                   ),
                 ],
               ),
             ),
           ),
-          Container(height: 1, color: c.outline),
+          const Divider(),
           Expanded(
-            child: switch (panel) {
-              'lyrics' => const _LyricsTab(),
-              'playing' => const _PlayingTab(),
-              _ => const _QueueTab(),
-            },
+            child: AnimatedSwitcher(
+              duration: Motion.of(context, Motion.base),
+              switchInCurve: Motion.out,
+              child: KeyedSubtree(
+                key: ValueKey(panel),
+                child: switch (panel) {
+                  'lyrics' => const _LyricsTab(),
+                  'playing' => const _PlayingTab(),
+                  _ => const _QueueTab(),
+                },
+              ),
+            ),
           ),
         ],
       ),
@@ -82,7 +83,6 @@ class _QueueTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final handler = AppScope.of(context).handler;
-    final c = context.rt;
     return StreamBuilder<List<MediaItem>>(
       stream: handler.queue,
       builder: (context, _) => StreamBuilder<PlaybackState>(
@@ -93,6 +93,7 @@ class _QueueTab extends StatelessWidget {
           final playing = ps.data?.playing ?? false;
           if (items.isEmpty) {
             return const StateMessage(
+              compact: true,
               icon: Icons.queue_music_rounded,
               title: 'Fila vazia',
               message: 'Toque duas vezes em uma música para começar. Arraste para reordenar.',
@@ -100,81 +101,95 @@ class _QueueTab extends StatelessWidget {
           }
           return ReorderableListView.builder(
             buildDefaultDragHandles: false,
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.only(bottom: Sp.x4, top: Sp.x2),
+            proxyDecorator: (child, index, anim) => Material(
+              color: Tone.s3,
+              elevation: 0,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(Rad.md),
+                side: const BorderSide(color: Tone.lineStrong),
+              ),
+              child: child,
+            ),
             itemCount: items.length,
             onReorderItem: handler.moveQueueItem,
             itemBuilder: (context, i) {
               final t = items[i];
               final isCurrent = i == current;
-              return Material(
+              return KeyedSubtree(
                 key: ValueKey('${t.key}#$i'),
-                color: isCurrent ? c.surface : c.bg,
-                child: InkWell(
+                child: Pressable(
                   onTap: () => handler.skipToQueueItem(i),
-                  child: SizedBox(
+                  scale: 0.99,
+                  builder: (context, st) => AnimatedContainer(
+                    duration: Motion.of(context, Motion.fast),
                     height: 56,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 12, right: 4),
-                      child: Row(
-                        children: [
-                          CoverArt(
-                            track: t,
-                            size: 40,
-                            cut: 8,
-                            playing: isCurrent ? playing : null,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.titleSmall!.copyWith(
-                                    fontWeight: isCurrent
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                  ),
+                    margin: const EdgeInsets.symmetric(horizontal: Sp.x2),
+                    padding: const EdgeInsets.only(left: Sp.x2, right: Sp.x1),
+                    decoration: ShapeDecoration(
+                      color: st.hovered
+                          ? Tone.white(0.06)
+                          : (isCurrent ? Tone.white(0.04) : Colors.transparent),
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(Rad.sm),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        CoverArt(
+                          track: t,
+                          size: 40,
+                          radius: 8,
+                          playing: isCurrent ? playing : null,
+                        ),
+                        const SizedBox(width: Sp.x3),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Type.title.copyWith(
+                                  fontSize: 14,
+                                  color: isCurrent ? Tone.accent : Tone.text,
                                 ),
-                                Text(
-                                  t.artist,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.bodySmall,
-                                ),
-                              ],
-                            ),
+                              ),
+                              Text(
+                                t.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Type.small.copyWith(fontSize: 12),
+                              ),
+                            ],
                           ),
-                          Text(
-                            formatDuration(t.duration),
-                            style: context.tt.labelMedium,
-                          ),
-                          IconButton(
-                            tooltip: 'Remover da fila',
-                            iconSize: 18,
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(Icons.close_rounded, color: c.textDim),
-                            onPressed: () => handler.removeQueueItemAt(i),
-                          ),
-                          ReorderableDragStartListener(
-                            index: i,
-                            child: MouseRegion(
-                              cursor: SystemMouseCursors.grab,
-                              child: SizedBox(
-                                width: 32,
-                                height: 40,
-                                child: Icon(
-                                  Icons.drag_handle_rounded,
-                                  color: c.textDim,
-                                ),
+                        ),
+                        Text(formatDuration(t.duration), style: Type.mono),
+                        IconAction(
+                          tooltip: 'Remover da fila',
+                          icon: Icons.close_rounded,
+                          size: 18,
+                          dense: true,
+                          onPressed: () => handler.removeQueueItemAt(i),
+                        ),
+                        ReorderableDragStartListener(
+                          index: i,
+                          child: const MouseRegion(
+                            cursor: SystemMouseCursors.grab,
+                            child: SizedBox(
+                              width: 28,
+                              height: 40,
+                              child: Icon(
+                                Icons.drag_indicator_rounded,
+                                size: 20,
+                                color: Tone.textMute,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -199,34 +214,18 @@ class _LyricsTab extends StatelessWidget {
         final track = handler.currentTrack;
         if (track == null) {
           return const StateMessage(
+            compact: true,
             icon: Icons.lyrics_outlined,
             title: 'Nada tocando',
             message: 'A letra aparece aqui quando você tocar uma música.',
           );
         }
-        return Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: LyricsPanel(
-                  key: ValueKey('lyrics-${track.key}'),
-                  track: track,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => showLyricsEditor(context, track),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Editar letra'),
-                ),
-              ),
-            ),
-          ],
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
+          child: LyricsPanel(
+            key: ValueKey('lyrics-${track.key}'),
+            track: track,
+          ),
         );
       },
     );
@@ -241,7 +240,6 @@ class _PlayingTab extends StatelessWidget {
     final app = AppScope.of(context);
     final handler = app.handler;
     final nav = DesktopScope.of(context);
-    final c = context.rt;
     return StreamBuilder<MediaItem?>(
       stream: handler.mediaItem,
       builder: (context, snap) {
@@ -249,12 +247,13 @@ class _PlayingTab extends StatelessWidget {
         final track = handler.currentTrack;
         if (item == null || track == null) {
           return const StateMessage(
+            compact: true,
             icon: Icons.music_off_outlined,
             title: 'Nada tocando',
             message: 'Escolha uma música na biblioteca.',
           );
         }
-        // "Cores da capa" (Ajustes): o painel ganha um tom tirado da capa, como no celular.
+        // "Tom da capa" (Ajustes): o painel ganha o brilho da capa, em cinza.
         final art = item.artUri;
         final coverFile =
             track.coverPath ??
@@ -264,7 +263,7 @@ class _PlayingTab extends StatelessWidget {
           builder: (context, _) => CoverTint(
             path: app.coverColors ? coverFile : null,
             child: ListView(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(Sp.x5),
               children: [
                 LayoutBuilder(
                   builder: (context, box) {
@@ -276,24 +275,24 @@ class _PlayingTab extends StatelessWidget {
                         key: ValueKey(track.key + (track.coverPath ?? '')),
                         track: track,
                         size: side,
-                        cut: side * 0.14,
+                        radius: Rad.lg,
                       ),
                     );
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Sp.x5),
                 Text(
                   item.title,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: context.tt.headlineSmall,
+                  style: Type.h2,
                 ),
                 const SizedBox(height: 6),
                 _Link(
                   item.artist ?? '',
                   () => nav.openArtist(track.artist),
-                  context.tt.titleMedium!.copyWith(
-                    color: c.textDim,
+                  Type.title.copyWith(
+                    color: Tone.textDim,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -301,16 +300,16 @@ class _PlayingTab extends StatelessWidget {
                 _Link(
                   track.album,
                   () => nav.openAlbum(track.album),
-                  context.tt.bodyMedium!.copyWith(color: c.textDim),
+                  Type.small.copyWith(fontSize: 14),
                 ),
                 if (track.year > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('${track.year}', style: context.dimStyle),
+                    child: Text('${track.year}', style: Type.mono),
                   ),
                 if (app.visualizer)
                   Padding(
-                    padding: const EdgeInsets.only(top: 20),
+                    padding: const EdgeInsets.only(top: Sp.x5),
                     child: StreamBuilder<bool>(
                       stream: handler.playbackState
                           .map((s) => s.playing)
@@ -319,20 +318,24 @@ class _PlayingTab extends StatelessWidget {
                           AudioBars(playing: s.data ?? false, height: 28),
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Sp.x4),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    OutlinedButton.icon(
+                    AppButton(
                       onPressed: () => showEditTrackDialog(context, track),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Editar'),
+                      icon: Icons.edit_outlined,
+                      label: 'Editar',
+                      style: AppButtonStyle.outline,
+                      compact: true,
                     ),
-                    OutlinedButton.icon(
+                    AppButton(
                       onPressed: () => revealInFolder(track),
-                      icon: const Icon(Icons.folder_open_rounded, size: 18),
-                      label: const Text('Mostrar na pasta'),
+                      icon: Icons.folder_open_rounded,
+                      label: 'Mostrar na pasta',
+                      style: AppButtonStyle.outline,
+                      compact: true,
                     ),
                   ],
                 ),
@@ -352,15 +355,18 @@ class _Link extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: SystemMouseCursors.click,
-    child: GestureDetector(
-      onTap: onTap,
-      child: Text(
-        text,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: style,
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    scale: 0.99,
+    focusRadius: Rad.xs,
+    builder: (context, st) => Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: style.copyWith(
+        color: st.hovered ? Tone.text : style.color,
+        decoration: st.hovered ? TextDecoration.underline : null,
+        decorationColor: Tone.textDim,
       ),
     ),
   );

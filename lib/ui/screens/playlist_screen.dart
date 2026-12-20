@@ -1,17 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
-import '../../core/theme.dart';
+import '../../design/design.dart';
 import '../../state/app_controller.dart';
 import '../../state/app_scope.dart';
-import '../widgets/common.dart';
+import '../shell/shell_nav.dart';
+import '../widgets/collection_hero.dart';
+import '../widgets/detail_bar.dart';
+import '../widgets/media.dart';
 import '../widgets/track_row.dart';
 import '../widgets/track_sheets.dart';
 import 'song_picker_screen.dart';
 
 /// Playlist criada pelo usuário.
 void openPlaylist(BuildContext context, String playlistId) {
-  Navigator.of(context).push(
+  ShellNav.push(
+    context,
     MaterialPageRoute<void>(
       builder: (_) => PlaylistScreen(playlistId: playlistId),
     ),
@@ -20,9 +24,10 @@ void openPlaylist(BuildContext context, String playlistId) {
 
 /// Lista automática (favoritas, recentes, mais tocadas...).
 void openAuto(BuildContext context, AutoList list) {
-  Navigator.of(
+  ShellNav.push(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => PlaylistScreen(auto: list)));
+    MaterialPageRoute<void>(builder: (_) => PlaylistScreen(auto: list)),
+  );
 }
 
 /// Uma playlist ([playlistId]) ou uma lista automática ([auto]).
@@ -57,26 +62,14 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     final p = app.playlistById(widget.playlistId!);
     if (p == null) return;
     final nav = Navigator.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Excluir playlist?'),
-        content: Text(
+    final ok = await showConfirm(
+      context,
+      title: 'Excluir playlist?',
+      message:
           '"${p.name}" será removida. As músicas continuam na sua pasta Music.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(d).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(d).pop(true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
+      action: 'Excluir',
     );
-    if (ok == true) {
+    if (ok) {
       await app.deletePlaylist(p.id);
       nav.pop();
     }
@@ -90,7 +83,10 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
       builder: (context, _) {
         final playlist = _isAuto ? null : app.playlistById(widget.playlistId!);
         if (!_isAuto && playlist == null) {
-          return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
+          return Scaffold(
+            appBar: detailBar(context),
+            body: const SizedBox.shrink(),
+          );
         }
         final all = _isAuto
             ? app.autoTracks(widget.auto!)
@@ -113,78 +109,63 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
           Duration.zero,
           (a, t) => a + t.duration,
         );
-        final c = context.rt;
+        final gut = gutterFor(MediaQuery.sizeOf(context).width);
 
-        final header = Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: context.tt.headlineMedium),
-              const SizedBox(height: 4),
-              Text(
-                all.isEmpty
-                    ? 'Sem músicas'
-                    : '${all.length} ${all.length == 1 ? 'música' : 'músicas'}, ${_fmtTotal(total)}',
-                style: context.tt.bodySmall,
+        final header = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CollectionHero(
+              eyebrow: _isAuto ? 'Lista automática' : 'Playlist',
+              title: title,
+              meta: all.isEmpty
+                  ? 'Sem músicas'
+                  : '${all.length} ${all.length == 1 ? 'música' : 'músicas'} · ${_fmtTotal(total)}',
+              cover: (size) => CollectionCover(
+                tracks: all,
+                size: size,
+                icon: _isAuto
+                    ? _autoIcon(widget.auto!)
+                    : Icons.queue_music_rounded,
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  FilledButton.icon(
-                    onPressed: tracks.isEmpty
-                        ? null
-                        : () => app.playAll(tracks),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Reproduzir'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: tracks.isEmpty
-                        ? null
-                        : () => app.playAll(tracks, shuffle: true),
-                    icon: const Icon(Icons.shuffle_rounded),
-                    label: const Text('Aleatório'),
-                  ),
-                  if (!_isAuto)
-                    OutlinedButton.icon(
-                      onPressed: () => openSongPicker(context, playlist!.id),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Adicionar'),
-                    ),
-                ],
-              ),
-              if (all.length > 8) ...[
-                const SizedBox(height: 16),
-                DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: c.surface,
-                    shape: c.cut(14),
-                  ),
-                  child: TextField(
-                    onChanged: (v) => setState(() => _query = v),
-                    decoration: InputDecoration(
-                      hintText: 'Buscar nesta lista',
-                      prefixIcon: Icon(Icons.search_rounded, color: c.textDim),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                  ),
+              actions: [
+                AppButton(
+                  icon: Icons.play_arrow_rounded,
+                  label: 'Reproduzir',
+                  onPressed: tracks.isEmpty ? null : () => app.playAll(tracks),
                 ),
+                AppButton(
+                  icon: Icons.shuffle_rounded,
+                  label: 'Aleatório',
+                  style: AppButtonStyle.outline,
+                  onPressed: tracks.isEmpty
+                      ? null
+                      : () => app.playAll(tracks, shuffle: true),
+                ),
+                if (!_isAuto)
+                  AppIconButton(
+                    icon: Icons.add_rounded,
+                    tooltip: 'Adicionar músicas',
+                    onPressed: () => openSongPicker(context, playlist!.id),
+                  ),
               ],
-              if (all.isNotEmpty && tracks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: Text(
-                    'Nada encontrado para "$_query".',
-                    style: context.tt.bodyMedium,
-                  ),
+            ),
+            if (all.length > 8)
+              Padding(
+                padding: EdgeInsets.fromLTRB(gut, 0, gut, Sp.x3),
+                child: SearchField(
+                  hint: 'Buscar nesta lista',
+                  onChanged: (v) => setState(() => _query = v),
                 ),
-            ],
-          ),
+              ),
+            if (all.isNotEmpty && tracks.isEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(gut, Sp.x6, gut, 0),
+                child: Text(
+                  'Nada encontrado para "$_query".',
+                  style: context.tt.bodyMedium!.copyWith(color: Tone.textDim),
+                ),
+              ),
+          ],
         );
 
         final footer = missing.isEmpty
@@ -201,10 +182,10 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
             children: [
               header,
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                padding: EdgeInsets.fromLTRB(gut, Sp.x4, gut, 0),
                 child: Text(
                   _isAuto ? AppController.autoEmptyHint(widget.auto!) : 'Esta playlist está vazia. Use Adicionar para escolher músicas da biblioteca.',
-                  style: context.tt.bodyMedium!.copyWith(color: c.textDim),
+                  style: context.tt.bodyMedium!.copyWith(color: Tone.textDim),
                 ),
               ),
             ],
@@ -222,6 +203,16 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                   header: header,
                   footer: footer,
                   padding: const EdgeInsets.only(bottom: 24),
+                  buildDefaultDragHandles: false,
+                  proxyDecorator: (child, index, anim) => Material(
+                    color: Tone.s3,
+                    elevation: 0,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(Rad.md),
+                      side: const BorderSide(color: Tone.lineStrong),
+                    ),
+                    child: child,
+                  ),
                   itemCount: tracks.length,
                   onReorderItem: (o, n) =>
                       app.movePlaylistItem(playlist!.id, o, n),
@@ -241,9 +232,12 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                         trailingExtra: ReorderableDragStartListener(
                           index: i,
                           child: const SizedBox(
-                            width: 40,
+                            width: 36,
                             height: 48,
-                            child: Icon(Icons.drag_handle_rounded),
+                            child: Icon(
+                              Icons.drag_indicator_rounded,
+                              color: Tone.textMute,
+                            ),
                           ),
                         ),
                       ),
@@ -254,29 +248,39 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
         }
 
         return Scaffold(
-          appBar: AppBar(
+          appBar: detailBar(
+            context,
             actions: [
               if (!_isAuto)
                 PopupMenuButton<String>(
                   tooltip: 'Mais ações',
+                  icon: const Icon(Icons.more_horiz_rounded),
                   onSelected: (v) => v == 'rename'
                       ? _rename(context, app)
                       : _delete(context, app),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'rename', child: Text('Renomear')),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Excluir playlist'),
+                  itemBuilder: (_) => [
+                    menuItem('rename', 'Renomear', Icons.edit_outlined),
+                    menuItem(
+                      'delete',
+                      'Excluir playlist',
+                      Icons.delete_outline_rounded,
                     ),
                   ],
                 ),
             ],
           ),
-          body: body,
+          body: ContentWidth(max: 960, child: body),
         );
       },
     );
   }
+
+  static IconData _autoIcon(AutoList l) => switch (l) {
+    AutoList.favorites => Icons.favorite_rounded,
+    AutoList.recentlyPlayed => Icons.history_rounded,
+    AutoList.mostPlayed => Icons.trending_up_rounded,
+    AutoList.recentlyAdded => Icons.new_releases_outlined,
+  };
 
   static String _fmtTotal(Duration d) {
     final h = d.inHours;
@@ -305,12 +309,12 @@ class _MissingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.rt;
+    final gut = gutterFor(MediaQuery.sizeOf(context).width);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 12, 4),
+          padding: EdgeInsets.fromLTRB(gut, Sp.x6, Sp.x3, Sp.x1),
           child: Row(
             children: [
               Expanded(
@@ -318,35 +322,53 @@ class _MissingSection extends StatelessWidget {
                   keys.length == 1
                       ? '1 faixa indisponível'
                       : '${keys.length} faixas indisponíveis',
-                  style: context.tt.titleMedium,
+                  style: Type.title,
                 ),
               ),
-              TextButton(onPressed: onRemoveAll, child: const Text('Remover')),
+              AppButton(
+                label: 'Remover',
+                compact: true,
+                style: AppButtonStyle.ghost,
+                onPressed: onRemoveAll,
+              ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text(
+          padding: EdgeInsets.fromLTRB(gut, 0, gut, Sp.x2),
+          child: const Text(
             'Os arquivos não estão na pasta Music. Se voltarem, as faixas reaparecem sozinhas.',
-            style: context.tt.bodySmall!.copyWith(color: c.textDim),
+            style: Type.small,
           ),
         ),
         for (final k in keys)
-          ListTile(
+          Padding(
             key: ValueKey('missing:$k'),
-            leading: Icon(Icons.music_off_outlined, color: c.textDim),
-            title: Text(
-              _nameOf(k),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.textDim),
-            ),
-            subtitle: const Text('Faixa indisponível'),
-            trailing: IconButton(
-              tooltip: 'Remover da playlist',
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => onRemove(k),
+            padding: EdgeInsets.fromLTRB(gut, Sp.x1, Sp.x2, Sp.x1),
+            child: Row(
+              children: [
+                const Icon(Icons.music_off_outlined, color: Tone.textMute),
+                const SizedBox(width: Sp.x3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _nameOf(k),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.title.copyWith(color: Tone.textDim),
+                      ),
+                      const Text('Faixa indisponível', style: Type.small),
+                    ],
+                  ),
+                ),
+                IconAction(
+                  tooltip: 'Remover da playlist',
+                  icon: Icons.close_rounded,
+                  onPressed: () => onRemove(k),
+                ),
+              ],
             ),
           ),
       ],

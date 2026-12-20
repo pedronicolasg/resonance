@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/lyrics.dart';
-import '../../core/theme.dart';
+import '../../design/design.dart';
 import '../../data/track.dart';
 import '../../state/app_scope.dart';
 import 'playback_sheets.dart';
@@ -15,38 +15,24 @@ class LyricsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final c = context.rt;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
         final lyrics = app.lyricsOf(track);
         if (lyrics == null || lyrics.isEmpty) {
-          return Center(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.lyrics_outlined, size: 36, color: c.textDim),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Sem letra para esta música',
-                    style: context.tt.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Importe um arquivo .lrc ou cole o texto. A letra fica salva só neste aparelho.',
-                    textAlign: TextAlign.center,
-                    style: context.tt.bodySmall,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () => showLyricsEditor(context, track),
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('Adicionar letra'),
-                  ),
-                ],
+          return StateMessage(
+            compact: true,
+            icon: Icons.lyrics_outlined,
+            title: 'Sem letra para esta música',
+            message: 'Importe um arquivo .lrc ou cole o texto. A letra fica salva só neste aparelho.',
+            actions: [
+              AppButton(
+                icon: Icons.add_rounded,
+                label: 'Adicionar letra',
+                compact: true,
+                onPressed: () => showLyricsEditor(context, track),
               ),
-            ),
+            ],
           );
         }
         return Stack(
@@ -57,9 +43,11 @@ class LyricsPanel extends StatelessWidget {
             Positioned(
               right: 0,
               bottom: 0,
-              child: IconButton.filledTonal(
+              child: IconAction(
                 tooltip: 'Editar letra',
-                icon: const Icon(Icons.edit_outlined),
+                icon: Icons.edit_outlined,
+                filled: true,
+                color: Tone.text,
                 onPressed: () => showLyricsEditor(context, track),
               ),
             ),
@@ -82,10 +70,7 @@ class _PlainLyrics extends StatelessWidget {
         width: double.infinity,
         child: SelectableText(
           lyrics.lines.map((l) => l.text).join('\n'),
-          style: context.tt.titleMedium!.copyWith(
-            height: 1.6,
-            fontWeight: FontWeight.w600,
-          ),
+          style: Type.h3.copyWith(height: 1.6, fontWeight: FontWeight.w500),
         ),
       ),
     );
@@ -122,7 +107,7 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = index < _keys.length ? _keys[index].currentContext : null;
       if (ctx == null || !mounted) return;
-      final reduce = MediaQuery.disableAnimationsOf(context);
+      final reduce = Motion.reduced(context);
       Scrollable.ensureVisible(
         ctx,
         alignment: 0.4,
@@ -135,7 +120,6 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
   @override
   Widget build(BuildContext context) {
     final handler = AppScope.of(context).handler;
-    final c = context.rt;
     final lines = widget.lyrics.lines;
     return StreamBuilder<Duration>(
       stream: handler.positionStream,
@@ -148,18 +132,22 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (var i = 0; i < lines.length; i++)
-                InkWell(
+                Pressable(
                   key: _keys[i],
                   onTap: () => handler.seek(lines[i].time),
-                  child: Padding(
+                  scale: 0.98,
+                  builder: (context, st) => Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
-                      style: context.tt.titleLarge!.copyWith(
-                        fontWeight: i == active
-                            ? FontWeight.w800
-                            : FontWeight.w600,
-                        color: i == active ? c.text : c.textDim,
+                      duration: Motion.of(context, Motion.base),
+                      curve: Motion.out,
+                      style: Type.h2.copyWith(
+                        fontSize: 26,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                        color: i == active
+                            ? Tone.text
+                            : (st.hovered ? Tone.textDim : Tone.textMute),
                       ),
                       child: Text(lines[i].text.isEmpty ? '·' : lines[i].text),
                     ),
