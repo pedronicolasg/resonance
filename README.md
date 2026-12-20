@@ -42,6 +42,8 @@ Lê somente a pasta `Music`, toca em segundo plano e não tem anúncios nem tele
 
 **Download offline:** link do YouTube para MP3 com tags e capa. Veja [docs/DOWNLOADS.md](docs/DOWNLOADS.md).
 
+**Sincronizar com o celular:** pelo cabo USB (depuração USB), o computador envia as músicas que faltam no celular, sem duplicatas, e junta as playlists dos dois lados, inclusive sozinho ao conectar. Veja [docs/SYNC.md](docs/SYNC.md).
+
 **Android:** widget com controles, atalhos do ícone, Android Auto, layout em duas colunas para tablets e dobráveis, tema escuro/claro/automático e tom tirado da capa.
 
 **Computador:** barra de título própria, tabela de músicas com Ctrl/Shift, bandeja do sistema, instância única e atalhos. Veja [docs/DESKTOP.md](docs/DESKTOP.md).

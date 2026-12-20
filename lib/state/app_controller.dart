@@ -16,6 +16,9 @@ import '../data/track.dart';
 import '../downloads/download_manager.dart';
 import '../downloads/downloaded_library.dart';
 import '../player/resonance_handler.dart';
+import '../sync/sync_inbox.dart';
+import '../sync/sync_plan.dart';
+import '../sync/sync_protocol.dart';
 import 'browse_tree.dart';
 
 enum LibraryStatus { loading, ready, empty, denied, error }
@@ -25,7 +28,7 @@ enum SortMode { title, artist, album }
 /// Listas automáticas, geradas pelo uso (não editáveis).
 enum AutoList { favorites, recentlyAdded, mostPlayed, recentlyPlayed }
 
-class AppController extends ChangeNotifier {
+class AppController extends ChangeNotifier implements SyncLibrary {
   AppController({
     required this.source,
     required this.repository,
@@ -33,6 +36,7 @@ class AppController extends ChangeNotifier {
     required this.handler,
     required this.artwork,
     this.downloads,
+    this.syncInbox,
   }) {
     final manager = downloads;
     if (manager == null) return;
@@ -51,6 +55,17 @@ class AppController extends ChangeNotifier {
   /// "Baixar para ouvir offline"; null onde não existe (computador, testes).
   final DownloadManager? downloads;
 
+  /// Sincronização com o computador por USB (só no celular).
+  final SyncInbox? syncInbox;
+
+  /// Avisos curtos para o usuário (mostrados em uma barra no rodapé).
+  Stream<String> get notices => _notices.stream;
+  final _notices = StreamController<String>.broadcast();
+  @override
+  void notice(String message) {
+    if (!_disposed) _notices.add(message);
+  }
+
   final LibrarySource source;
   final LibraryRepository repository;
   final PreferencesStore prefs;
@@ -61,6 +76,7 @@ class AppController extends ChangeNotifier {
   String? errorMessage;
 
   /// Faixas com as edições do usuário já aplicadas.
+  @override
   List<Track> tracks = const [];
   List<Track> _base = const [];
   Map<String, TrackEdit> edits = {};
@@ -69,6 +85,7 @@ class AppController extends ChangeNotifier {
   SortMode sort = SortMode.title;
   bool favoritesOnly = false;
   Set<String> favorites = {};
+  @override
   List<Playlist> playlists = [];
   Map<String, PlayStat> stats = {};
   ThemeMode themeMode = ThemeMode.system;
@@ -100,6 +117,7 @@ class AppController extends ChangeNotifier {
     edits = prefs.readEdits();
     stats = prefs.readStats();
     _lyrics = prefs.readLyrics();
+    _syncRevision = prefs.readSyncRevision();
     themeMode = _themeFrom(prefs.readTheme());
     lastScan = prefs.readLastScan();
     keepPlaying = prefs.readKeepPlaying();
@@ -128,13 +146,16 @@ class AppController extends ChangeNotifier {
     try {
       manufacturer = await source.manufacturer();
     } catch (_) {}
+    await _publishSyncState(firstRun: true);
     await scan(requestPermission: true);
+    await importSync();
     final action = await source.takeLaunchAction();
     if (action != null) await runLaunchAction(action);
   }
 
   /// Nova verificação da pasta Music (sob demanda, ao abrir, ao voltar ao app
   /// e quando o Android avisa que a mídia mudou).
+  @override
   Future<void> scan({bool requestPermission = false}) async {
     if (_scanning) {
       _rescan = true; // algo pode ter mudado durante a leitura: lê de novo ao terminar
@@ -177,6 +198,7 @@ class AppController extends ChangeNotifier {
 
   /// App voltou ao primeiro plano: atualiza a biblioteca se já faz um tempo.
   Future<void> onResumed() async {
+    unawaited(importSync());
     if (_scanning || status == LibraryStatus.loading) return;
     if (DateTime.now().difference(_lastAutoScan) <
         const Duration(seconds: 20)) {
@@ -210,6 +232,8 @@ class AppController extends ChangeNotifier {
         if (tracks.isNotEmpty) await playAll(visible, shuffle: true);
       case 'resume':
         await handler.play();
+      case 'sync':
+        await importSync();
     }
   }
 
@@ -523,6 +547,88 @@ class AppController extends ChangeNotifier {
   Future<void> _savePlaylists() async {
     notifyListeners();
     await prefs.savePlaylists(playlists);
+    if (syncInbox != null) {
+      _syncRevision++;
+      await prefs.saveSyncRevision(_syncRevision);
+      await _publishSyncState();
+    }
+  }
+
+  /// Troca todas as playlists de uma vez (resultado de uma sincronização).
+  @override
+  Future<void> replacePlaylists(List<Playlist> list) async {
+    playlists = List.of(list);
+    await _savePlaylists();
+  }
+
+  // ------------------------------------------------- sincronização por USB
+
+  int _syncRevision = 0;
+  bool _importing = false;
+
+  Future<void> _publishSyncState({bool firstRun = false}) async {
+    final inbox = syncInbox;
+    if (inbox == null) return;
+    if (firstRun && _syncRevision == 0) {
+      _syncRevision = 1;
+      await prefs.saveSyncRevision(_syncRevision);
+    }
+    try {
+      await inbox.publish(
+        PhoneState(revision: _syncRevision, playlists: playlists),
+      );
+    } catch (_) {
+      // sem a pasta do app (armazenamento indisponível): o computador tenta depois
+    }
+  }
+
+  /// Aplica o que o computador deixou na pasta de sincronização, se houver.
+  Future<void> importSync() async {
+    final inbox = syncInbox;
+    if (inbox == null || _importing) return;
+    _importing = true;
+    try {
+      final incoming = await inbox.readIncoming();
+      if (incoming == null) return;
+      if (incoming.syncId == prefs.readSyncLastId()) {
+        await inbox.clearIncoming(); // já aplicado (a remoção falhou antes)
+        return;
+      }
+      if (incoming.scan.isNotEmpty) {
+        try {
+          await inbox.scanFiles(incoming.scan);
+        } catch (_) {
+          // o sistema indexa sozinho em seguida
+        }
+      }
+      final exact = incoming.baseRevision == _syncRevision;
+      playlists = exact
+          ? List.of(incoming.playlists)
+          : addOnlyMerge(playlists, incoming.playlists);
+      await _savePlaylists();
+      await inbox.writeResult(
+        SyncResult(
+          syncId: incoming.syncId,
+          status: exact ? SyncResult.applied : SyncResult.merged,
+          revision: _syncRevision,
+        ),
+      );
+      await prefs.saveSyncLastId(incoming.syncId);
+      await inbox.clearIncoming();
+      final added = incoming.added;
+      notice(
+        added == 0
+            ? 'Sincronizado com o computador'
+            : added == 1
+            ? 'Sincronizado com o computador: 1 música nova'
+            : 'Sincronizado com o computador: $added músicas novas',
+      );
+      if (added > 0) await scan();
+    } catch (_) {
+      // pedido fica para a próxima vez que o app abrir
+    } finally {
+      _importing = false;
+    }
   }
 
   // ------------------------------------------------------- edição de faixas
@@ -719,6 +825,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _changeTimer?.cancel();
+    _notices.close();
     super.dispose();
   }
 }

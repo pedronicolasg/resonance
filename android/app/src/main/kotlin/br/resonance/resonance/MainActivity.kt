@@ -1,12 +1,16 @@
 package br.resonance.resonance
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -22,7 +26,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Ponte nativa da biblioteca. REGRA CRÍTICA: só é consultado o volume primário
@@ -55,7 +61,20 @@ class MainActivity : AudioServiceActivity() {
     private fun actionFor(intent: Intent?): String? = when (intent?.action) {
         "br.resonance.action.SHUFFLE" -> "shuffle"
         "br.resonance.action.RESUME" -> "resume"
+        syncAction -> "sync"
         else -> null
+    }
+
+    // Sincronização por USB: o computador (adb) deixa um pedido na pasta própria do
+    // app e avisa com este broadcast. O Dart lê o pedido; o resultado 1 diz ao
+    // computador que o app estava aberto e recebeu o aviso.
+    private val syncAction = "br.resonance.action.SYNC"
+    private val syncReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val ch = channel ?: return
+            ch.invokeMethod("launchAction", "sync")
+            if (isOrderedBroadcast) resultCode = 1
+        }
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -63,6 +82,9 @@ class MainActivity : AudioServiceActivity() {
         launchAction = actionFor(intent)
         contentResolver.registerContentObserver(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaObserver
+        )
+        ContextCompat.registerReceiver(
+            this, syncReceiver, IntentFilter(syncAction), ContextCompat.RECEIVER_EXPORTED
         )
     }
 
@@ -74,6 +96,11 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(mediaObserver)
+        try {
+            unregisterReceiver(syncReceiver)
+        } catch (e: IllegalArgumentException) {
+            // não registrado
+        }
         super.onDestroy()
     }
 
@@ -172,6 +199,10 @@ class MainActivity : AudioServiceActivity() {
                     "hasPermission" -> result.success(granted(audioPermission()))
                     "requestPermission" -> requestPermission(result)
                     "queryMusic" -> runAsync(result) { queryMusic() }
+                    "scanFiles" -> {
+                        val paths = call.argument<List<String>>("paths") ?: emptyList()
+                        runAsync(result) { scanFiles(paths) }
+                    }
                     "artwork" -> {
                         val id = (call.argument<Number>("id"))?.toLong()
                         if (id == null) result.success(null)
@@ -377,6 +408,25 @@ class MainActivity : AudioServiceActivity() {
             }
         }
         return out
+    }
+
+    /**
+     * Pede ao sistema que indexe já os arquivos que o computador acabou de enviar.
+     * Só aceita caminhos dentro de Music/ (a mesma regra da leitura da biblioteca).
+     */
+    private fun scanFiles(relativePaths: List<String>): Int {
+        val root = Environment.getExternalStorageDirectory()
+        val files = relativePaths.filter { rel ->
+            val parts = rel.split('/').filter { it.isNotEmpty() }
+            parts.size >= 2 && parts.first() == "Music" && parts.none { it == ".." || it == "." }
+        }.map { File(root, it).absolutePath }
+        if (files.isEmpty()) return 0
+        val latch = CountDownLatch(files.size)
+        MediaScannerConnection.scanFile(applicationContext, files.toTypedArray(), null) { _, _ ->
+            latch.countDown()
+        }
+        latch.await(60, TimeUnit.SECONDS)
+        return files.size
     }
 
     /** Copia a imagem escolhida (redimensionada, JPEG) para filesDir/covers. */

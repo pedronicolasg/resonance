@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,8 @@ import 'package:resonance/data/preferences_store.dart';
 import 'package:resonance/desktop/window_host.dart';
 import 'package:resonance/player/resonance_handler.dart';
 import 'package:resonance/state/app_controller.dart';
+import 'package:resonance/sync/adb.dart';
+import 'package:resonance/sync/phone_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
@@ -25,6 +29,7 @@ Future<DesktopRig> pumpDesktop(
   int tracks = 30,
   Size size = const Size(1280, 800),
   Map<String, Object> prefsValues = const {},
+  PhoneSync Function(AppController app)? phoneSync,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -57,7 +62,9 @@ Future<DesktopRig> pumpDesktop(
     artwork: NoArtwork(),
   );
   final host = NoopWindowHost();
-  await tester.pumpWidget(ResonanceApp(controller: app, host: host));
+  await tester.pumpWidget(
+    ResonanceApp(controller: app, host: host, phoneSync: phoneSync?.call(app)),
+  );
   await tester.pump(const Duration(milliseconds: 600));
   return DesktopRig(app, handler, engine, host);
 }
@@ -454,6 +461,41 @@ void main() {
     },
   );
 
+  testWidgets('ajustes: celular por USB mostra a situação e sincroniza', (
+    tester,
+  ) async {
+    final adb = _ListAdb();
+    final rig = await pumpDesktop(
+      tester,
+      size: const Size(960, 600),
+      phoneSync: (app) => PhoneSync(
+        app: app,
+        musicDir: Directory.systemTemp,
+        stateDir: Directory.systemTemp,
+        adbProvider: ({required download, required onNote}) async => adb,
+      ),
+    );
+    await tester.tap(find.text('Ajustes'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(
+      find.text('Celular (USB)'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Nenhum celular conectado'), findsOneWidget);
+    expect(find.text('Sincronizar automaticamente'), findsOneWidget);
+    expect(find.text('Trazer músicas do celular'), findsOneWidget);
+
+    adb.list = [const AdbDevice('X1', 'unauthorized', model: 'Moto_G')];
+    await tester.tap(find.text('Sincronizar agora'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Aguardando autorização'), findsOneWidget);
+    expect(find.textContaining('Aceite o pedido'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await finishDesktop(tester, rig);
+  });
+
   testWidgets('tema claro e janela mínima 960x600 não estouram o layout', (
     tester,
   ) async {
@@ -532,4 +574,17 @@ void main() {
     await handler.dispose();
     await tester.pumpWidget(const SizedBox());
   });
+}
+
+/// adb sem celular de verdade: só responde a lista de aparelhos.
+class _ListAdb implements Adb {
+  List<AdbDevice> list = const [];
+  @override
+  Future<List<AdbDevice>> devices() async => list;
+  @override
+  Future<String> shell(String serial, String command) async => '';
+  @override
+  Future<void> push(String serial, String local, String remote) async {}
+  @override
+  Future<void> pull(String serial, String remote, String local) async {}
 }

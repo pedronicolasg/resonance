@@ -8,15 +8,24 @@ import 'desktop/desktop_shell.dart';
 import 'desktop/window_host.dart';
 import 'state/app_controller.dart';
 import 'state/app_scope.dart';
+import 'sync/phone_sync.dart';
 import 'ui/screens/shell_screen.dart';
 import 'ui/screens/splash_screen.dart';
 
 class ResonanceApp extends StatefulWidget {
   /// Com [host] o app abre a interface de computador (janela, bandeja, teclado);
   /// sem ele, a interface de celular/tablet.
-  const ResonanceApp({super.key, required this.controller, this.host});
+  const ResonanceApp({
+    super.key,
+    required this.controller,
+    this.host,
+    this.phoneSync,
+  });
   final AppController controller;
   final WindowHost? host;
+
+  /// Sincronização com o celular por USB (só no computador).
+  final PhoneSync? phoneSync;
 
   @override
   State<ResonanceApp> createState() => _ResonanceAppState();
@@ -28,6 +37,7 @@ class _ResonanceAppState extends State<ResonanceApp>
   late bool _splash = widget.host == null;
   Timer? _timer;
   StreamSubscription<String>? _errors;
+  StreamSubscription<String>? _notices;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -45,13 +55,16 @@ class _ResonanceAppState extends State<ResonanceApp>
         if (mounted) setState(() => _splash = false);
       });
     }
-    _errors = widget.controller.handler.errors.listen((msg) {
+    void show(String msg) {
       _messenger.currentState
         ?..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(content: Text(msg), duration: const Duration(seconds: 5)),
         );
-    });
+    }
+
+    _errors = widget.controller.handler.errors.listen(show);
+    _notices = widget.controller.notices.listen(show);
   }
 
   @override
@@ -59,6 +72,7 @@ class _ResonanceAppState extends State<ResonanceApp>
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _errors?.cancel();
+    _notices?.cancel();
     super.dispose();
   }
 
@@ -92,7 +106,7 @@ class _ResonanceAppState extends State<ResonanceApp>
             );
           },
           home: host != null
-              ? DesktopShell(host: host)
+              ? DesktopShell(host: host, phoneSync: widget.phoneSync)
               : AnimatedSwitcher(
                   duration: const Duration(milliseconds: 400),
                   child: _splash

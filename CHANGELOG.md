@@ -5,6 +5,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ## [Não lançado]
 
 ### Adicionado
+- **Sincronização com o celular por USB** (depuração USB): o app de computador envia ao celular só as músicas que ele não tem (sem duplicatas, mesmo com outro nome ou pasta), junta as playlists dos dois lados e, se você quiser, traz as músicas que só estão no celular. Pode rodar sozinha ao conectar o cabo. Veja [docs/SYNC.md](docs/SYNC.md).
 - Android, Windows, Linux e macOS: **Baixar para ouvir offline** (link do YouTube para MP3 192 kbps com tags e capa), com progresso, cancelamento, nova tentativa e escolha opcional de playlist.
 - Download de playlists inteiras do YouTube, com contagem de faixas; as que falham são puladas.
 - Capas das músicas baixadas quadradas e com qualidade bem maior (até 720×720). Quem já foi baixada precisa ser baixada de novo pelo link do vídeo para ganhar a capa nova.

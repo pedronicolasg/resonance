@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../data/music_scope.dart';
 import '../state/app_controller.dart';
 import '../state/app_scope.dart';
+import '../sync/phone_sync.dart';
 import '../ui/screens/settings_screen.dart' show appCreator, appVersion;
 import 'desktop_dialogs.dart';
 import 'desktop_nav.dart';
@@ -18,6 +19,7 @@ class DesktopSettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final host = DesktopScope.hostOf(context);
+    final phoneSync = DesktopScope.phoneSyncOf(context);
     final mac =
         isDesktopPlatform && Theme.of(context).platform == TargetPlatform.macOS;
     final mod = mac ? '⌘' : 'Ctrl';
@@ -152,6 +154,7 @@ class DesktopSettingsView extends StatelessWidget {
                             ),
                     ),
                   ]),
+                  if (phoneSync != null) _PhoneSyncSection(sync: phoneSync),
                   _Section('Atalhos de teclado', [
                     for (final (keys, what) in [
                       ('Espaço', 'Reproduzir ou pausar'),
@@ -414,6 +417,116 @@ class _StartupRowState extends State<_StartupRow> {
         value: _enabled ?? false,
         onChanged: _enabled == null ? null : _set,
       ),
+    );
+  }
+}
+
+/// Sincronização com o celular pela depuração USB.
+class _PhoneSyncSection extends StatefulWidget {
+  const _PhoneSyncSection({required this.sync});
+  final PhoneSync sync;
+
+  @override
+  State<_PhoneSyncSection> createState() => _PhoneSyncSectionState();
+}
+
+class _PhoneSyncSectionState extends State<_PhoneSyncSection> {
+  @override
+  void initState() {
+    super.initState();
+    // Mostra a situação atual sem baixar nada (o adb só é baixado ao sincronizar).
+    if (!widget.sync.syncing) widget.sync.refresh();
+  }
+
+  (String, String) _status(PhoneSync s) {
+    final name = s.device?.label ?? 'celular';
+    return switch (s.link) {
+      PhoneLink.ready => (
+        'Conectado: $name',
+        s.lastReport?.summary ?? 'Pronto para sincronizar.',
+      ),
+      PhoneLink.unauthorized => (
+        'Aguardando autorização',
+        'Desbloqueie o celular e toque em Permitir no pedido de depuração USB.',
+      ),
+      PhoneLink.offline => (
+        'O celular não respondeu',
+        'Desconecte e conecte o cabo de novo.',
+      ),
+      PhoneLink.notInstalled => (
+        'Resonance não instalado em $name',
+        'Instale o app no celular para sincronizar.',
+      ),
+      PhoneLink.noAdb => (
+        'Nenhum celular conectado',
+        'Na primeira sincronização o RESONANCE baixa o adb (ferramenta oficial do Android).',
+      ),
+      _ => (
+        'Nenhum celular conectado',
+        'Conecte o cabo USB com a Depuração USB ligada (Opções do desenvolvedor do Android).',
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.sync;
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        final (title, description) = _status(s);
+        return _Section('Celular (USB)', [
+          if (s.syncing)
+            _Row(
+              title: s.note ?? 'Sincronizando…',
+              description: s.device?.label,
+              control: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 160,
+                    child: LinearProgressIndicator(value: s.progress),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton(
+                    onPressed: s.cancel,
+                    child: const Text('Cancelar'),
+                  ),
+                ],
+              ),
+            )
+          else
+            _Row(
+              title: title,
+              description: s.error == null
+                  ? description
+                  : '${s.error}\n$description',
+              control: FilledButton(
+                onPressed: s.syncNow,
+                child: const Text('Sincronizar agora'),
+              ),
+            ),
+          _Row(
+            title: 'Sincronizar automaticamente',
+            description: 'Ao conectar o celular e de novo quando algo mudar com ele conectado.',
+            control: Switch(value: s.autoSync, onChanged: s.setAutoSync),
+          ),
+          _Row(
+            title: 'Trazer músicas do celular',
+            description:
+                'As músicas que só estão no celular também vêm para $musicDisplayPath.',
+            control: Switch(
+              value: s.pullFromPhone,
+              onChanged: s.setPullFromPhone,
+            ),
+          ),
+          _Row(
+            title: 'Como funciona',
+            description: 'Só vai o que falta: uma música que o celular já tem, mesmo com outro nome ou em outra pasta, não é copiada de novo. As playlists são juntadas nos dois lados e nenhum arquivo é apagado.',
+            control: const SizedBox.shrink(),
+          ),
+        ]);
+      },
     );
   }
 }

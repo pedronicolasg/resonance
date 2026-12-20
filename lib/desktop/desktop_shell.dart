@@ -5,6 +5,7 @@ import 'package:window_manager/window_manager.dart' show DragToResizeArea;
 import '../core/platform.dart';
 import '../core/theme.dart';
 import '../state/app_scope.dart';
+import '../sync/phone_sync.dart';
 import 'desktop_chrome.dart';
 import 'desktop_nav.dart';
 import 'desktop_panels.dart';
@@ -65,8 +66,9 @@ class _Act<T extends Intent> extends Action<T> {
 
 /// Janela principal do app de computador: título, navegação, conteúdo, painel e player.
 class DesktopShell extends StatefulWidget {
-  const DesktopShell({super.key, required this.host});
+  const DesktopShell({super.key, required this.host, this.phoneSync});
   final WindowHost host;
+  final PhoneSync? phoneSync;
 
   @override
   State<DesktopShell> createState() => _DesktopShellState();
@@ -163,6 +165,7 @@ class _DesktopShellState extends State<DesktopShell> {
     return DesktopScope(
       nav: nav,
       host: widget.host,
+      phoneSync: widget.phoneSync,
       child: Shortcuts(
         shortcuts: _shortcuts(mac),
         child: Actions(

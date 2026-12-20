@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../state/app_controller.dart';
+import '../sync/phone_sync.dart';
 import 'window_host.dart';
 
 enum DesktopPage {
@@ -124,14 +125,19 @@ class DesktopScope extends InheritedNotifier<DesktopNav> {
     super.key,
     required DesktopNav nav,
     required this.host,
+    this.phoneSync,
     required super.child,
   }) : super(notifier: nav);
 
   final WindowHost host;
+  final PhoneSync? phoneSync;
 
   static DesktopNav of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DesktopScope>()!.notifier!;
 
   static WindowHost hostOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<DesktopScope>()!.host;
+
+  static PhoneSync? phoneSyncOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<DesktopScope>()?.phoneSync;
 }

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
@@ -25,6 +27,9 @@ import 'player/media_kit_engine.dart';
 import 'player/player_engine.dart';
 import 'player/resonance_handler.dart';
 import 'state/app_controller.dart';
+import 'sync/adb.dart';
+import 'sync/phone_sync.dart';
+import 'sync/sync_inbox.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -68,6 +73,16 @@ Future<void> _runMobile() async {
           coverDir: '${cache.path}/download_art',
         );
 
+  // Sincronização com o computador por USB: troca de arquivos na pasta própria do app.
+  const library = MethodChannel('br.resonance/library');
+  final inbox = external == null
+      ? null
+      : SyncInbox(
+          '${external.path}/sync',
+          scanFiles: (paths) =>
+              library.invokeMethod('scanFiles', {'paths': paths}),
+        );
+
   runApp(
     ResonanceApp(
       controller: AppController(
@@ -77,6 +92,7 @@ Future<void> _runMobile() async {
         handler: handler,
         artwork: artwork,
         downloads: downloads,
+        syncInbox: inbox,
       ),
     ),
   );
@@ -135,5 +151,24 @@ Future<void> _runDesktop(List<String> args) async {
     artwork: artwork,
   );
   await host.attach(controller);
-  runApp(ResonanceApp(controller: controller, host: host));
+
+  // Sincronização com o celular pela depuração USB (adb).
+  final tools = DesktopTools(p.join(support.path, 'tools'));
+  final phoneSync = PhoneSync(
+    app: controller,
+    musicDir: source.musicDir,
+    stateDir: Directory(p.join(support.path, 'phone_sync')),
+    adbProvider: ({required download, required onNote}) async {
+      final exe = download
+          ? await tools.ensureAdb(onNote: onNote, cancelled: () => false)
+          : tools.findAdb();
+      if (exe == null) throw const AdbException('adb não encontrado.');
+      return ProcessAdb(exe);
+    },
+  );
+  unawaited(phoneSync.start());
+
+  runApp(
+    ResonanceApp(controller: controller, host: host, phoneSync: phoneSync),
+  );
 }

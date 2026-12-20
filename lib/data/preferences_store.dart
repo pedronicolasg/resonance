@@ -65,6 +65,18 @@ class PreferencesStore implements PlaybackPersistence {
   static const _kVolume = 'volume';
   static const _kSidebar = 'desktopPanel';
 
+  static const _kSyncRevision = 'syncRevision';
+
+  /// Revisão das playlists publicada para a sincronização com o computador (0 = nunca).
+  int readSyncRevision() => _prefs.getInt(_kSyncRevision) ?? 0;
+  Future<void> saveSyncRevision(int v) => _prefs.setInt(_kSyncRevision, v);
+
+  static const _kSyncLastId = 'syncLastId';
+
+  /// Último pedido de sincronização aplicado (para nunca aplicar o mesmo duas vezes).
+  String readSyncLastId() => _prefs.getString(_kSyncLastId) ?? '';
+  Future<void> saveSyncLastId(String v) => _prefs.setString(_kSyncLastId, v);
+
   double readVolume() => (_prefs.getDouble(_kVolume) ?? 1.0).clamp(0.0, 1.0);
   Future<void> saveVolume(double v) => _prefs.setDouble(_kVolume, v);
 
