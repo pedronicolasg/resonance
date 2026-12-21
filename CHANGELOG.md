@@ -2,21 +2,31 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
-## [Não lançado]
+## [2.3.0] - 2026-12-20
 
 ### Adicionado
-- **Sincronização com o celular por USB** (depuração USB): o app de computador envia ao celular só as músicas que ele não tem (sem duplicatas, mesmo com outro nome ou pasta), junta as playlists dos dois lados e, se você quiser, traz as músicas que só estão no celular. Pode rodar sozinha ao conectar o cabo. Veja [docs/SYNC.md](docs/SYNC.md).
+- **Cache de capas por álbum e pré-carregamento da próxima capa**: as músicas de um álbum reaproveitam a capa já extraída, a capa conhecida aparece no primeiro quadro (sem piscar) e a da próxima música da fila é preparada antes da troca.
+- **Download em segundo plano**: ao baixar, o popup se fecha e um ícone de música com anel de progresso flutua sobre o app (arrastável; tocar abre os detalhes). O resultado é avisado por mensagem e, fora do app, por notificação.
+- **Sincronização com o celular por USB** (depuração USB), absoluta e completa: leva músicas, playlists, favoritas, estatísticas de reprodução, edições de metadados, capas personalizadas e letras, e pode rodar sozinha ao conectar o cabo. Veja [docs/SYNC.md](docs/SYNC.md).
 - Android, Windows, Linux e macOS: **Baixar para ouvir offline** (link do YouTube para MP3 192 kbps com tags e capa), com progresso, cancelamento, nova tentativa e escolha opcional de playlist.
 - Download de playlists inteiras do YouTube, com contagem de faixas; as que falham são puladas.
 - Capas das músicas baixadas quadradas e com qualidade bem maior (até 720×720). Quem já foi baixada precisa ser baixada de novo pelo link do vídeo para ganhar a capa nova.
 
 ### Alterado
+- **Playlists, favoritas, estatísticas, edições e letras agora ficam em SQLite** (celular e computador). Na primeira abertura da versão nova o formato antigo (JSON) é migrado por inteiro e apagado.
+- **Sincronização absoluta, no sentido escolhido** (computador → celular ou celular → computador): o destino fica exatamente igual à origem. O que já é igual não é copiado de novo; o que a origem não tem é apagado do destino, com confirmação antes de apagar. Exige o app novo nos dois lados.
+- A tela Tocando agora (celular e computador) se veste com as **cores da capa** (degradê, brilho atrás da capa, barra de progresso e barras animadas); capas em preto e branco ganham um cinza mais presente. "Tom da capa" passa a vir ligado.
+- No computador, as playlists da lateral mostram as capas das primeiras músicas, como no celular.
+- Android: o download continua mesmo se o app for removido dos recentes.
 - **Nova interface, só no tema escuro**: preto, branco e um único violeta (#8C7BFF) para o que está vivo (faixa tocando, progresso, seleção e foco). Fonte Geist embutida, cantos contínuos, sistema de design único em `lib/design` e animações que respeitam "reduzir movimento".
 - Nova tela **Início** (celular e computador), montada com o histórico e a biblioteca reais.
 - **Player compacto sempre visível**: no celular e no tablet ele fica acima da navegação em todas as telas, inclusive álbuns, playlists e fila (as telas de detalhe abrem num navegador interno); no computador continua ancorado na base. O player expandido abre com a capa "voando" do compacto e fecha arrastando para baixo.
 - Layouts por largura: navegação inferior no celular, trilho lateral no tablet, barra lateral que vira só ícones em janelas estreitas no computador.
 - Removidos os temas claro e automático (e a opção em Ajustes). "Cores da capa" virou "Tom da capa" e acompanha só o brilho da capa, em cinza.
 - O app Android passa a declarar a permissão `INTERNET`, usada só pelos downloads.
+
+### Corrigido
+- Capas da mesma coleção sendo extraídas uma a uma, e a arte padrão piscando antes de a capa aparecer.
 
 ## [2.2.0] - 2026-11-20
 

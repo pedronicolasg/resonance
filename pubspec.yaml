@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # Mantenha a versão igual a appVersion em lib/ui/screens/settings_screen.dart
 # (há um teste que confere). O número depois do + é o versionCode do Android.
-version: 2.2.0+4
+version: 2.3.0+5
 
 environment:
   sdk: ^3.14.0

@@ -40,11 +40,11 @@ Lê somente a pasta `Music`, toca em segundo plano e não tem anúncios nem tele
 - Listas automáticas: Favoritas, Tocadas recentemente, Mais tocadas e Adicionadas recentemente.
 - Letras: importe um `.lrc` sincronizado ou cole o texto.
 
-**Download offline:** link do YouTube para MP3 com tags e capa. Veja [docs/DOWNLOADS.md](docs/DOWNLOADS.md).
+**Download offline:** link do YouTube para MP3 com tags e capa, em segundo plano (um ícone com o progresso flutua sobre o app e o download segue mesmo com o app fechado). Veja [docs/DOWNLOADS.md](docs/DOWNLOADS.md).
 
-**Sincronizar com o celular:** pelo cabo USB (depuração USB), o computador envia as músicas que faltam no celular, sem duplicatas, e junta as playlists dos dois lados, inclusive sozinho ao conectar. Veja [docs/SYNC.md](docs/SYNC.md).
+**Sincronizar com o celular:** pelo cabo USB (depuração USB), de forma absoluta e no sentido que você escolher: o destino fica idêntico à origem (músicas, playlists, favoritas, estatísticas, letras, capas personalizadas e edições), copiando só o que é diferente e podendo rodar sozinho ao conectar. Veja [docs/SYNC.md](docs/SYNC.md).
 
-**Android:** widget com controles, atalhos do ícone, Android Auto, layout em duas colunas para tablets e dobráveis, tema escuro e tom da capa em cinza.
+**Android:** widget com controles, atalhos do ícone, Android Auto, layout em duas colunas para tablets e dobráveis, tema escuro e a tela Tocando agora vestida com as cores da capa.
 
 **Computador:** barra de título própria, tabela de músicas com Ctrl/Shift, bandeja do sistema, instância única e atalhos. Veja [docs/DESKTOP.md](docs/DESKTOP.md).
 
@@ -55,7 +55,7 @@ Lê somente a pasta `Music`, toca em segundo plano e não tem anúncios nem tele
 | Só a pasta `Music/` (mais as baixadas pelo app) | Consulta ao MediaStore restrita a `external_primary` e `RELATIVE_PATH LIKE 'Music/%'`, revalidada no Dart (`lib/data/music_scope.dart`). |
 | Sem `MANAGE_EXTERNAL_STORAGE` | Só `READ_MEDIA_AUDIO` (ou `READ_EXTERNAL_STORAGE` até o Android 12). |
 | Internet só para baixar | A permissão `INTERNET` é usada apenas por "Baixar para ouvir offline". Sem anúncios nem telemetria. |
-| Arquivos intocados | Edições, playlists, letras e contadores ficam no armazenamento privado do app. |
+| Arquivos intocados | Edições, playlists, letras e contadores ficam no armazenamento privado do app (banco SQLite). |
 
 Sob essa regra o app não lê um `.lrc` ao lado da música; a letra é importada pelo seletor de arquivos do sistema (o texto é guardado no app) ou colada.
 
@@ -64,7 +64,7 @@ Sob essa regra o app não lê um `.lrc` ao lado da música; a letra é importada
 ```
 lib/
   core/      formatadores, letras (LRC), presets de EQ, cor da capa
-  data/      Track, modelos, fontes de biblioteca (MediaStore e pasta), preferências
+  data/      Track, modelos, fontes de biblioteca (MediaStore e pasta), preferências, banco SQLite
   player/    PlayerEngine (abstração), JustAudioEngine, MediaKitEngine, fila, ResonanceHandler
   state/     AppController (estado do app), árvore do Android Auto
   downloads/ extração de áudio, gerenciador e ferramentas de download
@@ -114,11 +114,6 @@ Os testes cobrem fila, handler (com motor falso), biblioteca, playlists, ediçõ
 - Em aparelhos Xiaomi, a economia de bateria pode interromper a música com a tela apagada; há um atalho nos Ajustes.
 - Android Auto exige instalar o app por uma loja ou ativar o modo desenvolvedor do Android Auto.
 - Limitações do desktop em [docs/DESKTOP.md](docs/DESKTOP.md#limitações).
-
-## Roadmap
-
-- Migrar playlists e estatísticas para SQLite se as bibliotecas ficarem muito grandes.
-- Cache de capas por álbum e pré-carregamento da próxima capa.
 
 ## Contribuindo
 
