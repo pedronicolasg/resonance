@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:resonance/data/app_database.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/data/models.dart';
 import 'package:resonance/data/preferences_store.dart';
@@ -12,6 +13,7 @@ void main() {
   late FakeLibrarySource source;
   late AppController app;
   late FakeEngine engine;
+  late AppDatabase db;
 
   Future<AppController> build() async {
     final prefs = await PreferencesStore.open();
@@ -26,6 +28,7 @@ void main() {
       source: source,
       repository: LibraryRepository(source),
       prefs: prefs,
+      data: db,
       handler: handler,
       artwork: NoArtwork(),
     );
@@ -35,13 +38,14 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    db = await openTestDb();
     source = FakeLibrarySource(
       raw: [rawTrack(1), rawTrack(2), rawTrack(3), rawTrack(4)],
     );
     app = await build();
   });
 
-  group('Playlists (JSON local)', () {
+  group('Playlists (SQLite)', () {
     test('criar, adicionar sem duplicar, reordenar e remover', () async {
       final p = await app.createPlaylist('  Treino  ');
       expect(p.name, 'Treino');
@@ -62,13 +66,12 @@ void main() {
       expect(app.tracksOf(app.playlistById(p.id)!).map((t) => t.id), [3, 1]);
     });
 
-    test('persistem em JSON e sobrevivem à reabertura', () async {
+    test('persistem no banco e sobrevivem à reabertura', () async {
       final p = await app.createPlaylist('Noite');
       await app.addToPlaylist(p.id, ['Music/faixa4.mp3']);
       await app.renamePlaylist(p.id, 'Madrugada');
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('playlists'), contains('Madrugada'));
+      expect((await db.loadAll()).playlists.single.name, 'Madrugada');
 
       final reopened = await build();
       expect(reopened.playlists.single.name, 'Madrugada');
@@ -76,7 +79,7 @@ void main() {
     });
 
     test(
-      'faixa removida da pasta some da lista, mas continua no JSON',
+      'faixa removida da pasta some da lista, mas continua no banco',
       () async {
         final p = await app.createPlaylist(
           'Mix',

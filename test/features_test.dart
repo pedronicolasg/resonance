@@ -7,6 +7,7 @@ import 'package:resonance/core/cover_color.dart';
 import 'package:resonance/core/eq_presets.dart';
 import 'package:resonance/core/lyrics.dart';
 import 'package:resonance/data/collections.dart';
+import 'package:resonance/data/app_database.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/data/models.dart';
 import 'package:resonance/data/preferences_store.dart';
@@ -195,6 +196,7 @@ void main() {
     late FakeLibrarySource source;
     late AppController app;
     late FakeEngine engine;
+    late AppDatabase testDb;
 
     Future<AppController> build() async {
       final prefs = await PreferencesStore.open();
@@ -209,6 +211,7 @@ void main() {
         source: source,
         repository: LibraryRepository(source),
         prefs: prefs,
+        data: testDb,
         handler: handler,
         artwork: NoArtwork(),
       );
@@ -218,6 +221,7 @@ void main() {
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
+      testDb = await openTestDb();
       source = FakeLibrarySource(
         raw: [
           rawTrack(
@@ -280,8 +284,7 @@ void main() {
       expect(app.autoTracks(AutoList.recentlyPlayed).first.title, 'Gama');
       expect(app.stats['Music/faixa3.mp3']!.plays, 2);
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('playStats'), contains('faixa3'));
+      expect((await testDb.loadAll()).stats['Music/faixa3.mp3']!.plays, 2);
       // reabrir o app mantém o histórico
       final again = await build();
       expect(again.stats['Music/faixa3.mp3']!.plays, 2);
@@ -361,8 +364,7 @@ void main() {
         expect(await app.importLyrics(t.key), isTrue);
         expect(app.lyricsOf(t)!.synced, isFalse);
 
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('lyrics'), contains('só texto'));
+        expect((await testDb.loadAll()).lyrics[t.key], contains('só texto'));
 
         source.lyricsToPick = null;
         expect(
@@ -468,6 +470,7 @@ void main() {
         source: source,
         repository: LibraryRepository(source),
         prefs: prefs,
+        data: await openTestDb(),
         handler: handler,
         artwork: NoArtwork(),
       );

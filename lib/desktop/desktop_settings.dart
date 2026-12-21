@@ -397,6 +397,20 @@ class _PhoneSyncSectionState extends State<_PhoneSyncSection> {
     if (!widget.sync.syncing) widget.sync.refresh();
   }
 
+  static String _size(int bytes) => bytes >= 1 << 30
+      ? '${(bytes / (1 << 30)).toStringAsFixed(1)} GB'
+      : '${(bytes / (1 << 20)).toStringAsFixed(0)} MB';
+
+  static String _confirmText(SyncPlan plan) {
+    final n = plan.removals;
+    final names = plan.removalSample.join(', ');
+    return '${n == 1 ? '1 música será apagada' : '$n músicas serão apagadas'} d${plan.destination} '
+        'por não existirem no ${plan.origin} ($names${n > 5 ? ' e mais ${n - 5}' : ''}). '
+        '${plan.copies > 0 ? 'Também serão copiadas ${plan.copies} (${_size(plan.bytes)}). ' : ''}'
+        'Playlists, favoritas, estatísticas, letras, capas e edições também ficam iguais ao ${plan.origin}. '
+        'Isso não pode ser desfeito.';
+  }
+
   (String, String) _status(PhoneSync s) {
     final name = s.device?.label ?? 'celular';
     return switch (s.link) {
@@ -463,28 +477,59 @@ class _PhoneSyncSectionState extends State<_PhoneSyncSection> {
                   ? description
                   : '${s.error}\n$description',
               control: AppButton(
-                onPressed: s.syncNow,
+                onPressed: () => s.syncNow(
+                  confirm: (plan) => showConfirm(
+                    context,
+                    title:
+                        'Apagar músicas d${plan.direction == SyncDirection.pcToPhone ? 'o celular' : 'o computador'}?',
+                    message: _confirmText(plan),
+                    action: 'Sincronizar',
+                  ),
+                ),
                 label: 'Sincronizar agora',
                 compact: true,
               ),
             ),
           _Row(
-            title: 'Sincronizar automaticamente',
-            description: 'Ao conectar o celular e de novo quando algo mudar com ele conectado.',
-            control: Switch(value: s.autoSync, onChanged: s.setAutoSync),
+            title: 'Sentido da sincronização',
+            description: s.direction == SyncDirection.pcToPhone
+                ? 'O celular vai ficar IGUAL ao computador: o que só existe nele é apagado.'
+                : 'O computador vai ficar IGUAL ao celular: o que só existe nele (em $musicDisplayPath) é apagado.',
+            control: SizedBox(
+              width: 340,
+              child: SegmentedTabs(
+                labels: const ['Computador → Celular', 'Celular → Computador'],
+                selected: s.direction == SyncDirection.pcToPhone ? 0 : 1,
+                onChanged: (i) => s.setDirection(
+                  i == 0 ? SyncDirection.pcToPhone : SyncDirection.phoneToPc,
+                ),
+              ),
+            ),
           ),
           _Row(
-            title: 'Trazer músicas do celular',
-            description:
-                'As músicas que só estão no celular também vêm para $musicDisplayPath.',
+            title: 'Sincronizar automaticamente',
+            description: 'Ao conectar o celular e de novo quando algo mudar com ele conectado, sempre no sentido acima e sem perguntar antes de apagar.',
             control: Switch(
-              value: s.pullFromPhone,
-              onChanged: s.setPullFromPhone,
+              value: s.autoSync,
+              onChanged: (on) async {
+                if (on) {
+                  final ok = await showConfirm(
+                    context,
+                    title: 'Ligar a sincronização automática?',
+                    message: s.direction == SyncDirection.pcToPhone
+                        ? 'Toda vez, o celular será deixado igual ao computador, apagando dele o que não existir aqui. Sem perguntar.'
+                        : 'Toda vez, o computador será deixado igual ao celular, apagando daqui o que não existir lá. Sem perguntar.',
+                    action: 'Ligar',
+                  );
+                  if (!ok) return;
+                }
+                await s.setAutoSync(on);
+              },
             ),
           ),
           _Row(
             title: 'Como funciona',
-            description: 'Só vai o que falta: uma música que o celular já tem, mesmo com outro nome ou em outra pasta, não é copiada de novo. As playlists são juntadas nos dois lados e nenhum arquivo é apagado.',
+            description: 'A sincronização é absoluta: músicas, playlists, favoritas, estatísticas, letras, capas personalizadas e edições de metadados ficam idênticas nos dois lados. O que já é igual não é copiado de novo, mesmo com outro nome ou em outra pasta.',
             control: const SizedBox.shrink(),
           ),
         ]);

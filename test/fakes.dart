@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:resonance/data/app_database.dart';
+import 'package:resonance/data/user_data.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'package:resonance/data/artwork_cache.dart';
 import 'package:resonance/data/library_source.dart';
 import 'package:resonance/data/models.dart';
@@ -251,4 +255,86 @@ class MemoryPersistence implements PlaybackPersistence {
   double speed = 1.0;
   @override
   Future<void> saveSpeed(double speed) async => this.speed = speed;
+}
+
+/// Banco SQLite em memória (um novo, vazio, a cada chamada).
+Future<AppDatabase> openTestDb() {
+  sqfliteFfiInit();
+  return AppDatabase.open(databaseFactoryFfi, inMemoryDatabasePath);
+}
+
+/// Dados do usuário só em memória: os testes de interface não podem esperar
+/// o SQLite (que trabalha em outro isolate, fora do relógio falso).
+class MemoryUserStore implements UserStore {
+  List<Playlist> _playlists = [];
+  final Set<String> _favorites = {};
+  final Map<String, PlayStat> _stats = {};
+  final Map<String, TrackEdit> _edits = {};
+  final Map<String, String> _lyrics = {};
+
+  @override
+  Future<UserData> loadAll() async => UserData(
+    playlists: List.of(_playlists),
+    favorites: Set.of(_favorites),
+    stats: Map.of(_stats),
+    edits: Map.of(_edits),
+    lyrics: Map.of(_lyrics),
+  );
+
+  @override
+  Future<void> savePlaylists(List<Playlist> list) async =>
+      _playlists = List.of(list);
+
+  @override
+  Future<void> setFavorite(String key, bool on) async =>
+      on ? _favorites.add(key) : _favorites.remove(key);
+
+  @override
+  Future<void> addFavorites(Iterable<String> keys) async =>
+      _favorites.addAll(keys);
+
+  @override
+  Future<void> saveStat(String key, PlayStat stat) async => _stats[key] = stat;
+
+  @override
+  Future<void> saveEdit(String key, TrackEdit? edit) async =>
+      edit == null || edit.isEmpty ? _edits.remove(key) : _edits[key] = edit;
+
+  @override
+  Future<void> saveLyrics(String key, String? text) async =>
+      text == null || text.trim().isEmpty
+      ? _lyrics.remove(key)
+      : _lyrics[key] = text;
+
+  @override
+  Future<void> replaceAll(UserData data) async {
+    _playlists = List.of(data.playlists);
+    _favorites
+      ..clear()
+      ..addAll(data.favorites);
+    _stats
+      ..clear()
+      ..addAll(data.stats);
+    _edits
+      ..clear()
+      ..addAll(data.edits);
+    _lyrics
+      ..clear()
+      ..addAll(data.lyrics);
+  }
+
+  @override
+  Future<void> merge(UserData data) async {
+    for (final p in data.playlists) {
+      final i = _playlists.indexWhere((e) => e.id == p.id);
+      i < 0 ? _playlists.add(p) : _playlists[i] = p;
+    }
+    _favorites.addAll(data.favorites);
+    _stats.addAll(data.stats);
+    _edits.addAll(data.edits);
+    _lyrics.addAll(data.lyrics);
+  }
+
+  @override
+  Future<void> close() async {}
 }

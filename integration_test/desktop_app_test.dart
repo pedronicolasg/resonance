@@ -9,6 +9,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:resonance/app.dart';
+import 'package:resonance/data/app_database.dart';
 import 'package:resonance/data/artwork_cache.dart';
 import 'package:resonance/data/desktop_library_source.dart';
 import 'package:resonance/data/library_repository.dart';
@@ -19,6 +20,7 @@ import 'package:resonance/player/media_kit_engine.dart';
 import 'package:resonance/player/resonance_handler.dart';
 import 'package:resonance/state/app_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Dirige o app de computador de verdade (biblioteca em disco, mpv, interface):
 /// `RESONANCE_TEST_AUDIO=<pasta> RESONANCE_SHOTS=<pasta de capturas> flutter test integration_test/desktop_app_test.dart -d windows`
@@ -85,6 +87,7 @@ void main() {
       source: source,
       repository: LibraryRepository(source, uriValidator: isFileUri),
       prefs: prefs,
+      data: await AppDatabase.open(databaseFactoryFfi, inMemoryDatabasePath),
       handler: handler,
       artwork: artwork,
     );

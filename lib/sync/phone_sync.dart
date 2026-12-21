@@ -1,9 +1,11 @@
 /// Lado do computador da sincronização com o celular pela depuração USB.
 ///
-/// Envia ao celular as músicas que ele ainda não tem (sem duplicar), opcionalmente
-/// traz as que só estão nele, e junta as playlists dos dois lados. Com a
-/// sincronização automática ligada, roda sozinha quando o celular é conectado e
-/// de novo quando algo muda com ele conectado.
+/// É um espelhamento absoluto, num sentido escolhido: o destino fica EXATAMENTE
+/// como a origem — músicas (o que já é igual não é copiado de novo), playlists,
+/// favoritas, contadores de reprodução, edições de metadados, capas
+/// personalizadas e letras. O que o destino tem e a origem não tem é apagado.
+/// Com a sincronização automática ligada, roda sozinha quando o celular é
+/// conectado e de novo quando algo muda com ele conectado.
 library;
 
 import 'dart:async';
@@ -30,72 +32,108 @@ enum PhoneLink {
   ready,
 }
 
+/// Quem manda: o destino passa a ser uma cópia exata dele.
+enum SyncDirection { pcToPhone, phoneToPc }
+
+/// O que uma sincronização vai fazer (calculado antes de mexer em qualquer arquivo).
+class SyncPlan {
+  const SyncPlan({
+    required this.direction,
+    required this.device,
+    required this.mirror,
+  });
+
+  final SyncDirection direction;
+  final String device;
+  final MirrorPlan mirror;
+
+  int get copies => mirror.copy.length;
+  int get moves => mirror.moves.length;
+  int get removals => mirror.remove.length;
+  int get bytes => mirror.copyBytes;
+
+  /// Apaga músicas do destino.
+  bool get destructive => removals > 0;
+
+  String get destination =>
+      direction == SyncDirection.pcToPhone ? 'o celular' : 'o computador';
+  String get origin =>
+      direction == SyncDirection.pcToPhone ? 'computador' : 'celular';
+
+  /// Nomes de algumas das músicas que serão apagadas.
+  List<String> get removalSample => [
+    for (final f in mirror.remove.take(5)) f.key.replaceFirst('Music/', ''),
+  ];
+}
+
 class PhoneSyncReport {
   const PhoneSyncReport({
     required this.device,
     required this.at,
-    this.pushed = 0,
-    this.pulled = 0,
-    this.alreadyThere = 0,
+    required this.direction,
+    this.copied = 0,
+    this.moved = 0,
+    this.removed = 0,
+    this.same = 0,
     this.failed = 0,
-    this.playlistsPc = 0,
-    this.playlistsPhone = 0,
+    this.dataSynced = false,
     this.pending = false,
-    this.playlistsSkipped = false,
+    this.dataSkipped = false,
+    this.removalsSkipped = false,
   });
 
   final String device;
   final DateTime at;
-  final int pushed;
-  final int pulled;
+  final SyncDirection direction;
 
-  /// Músicas do computador que o celular já tinha (não foram enviadas de novo).
-  final int alreadyThere;
+  /// Músicas copiadas, movidas de lugar e apagadas no destino.
+  final int copied;
+  final int moved;
+  final int removed;
+
+  /// Músicas que já estavam iguais (não mudaram).
+  final int same;
   final int failed;
-  final int playlistsPc;
-  final int playlistsPhone;
 
-  /// O app do celular ainda não aplicou as playlists (vai aplicar ao abrir).
+  /// Playlists, favoritas, contadores, edições, capas e letras foram trocados.
+  final bool dataSynced;
+
+  /// O app do celular ainda não aplicou o pedido (vai aplicar ao abrir).
   final bool pending;
 
-  /// O app do celular nunca foi aberto com esta versão: playlists ficaram de fora.
-  final bool playlistsSkipped;
+  /// O app do celular nunca foi aberto com esta versão: os dados ficaram de fora.
+  final bool dataSkipped;
+
+  /// Houve falha em algum envio: nada foi apagado do destino, por segurança.
+  final bool removalsSkipped;
 
   bool get changedSomething =>
-      pushed > 0 || pulled > 0 || playlistsPc > 0 || playlistsPhone > 0;
+      copied > 0 || moved > 0 || removed > 0 || dataSynced;
 
   String get summary {
     String n(int v, String one, String many) => v == 1 ? '1 $one' : '$v $many';
+    final to = direction == SyncDirection.pcToPhone ? 'celular' : 'computador';
     final parts = [
-      if (pushed > 0) n(pushed, 'música enviada', 'músicas enviadas'),
-      if (pulled > 0) n(pulled, 'música trazida', 'músicas trazidas'),
-      if (playlistsPhone > 0)
-        n(
-          playlistsPhone,
-          'playlist atualizada no celular',
-          'playlists atualizadas no celular',
-        ),
-      if (playlistsPc > 0)
-        n(
-          playlistsPc,
-          'playlist atualizada no computador',
-          'playlists atualizadas no computador',
-        ),
+      if (copied > 0) n(copied, 'música copiada', 'músicas copiadas'),
+      if (moved > 0) n(moved, 'música reorganizada', 'músicas reorganizadas'),
+      if (removed > 0) n(removed, 'música apagada', 'músicas apagadas'),
+      if (dataSynced)
+        'playlists, favoritas, estatísticas, letras e capas atualizadas',
     ];
     var text = parts.isEmpty
         ? 'Tudo em dia com $device.'
-        : '${parts.join(', ')}.'.replaceFirstMapped(
-            RegExp('^.'),
-            (m) => m[0]!.toUpperCase(),
-          );
+        : 'Agora o $to está igual: ${parts.join(', ')}.';
     if (failed > 0) {
       text += ' ${n(failed, 'música falhou', 'músicas falharam')}.';
     }
-    if (pending) {
-      text += ' As playlists entram no celular quando você abrir o Resonance.';
+    if (removalsSkipped) {
+      text += ' Nada foi apagado por causa das falhas; sincronize de novo.';
     }
-    if (playlistsSkipped) {
-      text += ' Abra o Resonance no celular uma vez e sincronize de novo para levar as playlists.';
+    if (pending) {
+      text += ' O restante entra no celular quando você abrir o Resonance.';
+    }
+    if (dataSkipped) {
+      text += ' Abra o Resonance no celular uma vez e sincronize de novo para levar playlists, letras e o restante.';
     }
     return text;
   }
@@ -111,6 +149,9 @@ typedef AdbProvider = Future<Adb> Function({
   required void Function(String note) onNote,
 });
 
+/// Pede a confirmação do usuário antes de apagar músicas do destino.
+typedef SyncConfirm = Future<bool> Function(SyncPlan plan);
+
 class PhoneSync extends ChangeNotifier {
   PhoneSync({
     required this.app,
@@ -121,6 +162,7 @@ class PhoneSync extends ChangeNotifier {
     this.stateTimeout = const Duration(seconds: 25),
     this.resultTimeout = const Duration(seconds: 40),
     this.waitStep = const Duration(seconds: 1),
+    this.autoMinInterval = const Duration(seconds: 20),
   });
 
   final SyncLibrary app;
@@ -136,11 +178,14 @@ class PhoneSync extends ChangeNotifier {
   final Duration resultTimeout;
   final Duration waitStep;
 
+  /// Intervalo mínimo entre duas sincronizações automáticas.
+  final Duration autoMinInterval;
+
   /// Sincronizar sozinho ao conectar o celular (e quando algo muda com ele conectado).
   bool autoSync = false;
 
-  /// Também trazer para o computador as músicas que só existem no celular.
-  bool pullFromPhone = false;
+  /// Quem manda. O destino é apagado/reescrito para ficar igual a ele.
+  SyncDirection direction = SyncDirection.pcToPhone;
 
   PhoneLink link = PhoneLink.unknown;
   AdbDevice? device;
@@ -161,6 +206,7 @@ class PhoneSync extends ChangeNotifier {
   final Set<String> _missingApp = {};
   String? _lastSig;
   String? _pendingSig;
+  DateTime _lastRun = DateTime.fromMillisecondsSinceEpoch(0);
 
   File get _settingsFile => File(p.join(stateDir.path, 'settings.json'));
 
@@ -174,7 +220,9 @@ class PhoneSync extends ChangeNotifier {
     try {
       final raw = jsonDecode(await _settingsFile.readAsString()) as Map;
       autoSync = raw['auto'] == true;
-      pullFromPhone = raw['pull'] == true;
+      direction = raw['direction'] == 'phoneToPc'
+          ? SyncDirection.phoneToPc
+          : SyncDirection.pcToPhone;
     } catch (_) {
       // primeira vez
     }
@@ -186,7 +234,7 @@ class PhoneSync extends ChangeNotifier {
     try {
       await stateDir.create(recursive: true);
       await _settingsFile.writeAsString(
-        jsonEncode({'auto': autoSync, 'pull': pullFromPhone}),
+        jsonEncode({'auto': autoSync, 'direction': direction.name}),
       );
     } catch (_) {}
   }
@@ -203,8 +251,11 @@ class PhoneSync extends ChangeNotifier {
     }
   }
 
-  Future<void> setPullFromPhone(bool v) async {
-    pullFromPhone = v;
+  Future<void> setDirection(SyncDirection v) async {
+    if (v == direction) return;
+    direction = v;
+    _lastSig = null;
+    _pendingSig = null;
     _notify();
     await _saveSettings();
   }
@@ -302,7 +353,9 @@ class PhoneSync extends ChangeNotifier {
         _pendingSig = null;
       } else if (sig == _pendingSig) {
         _pendingSig = null;
-        await _run(d, launchApp: false, automatic: true);
+        if (DateTime.now().difference(_lastRun) >= autoMinInterval) {
+          await _run(d, launchApp: false, automatic: true);
+        }
       } else {
         _pendingSig = sig;
       }
@@ -313,20 +366,21 @@ class PhoneSync extends ChangeNotifier {
     }
   }
 
+  Object? _sigTracks;
+  String _sigLibrary = '';
+
   Future<String> _signature(String serial) async {
-    var h = 0;
-    for (final t in app.tracks) {
-      h = Object.hash(h, t.key, t.size);
-    }
-    for (final pl in app.playlists) {
-      h = Object.hash(h, pl.id, pl.name, Object.hashAll(pl.keys));
+    if (!identical(_sigTracks, app.tracks)) {
+      _sigTracks = app.tracks;
+      _sigLibrary = libraryHash(app.tracks);
     }
     final state = await _readPhoneState(serial);
-    return '$h|${state?.revision}';
+    return '$_sigLibrary|${app.dataRevision}|${state?.revision}|${state?.library}|${direction.name}';
   }
 
-  /// Sincroniza agora com o celular conectado.
-  Future<PhoneSyncReport?> syncNow() async {
+  /// Sincroniza agora com o celular conectado. [confirm] é consultado antes de
+  /// apagar músicas do destino; sem ele, apaga sem perguntar.
+  Future<PhoneSyncReport?> syncNow({SyncConfirm? confirm}) async {
     if (syncing) return null;
     error = null;
     final d = await refresh(download: true);
@@ -344,7 +398,7 @@ class PhoneSync extends ChangeNotifier {
       return null;
     }
     _handled.add(d.serial);
-    return _run(d, launchApp: true, automatic: false);
+    return _run(d, launchApp: true, automatic: false, confirm: confirm);
   }
 
   // ------------------------------------------------------------ sincronização
@@ -365,9 +419,12 @@ class PhoneSync extends ChangeNotifier {
     AdbDevice d, {
     required bool launchApp,
     required bool automatic,
+    SyncConfirm? confirm,
   }) async {
     final adb = _adb!;
     final s = d.serial;
+    final dir = direction;
+    final toPhone = dir == SyncDirection.pcToPhone;
     syncing = true;
     _cancel = false;
     error = null;
@@ -384,7 +441,13 @@ class PhoneSync extends ChangeNotifier {
       _missingApp.remove(s);
       link = PhoneLink.ready;
 
-      var state = await _readPhoneState(s);
+      final rawState = await _readJson(s, phoneStateFile);
+      var state = rawState == null ? null : PhoneState.fromJson(rawState);
+      if (rawState != null && state == null) {
+        throw const AdbException(
+          'O Resonance do celular está desatualizado. Instale a versão nova e abra o app uma vez.',
+        );
+      }
       if (state == null && launchApp) {
         _progress('Abrindo o Resonance no celular…');
         await _launch(s);
@@ -392,156 +455,102 @@ class PhoneSync extends ChangeNotifier {
       }
       _checkCancel();
 
+      // Biblioteca do computador em dia (a automática não mexe na tela).
+      if (!automatic) await app.scan();
+      _checkCancel();
+
       _progress('Comparando as bibliotecas…');
       final phoneFiles = await _listPhone(s);
       final pcFiles = _pcFiles();
-      final match = await matchLibraries(
-        pc: pcFiles,
-        phone: phoneFiles,
-        pcHash: _md5Local,
-        phoneHash: (f) => _md5Phone(s, f),
-        pull: pullFromPhone,
+      final source = toPhone ? pcFiles : phoneFiles;
+      final dest = toPhone ? phoneFiles : pcFiles;
+      if (source.isEmpty && dest.isNotEmpty) {
+        throw AdbException(
+          toPhone
+              ? 'A biblioteca do computador está vazia. Nada foi apagado do celular.'
+              : 'O celular não tem músicas em Music. Nada foi apagado do computador.',
+        );
+      }
+      final mirror = await planMirror(
+        source: source,
+        dest: dest,
+        sourceHash: toPhone ? _md5Local : (f) => _md5Phone(s, f),
+        destHash: toPhone ? (f) => _md5Phone(s, f) : _md5Local,
       );
       _checkCancel();
 
-      final total = [
-        ...match.toPush,
-        ...match.toPull,
-      ].fold<int>(0, (a, c) => a + (c.file.size > 0 ? c.file.size : 1));
-      var done = 0;
-      var failed = 0;
-      var streak = 0;
-
-      // Envia ao celular: primeiro para um arquivo temporário, depois move para
-      // o lugar. Um envio interrompido nunca deixa uma música pela metade em Music/.
-      final staging = state != null
-          ? '$_syncDir/upload.part'
-          : '/data/local/tmp/resonance-upload.part';
-      final pushed = <String>[];
-      for (var i = 0; i < match.toPush.length; i++) {
-        _checkCancel();
-        final c = match.toPush[i];
-        _progress(
-          'Enviando ${i + 1} de ${match.toPush.length}: ${p.basename(c.file.path)}',
-          total == 0 ? null : done / total,
-        );
-        try {
-          final dest = '/sdcard/${c.targetKey}';
-          await adb.push(s, c.file.path, staging);
-          await adb.shell(
-            s,
-            'mkdir -p ${shQuote(p.posix.dirname(dest))} && mv -f ${shQuote(staging)} ${shQuote(dest)}',
-          );
-          pushed.add(c.targetKey);
-          streak = 0;
-        } on AdbException {
-          failed++;
-          if (++streak >= 3) rethrow; // provavelmente o cabo saiu
-        }
-        done += c.file.size > 0 ? c.file.size : 1;
-      }
-
-      // Traz do celular (opcional).
-      final pulled = <String>{};
-      final partial = File(p.join(stateDir.path, 'pull.part'));
-      for (var i = 0; i < match.toPull.length; i++) {
-        _checkCancel();
-        final c = match.toPull[i];
-        _progress(
-          'Trazendo ${i + 1} de ${match.toPull.length}: ${p.posix.basename(c.file.path)}',
-          total == 0 ? null : done / total,
-        );
-        try {
-          final target = _pcPathFor(c.targetKey);
-          if (target != null && !File(target).existsSync()) {
-            await stateDir.create(recursive: true);
-            await adb.pull(s, c.file.path, partial.path);
-            await Directory(p.dirname(target)).create(recursive: true);
-            await _move(partial, target);
-            pulled.add(c.file.key);
-          }
-          streak = 0;
-        } on AdbException {
-          failed++;
-          if (++streak >= 3) rethrow;
-        } on FileSystemException {
-          failed++;
-        }
-        done += c.file.size > 0 ? c.file.size : 1;
+      final plan = SyncPlan(direction: dir, device: d.label, mirror: mirror);
+      if (confirm != null && plan.destructive && !await confirm(plan)) {
+        throw const _Cancelled();
       }
       _checkCancel();
 
-      // Playlists.
-      var playlistsPc = 0;
-      var playlistsPhone = 0;
-      var pending = false;
-      if (state != null) {
-        _progress('Sincronizando as playlists…');
-        final base = await _loadBase(s);
-        final onPhone = {for (final f in phoneFiles) f.key, ...pushed};
-        final pullTargets = {for (final c in match.toPull) c.file.key};
-        final merge = mergePlaylists(
-          pc: app.playlists,
-          phone: state.playlists,
-          base: base,
-          toCanonical: (k) => match.pcToPhone[k] ?? k,
-          toPc: (k) {
-            if (pullTargets.contains(k) && !pulled.contains(k)) return null;
-            return match.phoneToPc[k];
-          },
-          phoneHas: onPhone.contains,
-        );
-        playlistsPc = merge.pcChanged;
-        playlistsPhone = merge.phoneChanged;
-        if (merge.pcChanged > 0) await app.replacePlaylists(merge.pc);
+      // ---- músicas ----
+      final files = await _mirrorFiles(s, plan, state: state);
+      _checkCancel();
 
-        if (merge.phoneChanged > 0 || pushed.isNotEmpty) {
-          final id = DateTime.now().microsecondsSinceEpoch.toString();
-          final local = File(p.join(stateDir.path, incomingFile));
-          await stateDir.create(recursive: true);
-          await local.writeAsString(
-            jsonEncode(
-              SyncIncoming(
-                syncId: id,
-                baseRevision: state.revision,
-                playlists: merge.phone,
-                scan: pushed,
-                added: pushed.length,
-              ),
-            ),
-          );
-          await adb.shell(s, 'rm -f ${shQuote('$_syncDir/$resultFile')}');
-          await adb.push(s, local.path, '$_syncDir/$incomingFile');
-          _progress('Aguardando o Resonance no celular…');
-          SyncResult? result;
-          if (await _wake(s, launchApp: launchApp)) {
-            result = await _waitFor(() => _readResult(s, id), resultTimeout);
+      // ---- playlists, favoritas, estatísticas, edições, capas e letras ----
+      var dataSynced = false;
+      var pending = false;
+      final scanned = files.scan.isNotEmpty || files.removed.isNotEmpty;
+      if (state != null) {
+        final base = await _loadBase(s);
+        final hash = userDataHash(app.userData);
+        final same =
+            base != null &&
+            base.hash == hash &&
+            base.revision == state.revision;
+        if (toPhone) {
+          if (!same || scanned) {
+            _progress('Enviando playlists, letras e capas…');
+            final sent = await _pushData(
+              s,
+              sendData: !same,
+              files: files,
+              launchApp: launchApp,
+            );
+            if (sent == null) {
+              pending = true;
+            } else if (!same) {
+              dataSynced = true;
+              await _saveBase(s, _Base(hash, sent.revision));
+            }
           }
+        } else if (!same) {
+          _progress('Trazendo playlists, letras e capas…');
+          final result = await _pullData(s, launchApp: launchApp);
           if (result == null) {
             pending = true;
-          } else if (result.status == SyncResult.applied) {
-            await _saveBase(s, merge.base);
+          } else {
+            dataSynced = true;
+            await _saveBase(
+              s,
+              _Base(userDataHash(app.userData), result.revision),
+            );
           }
-        } else {
-          await _saveBase(s, merge.base);
         }
       }
 
-      if (pulled.isNotEmpty) unawaited(app.scan());
+      if (!toPhone &&
+          (files.copied > 0 || files.moved > 0 || files.removedCount > 0)) {
+        await app.scan();
+      }
       final report = PhoneSyncReport(
         device: d.label,
         at: DateTime.now(),
-        pushed: pushed.length,
-        pulled: pulled.length,
-        alreadyThere: pcFiles.length - match.toPush.length,
-        failed: failed,
-        playlistsPc: playlistsPc,
-        playlistsPhone: playlistsPhone,
+        direction: dir,
+        copied: files.copied,
+        moved: files.moved,
+        removed: files.removedCount,
+        same: mirror.same,
+        failed: files.failed,
+        dataSynced: dataSynced,
         pending: pending,
-        playlistsSkipped: state == null,
+        dataSkipped: state == null,
+        removalsSkipped: files.removalsSkipped,
       );
       lastReport = report;
-      if (!automatic || report.changedSomething || report.playlistsSkipped) {
+      if (!automatic || report.changedSomething || report.dataSkipped) {
         app.notice(report.summary);
       }
       _lastSig = await _signature(s);
@@ -560,8 +569,330 @@ class PhoneSync extends ChangeNotifier {
       _cancel = false;
       note = null;
       progress = null;
+      _lastRun = DateTime.now();
       _notify();
     }
+  }
+
+  // ---------------------------------------------------------------- músicas
+
+  /// Faz o destino ter as mesmas músicas da origem: move o que está fora do lugar,
+  /// copia o que falta e só no fim apaga o que sobra.
+  Future<_FileOutcome> _mirrorFiles(
+    String serial,
+    SyncPlan plan, {
+    required PhoneState? state,
+  }) async {
+    final adb = _adb!;
+    final toPhone = plan.direction == SyncDirection.pcToPhone;
+    final m = plan.mirror;
+    final out = _FileOutcome();
+
+    final total =
+        m.copy.fold<int>(0, (a, f) => a + (f.size > 0 ? f.size : 1)) +
+        m.moves.length +
+        m.remove.length;
+    var done = 0;
+    double? fraction() => total == 0 ? null : done / total;
+
+    // 1. Arquivos fora do lugar vão para um nome provisório (assim uma troca de
+    //    lugares entre dois arquivos não pisa em nenhum deles)...
+    final staged = <(String, MirrorMove)>[];
+    for (final (i, mv) in m.moves.indexed) {
+      _checkCancel();
+      _progress(
+        'Reorganizando ${i + 1} de ${m.moves.length}: ${p.posix.basename(mv.targetKey)}',
+        fraction(),
+      );
+      try {
+        if (toPhone) {
+          final tmp = '/sdcard/Music/.resonance-move-$i';
+          await adb.shell(
+            serial,
+            'mkdir -p ${shQuote('/sdcard/Music')} && mv -f ${shQuote(mv.file.path)} ${shQuote(tmp)}',
+          );
+          staged.add((tmp, mv));
+          if (mv.file.path.startsWith('/sdcard/Music/')) {
+            out.removed.add(mv.file.path.substring(8));
+          }
+        } else {
+          final tmp = p.join(musicDir.path, '.resonance-move-$i');
+          await _move(File(mv.file.path), tmp);
+          staged.add((tmp, mv));
+        }
+      } on AdbException {
+        out.failed++;
+      } on FileSystemException {
+        out.failed++;
+      }
+      done++;
+    }
+
+    // 2. ...copia o que falta (para um arquivo temporário e só então para o
+    //    lugar: um envio interrompido nunca deixa uma música pela metade)...
+    final staging = state != null
+        ? '$_syncDir/upload.part'
+        : '/data/local/tmp/resonance-upload.part';
+    final partial = File(p.join(stateDir.path, 'pull.part'));
+    var streak = 0;
+    for (var i = 0; i < m.copy.length; i++) {
+      _checkCancel();
+      final f = m.copy[i];
+      _progress(
+        '${toPhone ? 'Enviando' : 'Trazendo'} ${i + 1} de ${m.copy.length}: ${p.posix.basename(f.key)}',
+        fraction(),
+      );
+      try {
+        if (toPhone) {
+          final dest = '/sdcard/${f.key}';
+          await adb.push(serial, f.path, staging);
+          await adb.shell(
+            serial,
+            'mkdir -p ${shQuote(p.posix.dirname(dest))} && mv -f ${shQuote(staging)} ${shQuote(dest)}',
+          );
+          out.scan.add(f.key);
+        } else {
+          final target = _pcPathFor(f.key);
+          if (target == null) {
+            throw const FileSystemException('caminho inválido');
+          }
+          await stateDir.create(recursive: true);
+          await adb.pull(serial, f.path, partial.path);
+          await Directory(p.dirname(target)).create(recursive: true);
+          await _move(partial, target);
+        }
+        out.copied++;
+        streak = 0;
+      } on AdbException {
+        out.failed++;
+        if (++streak >= 3) rethrow; // provavelmente o cabo saiu
+      } on FileSystemException {
+        out.failed++;
+      }
+      done += f.size > 0 ? f.size : 1;
+    }
+    _checkCancel();
+
+    // 3. ...apaga o que o destino tem a mais (só se nada falhou: sem uma cópia
+    //    segura, apagar poderia perder música)...
+    if (m.remove.isNotEmpty && out.failed > 0) out.removalsSkipped = true;
+    if (m.remove.isNotEmpty && out.failed == 0) {
+      if (toPhone) {
+        const chunk = 25;
+        for (var i = 0; i < m.remove.length; i += chunk) {
+          _checkCancel();
+          final part = m.remove.skip(i).take(chunk).toList();
+          _progress(
+            'Apagando do celular: ${i + part.length} de ${m.remove.length}',
+            fraction(),
+          );
+          await adb.shell(
+            serial,
+            'rm -f ${part.map((f) => shQuote(f.path)).join(' ')}',
+          );
+          for (final f in part) {
+            if (f.path.startsWith('/sdcard/Music/')) {
+              out.removed.add(f.path.substring(8));
+            }
+          }
+          out.removedCount += part.length;
+          done += part.length;
+        }
+      } else {
+        for (final (i, f) in m.remove.indexed) {
+          _checkCancel();
+          _progress(
+            'Apagando do computador: ${i + 1} de ${m.remove.length}',
+            fraction(),
+          );
+          try {
+            await File(f.path).delete();
+            out.removedCount++;
+          } on FileSystemException {
+            out.failed++;
+          }
+          done++;
+        }
+        _pruneEmptyFolders();
+      }
+    }
+
+    // 4. ...e põe os arquivos movidos no lugar certo.
+    for (final (tmp, mv) in staged) {
+      try {
+        if (toPhone) {
+          final dest = '/sdcard/${mv.targetKey}';
+          await adb.shell(
+            serial,
+            'mkdir -p ${shQuote(p.posix.dirname(dest))} && mv -f ${shQuote(tmp)} ${shQuote(dest)}',
+          );
+          out.scan.add(mv.targetKey);
+        } else {
+          final target = _pcPathFor(mv.targetKey);
+          if (target == null) {
+            throw const FileSystemException('caminho inválido');
+          }
+          await Directory(p.dirname(target)).create(recursive: true);
+          await _move(File(tmp), target);
+        }
+        out.moved++;
+      } on AdbException {
+        out.failed++;
+      } on FileSystemException {
+        out.failed++;
+      }
+    }
+    if (toPhone && m.remove.isNotEmpty && out.failed == 0) {
+      // Pastas que ficaram vazias (o celular não precisa delas).
+      try {
+        await adb.shell(
+          serial,
+          'find /sdcard/Music -mindepth 1 -type d -empty -delete 2>/dev/null; true',
+        );
+      } on AdbException {
+        // só estética
+      }
+    }
+    return out;
+  }
+
+  /// Apaga as subpastas de Music que ficaram vazias (nunca a própria Music).
+  void _pruneEmptyFolders() {
+    try {
+      final dirs =
+          musicDir
+              .listSync(recursive: true, followLinks: false)
+              .whereType<Directory>()
+              .toList()
+            ..sort((a, b) => b.path.length.compareTo(a.path.length));
+      for (final d in dirs) {
+        if (d.listSync().isEmpty) d.deleteSync();
+      }
+    } catch (_) {}
+  }
+
+  // ------------------------------------------------------------------ dados
+
+  File get _incomingLocal => File(p.join(stateDir.path, incomingFile));
+
+  /// Troca os dados do celular pelos do computador. Devolve o resultado, ou null
+  /// se o app do celular não respondeu (vai aplicar quando for aberto).
+  Future<SyncResult?> _pushData(
+    String serial, {
+    required bool sendData,
+    required _FileOutcome files,
+    required bool launchApp,
+  }) async {
+    final adb = _adb!;
+    final data = app.userData;
+    if (sendData) {
+      await adb.shell(
+        serial,
+        'rm -rf ${shQuote('$_syncDir/$coversFolder')}; mkdir -p ${shQuote('$_syncDir/$coversFolder')}',
+      );
+      for (final e in data.edits.values) {
+        final cover = e.coverPath;
+        if (cover == null || !File(cover).existsSync()) continue;
+        await adb.push(
+          serial,
+          cover,
+          '$_syncDir/$coversFolder/${p.basename(cover)}',
+        );
+      }
+    }
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    await stateDir.create(recursive: true);
+    await _incomingLocal.writeAsString(
+      jsonEncode(
+        SyncIncoming(
+          syncId: id,
+          kind: SyncKind.apply,
+          data: sendData ? data : null,
+          scan: files.scan,
+          removed: files.removed,
+          added: files.copied,
+        ),
+      ),
+    );
+    final result = await _request(serial, id, launchApp: launchApp);
+    if (result != null && result.status == SyncResult.error) {
+      throw AdbException(
+        'O celular recusou o pedido: ${result.message ?? 'erro desconhecido'}',
+      );
+    }
+    return result;
+  }
+
+  /// Traz os dados do celular e passa a ter exatamente eles.
+  Future<SyncResult?> _pullData(
+    String serial, {
+    required bool launchApp,
+  }) async {
+    final adb = _adb!;
+    final id = DateTime.now().microsecondsSinceEpoch.toString();
+    await stateDir.create(recursive: true);
+    await _incomingLocal.writeAsString(
+      jsonEncode(SyncIncoming(syncId: id, kind: SyncKind.export)),
+    );
+    final result = await _request(serial, id, launchApp: launchApp);
+    if (result == null) return null;
+    if (result.status == SyncResult.error) {
+      throw AdbException(
+        'O celular recusou o pedido: ${result.message ?? 'erro desconhecido'}',
+      );
+    }
+    final raw = await _readJson(serial, exportFile);
+    if (raw == null) {
+      throw const AdbException('O celular não entregou os dados.');
+    }
+    // Capas personalizadas: vêm para uma pasta temporária e depois para a definitiva.
+    final coversDir = app.coversDir;
+    final inbox = Directory(p.join(stateDir.path, 'covers_in'));
+    if (await inbox.exists()) await inbox.delete(recursive: true);
+    await inbox.create(recursive: true);
+    final names = (await adb.shell(
+      serial,
+      'ls -1 ${shQuote('$_syncDir/$coversFolder')} 2>/dev/null; true',
+    )).split(RegExp(r'\r?\n')).map((n) => n.trim()).where((n) => n.isNotEmpty);
+    for (final name in names) {
+      await adb.pull(
+        serial,
+        '$_syncDir/$coversFolder/$name',
+        p.join(inbox.path, name),
+      );
+    }
+    if (coversDir != null) {
+      await Directory(coversDir).create(recursive: true);
+      for (final f in inbox.listSync().whereType<File>()) {
+        await f.copy(p.join(coversDir, p.basename(f.path)));
+      }
+    }
+    await inbox.delete(recursive: true);
+    await app.importUserData(
+      userDataFromJson(
+        raw,
+        coverPath: coversDir == null ? null : (n) => p.join(coversDir, n),
+      ),
+    );
+    await adb.shell(
+      serial,
+      'rm -rf ${shQuote('$_syncDir/$coversFolder')} ${shQuote('$_syncDir/$exportFile')}',
+    );
+    return result;
+  }
+
+  /// Entrega [_incomingLocal] ao celular e espera a resposta ([id]).
+  Future<SyncResult?> _request(
+    String serial,
+    String id, {
+    required bool launchApp,
+  }) async {
+    final adb = _adb!;
+    await adb.shell(serial, 'rm -f ${shQuote('$_syncDir/$resultFile')}');
+    await adb.push(serial, _incomingLocal.path, '$_syncDir/$incomingFile');
+    _progress('Aguardando o Resonance no celular…');
+    if (!await _wake(serial, launchApp: launchApp)) return null;
+    return _waitFor(() => _readResult(serial, id), resultTimeout);
   }
 
   Future<void> _launch(String serial) => _adb!.shell(
@@ -618,6 +949,8 @@ class PhoneSync extends ChangeNotifier {
     return r.syncId == id ? r : null;
   }
 
+  // ---------------------------------------------------------------- listagens
+
   /// Músicas do celular: pasta Music (com subpastas) e as baixadas pelo app.
   Future<List<SyncFile>> _listPhone(String serial) async {
     const music = '/sdcard/Music';
@@ -672,6 +1005,8 @@ class PhoneSync extends ChangeNotifier {
     }
   }
 
+  // ------------------------------------------------------------------- base
+
   File _baseFile(String serial) => File(
     p.join(
       stateDir.path,
@@ -679,19 +1014,42 @@ class PhoneSync extends ChangeNotifier {
     ),
   );
 
-  Future<SyncBase> _loadBase(String serial) async {
+  /// Como os dados ficaram ao fim da última sincronização confirmada com o aparelho:
+  /// permite não trocar de novo o que nenhum dos lados mudou.
+  Future<_Base?> _loadBase(String serial) async {
     try {
-      final raw = jsonDecode(await _baseFile(serial).readAsString());
-      return SyncBase.fromJson((raw as Map).cast<String, dynamic>());
+      final j = jsonDecode(await _baseFile(serial).readAsString()) as Map;
+      return _Base(j['hash'] as String, (j['revision'] as num).toInt());
     } catch (_) {
-      return const SyncBase();
+      return null;
     }
   }
 
-  Future<void> _saveBase(String serial, SyncBase base) async {
+  Future<void> _saveBase(String serial, _Base base) async {
     await stateDir.create(recursive: true);
-    await _baseFile(serial).writeAsString(jsonEncode(base));
+    await _baseFile(
+      serial,
+    ).writeAsString(jsonEncode({'hash': base.hash, 'revision': base.revision}));
   }
+}
+
+class _Base {
+  const _Base(this.hash, this.revision);
+  final String hash;
+  final int revision;
+}
+
+class _FileOutcome {
+  int copied = 0;
+  int moved = 0;
+  int removedCount = 0;
+  int failed = 0;
+  bool removalsSkipped = false;
+
+  /// Caminhos (relativos ao armazenamento interno) que o app do celular deve
+  /// indexar / esquecer.
+  final List<String> scan = [];
+  final List<String> removed = [];
 }
 
 /// Interpreta a listagem `tamanho caminho` do celular e devolve as músicas com

@@ -59,6 +59,7 @@ Future<DesktopRig> pumpDesktop(
     source: source,
     repository: LibraryRepository(source),
     prefs: prefs,
+    data: MemoryUserStore(),
     handler: handler,
     artwork: NoArtwork(),
   );
@@ -477,10 +478,11 @@ void main() {
     tester,
   ) async {
     final adb = _ListAdb();
+    late PhoneSync ps;
     final rig = await pumpDesktop(
       tester,
       size: const Size(960, 600),
-      phoneSync: (app) => PhoneSync(
+      phoneSync: (app) => ps = PhoneSync(
         app: app,
         musicDir: Directory.systemTemp,
         stateDir: Directory.systemTemp,
@@ -497,7 +499,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Nenhum celular conectado'), findsOneWidget);
     expect(find.text('Sincronizar automaticamente'), findsOneWidget);
-    expect(find.text('Trazer músicas do celular'), findsOneWidget);
+    expect(find.text('Sentido da sincronização'), findsOneWidget);
+    expect(find.textContaining('IGUAL ao computador'), findsOneWidget);
+    await tester.tap(find.text('Celular → Computador'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(ps.direction, SyncDirection.phoneToPc);
+    expect(find.textContaining('IGUAL ao celular'), findsOneWidget);
 
     adb.list = [const AdbDevice('X1', 'unauthorized', model: 'Moto_G')];
     await tester.tap(find.text('Sincronizar agora'));
@@ -573,6 +580,7 @@ void main() {
       source: source,
       repository: LibraryRepository(source),
       prefs: prefs,
+      data: MemoryUserStore(),
       handler: handler,
       artwork: NoArtwork(),
     );

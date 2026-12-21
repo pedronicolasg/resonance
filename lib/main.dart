@@ -8,9 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart' show databaseFactory, getDatabasesPath;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart'
+    show databaseFactoryFfi, sqfliteFfiInit;
 
 import 'app.dart';
 import 'core/platform.dart';
+import 'data/app_database.dart';
 import 'data/artwork_cache.dart';
 import 'data/desktop_library_source.dart';
 import 'data/library_repository.dart';
@@ -45,6 +49,10 @@ Future<void> _runMobile() async {
   await session.configure(const AudioSessionConfiguration.music());
 
   final prefs = await PreferencesStore.open();
+  final db = await AppDatabase.open(
+    databaseFactory,
+    p.join(await getDatabasesPath(), 'resonance.db'),
+  );
   final source = MethodChannelLibrarySource();
   final artwork = ArtworkCache(source);
 
@@ -89,10 +97,15 @@ Future<void> _runMobile() async {
         source: source,
         repository: LibraryRepository(source),
         prefs: prefs,
+        data: db,
         handler: handler,
         artwork: artwork,
         downloads: downloads,
         syncInbox: inbox,
+        coversDir: p.join(
+          (await getApplicationSupportDirectory()).path,
+          'covers',
+        ),
       ),
     ),
   );
@@ -135,6 +148,11 @@ Future<void> _runDesktop(List<String> args) async {
   }
 
   final support = await getApplicationSupportDirectory();
+  sqfliteFfiInit();
+  final db = await AppDatabase.open(
+    databaseFactoryFfi,
+    p.join(support.path, 'resonance.db'),
+  );
   final downloads = DownloadManager(
     extractor: DesktopExtractor(DesktopTools(p.join(support.path, 'tools'))),
     dir: p.join(source.musicDir.path, 'Downloads'),
@@ -147,8 +165,10 @@ Future<void> _runDesktop(List<String> args) async {
     source: source,
     repository: LibraryRepository(source, uriValidator: isFileUri),
     prefs: prefs,
+    data: db,
     handler: handler,
     artwork: artwork,
+    coversDir: p.join(support.path, 'covers'),
   );
   await host.attach(controller);
 

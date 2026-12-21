@@ -32,6 +32,7 @@ void main() {
         source: source,
         repository: LibraryRepository(source),
         prefs: prefs,
+        data: MemoryUserStore(),
         handler: handler,
         artwork: NoArtwork(),
       );

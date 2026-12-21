@@ -6,7 +6,8 @@
 UI (lib/ui)  ──►  AppController (lib/state)  ──►  ResonanceHandler (lib/player)  ──►  PlayerEngine
                          │                                                              └─ JustAudioEngine
                          ├─ LibraryRepository ─► LibrarySource ─► MainActivity.kt (MediaStore)
-                         └─ PreferencesStore (shared_preferences, JSON)
+                         ├─ UserStore ─► AppDatabase (SQLite)
+                         └─ PreferencesStore (shared_preferences)
 ```
 
 - **UI** só conversa com o `AppController` (via `AppScope`) e com o `handler` para streams de reprodução.
@@ -22,6 +23,7 @@ O mesmo `AppController`, `ResonanceHandler` e modelos servem às duas famílias 
 UI desktop (lib/desktop)  ──►  AppController  ──►  ResonanceHandler  ──►  PlayerEngine
                                     │                                       └─ MediaKitEngine (mpv)
                                     ├─ LibraryRepository ─► DesktopLibrarySource (dart:io + audio_metadata_reader)
+                                    ├─ UserStore ─► AppDatabase (SQLite)
                                     └─ PreferencesStore
 ```
 
@@ -68,9 +70,10 @@ DownloadSheet ─► DownloadManager ─► AudioExtractor (plugin `extractor`: 
 
 ## Dados locais
 
-Tudo fica no armazenamento privado do app, em `shared_preferences` (JSON): favoritos, playlists (`playlists`), edições (`trackEdits`), contadores (`playStats`), letras (`lyrics`), equalizador (`audioFx`) e ajustes. Capas personalizadas ficam em `filesDir/covers`.
-
-JSON pequeno atende bem bibliotecas de milhares de músicas. Se crescer muito, o caminho é trocar o `PreferencesStore` por SQLite mantendo a mesma interface.
+- **SQLite** (`lib/data/app_database.dart`, mesmo banco no celular e no computador: `sqflite` no Android e `sqflite_common_ffi` no desktop): playlists (com a ordem das faixas), favoritas, contadores de reprodução, edições de metadados (com o caminho da capa personalizada) e letras. As faixas são sempre identificadas pela `Track.key`. O `AppController` fala com a interface `UserStore`; os testes de interface usam uma versão em memória.
+- **`shared_preferences`**: só ajustes simples (volume, equalizador, tom da capa, janela, fila e posição salvas…).
+- **Migração**: até a 2.2 playlists, favoritas, contadores, edições e letras ficavam em JSON no `shared_preferences`. Na primeira abertura da versão nova, `migrateLegacyData` copia tudo para o SQLite e só então apaga o formato antigo. Se for interrompida, repete sem duplicar.
+- Capas personalizadas ficam em `<dados do app>/covers` (`filesDir/covers` no Android).
 
 ## Android
 
@@ -87,6 +90,8 @@ O canal `br.resonance/library` leva chamadas do Dart ao Android (consulta, capa,
 
 - `queue_model_test`, `player_test`, `features_test`: lógica pura e handler com motor falso.
 - `library_test`, `playlists_edits_test`: biblioteca, escopo, playlists e edições.
+- `user_data_test`: banco SQLite e a migração do formato antigo.
+- `phone_sync_test`: espelhamento por USB nos dois sentidos, com celular simulado.
 - `ui_smoke_test`, `ui_features_test`: telas no tema escuro, seleção em lote, Tocando agora, paisagem e edição de faixa.
 - `desktop_library_test`: varredura da pasta Music, cache, ids, capas, observador e filtros do motor mpv.
 - `desktop_ui_test`: interface de computador (tabela, seleção, atalhos, menu de contexto, painéis, playlists, arrastar e soltar, Ajustes, janela mínima).

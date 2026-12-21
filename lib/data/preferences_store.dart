@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../player/queue_model.dart';
 import 'models.dart';
+import 'user_data.dart';
 
-/// Persistência local (armazenamento privado do app): favoritos, configurações
-/// e estado de reprodução. Nunca guarda nem copia arquivos de áudio.
+/// Persistência local (armazenamento privado do app): configurações e estado de
+/// reprodução. Playlists, favoritas, contadores, edições e letras ficam no SQLite
+/// (`AppDatabase`). Nunca guarda nem copia arquivos de áudio.
 class PlaybackSnapshot {
   const PlaybackSnapshot({
     required this.keys,
@@ -37,7 +39,6 @@ class PreferencesStore implements PlaybackPersistence {
   static Future<PreferencesStore> open() async =>
       PreferencesStore(await SharedPreferences.getInstance());
 
-  static const _kFavorites = 'favorites';
   static const _kShuffle = 'shuffle';
   static const _kRepeat = 'repeat';
   static const _kQueue = 'queue';
@@ -50,10 +51,6 @@ class PreferencesStore implements PlaybackPersistence {
   bool readKeepPlaying() => _prefs.getBool(_kKeepPlaying) ?? true;
   Future<void> saveKeepPlaying(bool v) => _prefs.setBool(_kKeepPlaying, v);
 
-  static const _kPlaylists = 'playlists';
-  static const _kEdits = 'trackEdits';
-  static const _kStats = 'playStats';
-  static const _kLyrics = 'lyrics';
   static const _kFx = 'audioFx';
   static const _kSpeed = 'speed';
   static const _kCrossfade = 'crossfadeSec';
@@ -127,86 +124,71 @@ class PreferencesStore implements PlaybackPersistence {
   Future<void> saveAudioFx(AudioFx fx) =>
       _prefs.setString(_kFx, jsonEncode(fx.toJson()));
 
-  Map<String, PlayStat> readStats() {
-    final raw = _prefs.getString(_kStats);
-    if (raw == null) return {};
-    try {
-      return {
-        for (final e in (jsonDecode(raw) as Map).entries)
-          e.key as String: PlayStat.fromJson(
-            (e.value as Map).cast<String, dynamic>(),
-          ),
-      };
-    } catch (_) {
-      return {};
+  // ------------------------------------------------- formato antigo (migração)
+
+  // Até a versão 2.2 estes dados ficavam aqui, em JSON. Hoje vivem no SQLite;
+  // estas leituras existem só para migrá-los na primeira abertura.
+  static const _legacyKeys = [
+    'favorites',
+    'playlists',
+    'trackEdits',
+    'playStats',
+    'lyrics',
+  ];
+
+  /// Dados no formato antigo, ou null se não sobrou nenhum.
+  UserData? readLegacyData() {
+    if (!_legacyKeys.any(_prefs.containsKey)) return null;
+    T? json<T>(String key) {
+      final raw = _prefs.getString(key);
+      if (raw == null) return null;
+      try {
+        final v = jsonDecode(raw);
+        return v is T ? v : null;
+      } catch (_) {
+        return null; // JSON corrompido: o app antigo também o tratava como vazio
+      }
     }
+
+    Map<String, T> map<T>(String key, T Function(Map<String, dynamic>) from) {
+      final m = json<Map>(key);
+      if (m == null) return {};
+      final out = <String, T>{};
+      for (final e in m.entries) {
+        try {
+          out[e.key as String] = from((e.value as Map).cast<String, dynamic>());
+        } catch (_) {}
+      }
+      return out;
+    }
+
+    final playlists = <Playlist>[];
+    for (final j in json<List>('playlists') ?? const []) {
+      try {
+        playlists.add(Playlist.fromJson((j as Map).cast<String, dynamic>()));
+      } catch (_) {}
+    }
+    final lyrics = <String, String>{};
+    for (final e in (json<Map>('lyrics') ?? const {}).entries) {
+      if (e.key is String && e.value is String) {
+        lyrics[e.key as String] = e.value as String;
+      }
+    }
+    return UserData(
+      playlists: playlists,
+      favorites: (_prefs.getStringList('favorites') ?? const []).toSet(),
+      stats: map('playStats', PlayStat.fromJson),
+      edits: map('trackEdits', TrackEdit.fromJson),
+      lyrics: lyrics,
+    );
   }
 
-  Future<void> saveStats(Map<String, PlayStat> stats) => _prefs.setString(
-    _kStats,
-    jsonEncode({for (final e in stats.entries) e.key: e.value.toJson()}),
-  );
-
-  /// Letras (texto puro ou LRC) por chave de faixa. Ficam só no armazenamento do app.
-  Map<String, String> readLyrics() {
-    final raw = _prefs.getString(_kLyrics);
-    if (raw == null) return {};
-    try {
-      return {
-        for (final e in (jsonDecode(raw) as Map).entries)
-          e.key as String: e.value as String,
-      };
-    } catch (_) {
-      return {};
+  /// Apaga o formato antigo (depois de migrado para o SQLite).
+  Future<void> clearLegacyData() async {
+    for (final k in _legacyKeys) {
+      await _prefs.remove(k);
     }
   }
-
-  Future<void> saveLyrics(Map<String, String> lyrics) =>
-      _prefs.setString(_kLyrics, jsonEncode(lyrics));
-
-  /// Playlists ficam em um único JSON (lista de nomes + chaves de faixas).
-  List<Playlist> readPlaylists() {
-    final raw = _prefs.getString(_kPlaylists);
-    if (raw == null) return [];
-    try {
-      return [
-        for (final j in jsonDecode(raw) as List)
-          Playlist.fromJson((j as Map).cast<String, dynamic>()),
-      ];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  Future<void> savePlaylists(List<Playlist> list) => _prefs.setString(
-    _kPlaylists,
-    jsonEncode([for (final p in list) p.toJson()]),
-  );
-
-  Map<String, TrackEdit> readEdits() {
-    final raw = _prefs.getString(_kEdits);
-    if (raw == null) return {};
-    try {
-      return {
-        for (final e in (jsonDecode(raw) as Map).entries)
-          e.key as String: TrackEdit.fromJson(
-            (e.value as Map).cast<String, dynamic>(),
-          ),
-      };
-    } catch (_) {
-      return {};
-    }
-  }
-
-  Future<void> saveEdits(Map<String, TrackEdit> edits) => _prefs.setString(
-    _kEdits,
-    jsonEncode({for (final e in edits.entries) e.key: e.value.toJson()}),
-  );
-
-  Set<String> readFavorites() =>
-      (_prefs.getStringList(_kFavorites) ?? const []).toSet();
-  Future<void> saveFavorites(Set<String> keys) =>
-      _prefs.setStringList(_kFavorites, keys.toList());
 
   DateTime? readLastScan() {
     final ms = _prefs.getInt(_kLastScan);

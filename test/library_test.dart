@@ -149,6 +149,7 @@ void main() {
         source: source,
         repository: LibraryRepository(source),
         prefs: prefs,
+        data: await openTestDb(),
         handler: handler,
         artwork: NoArtwork(),
       );
@@ -238,6 +239,7 @@ void main() {
         source: source,
         repository: LibraryRepository(source),
         prefs: prefs2,
+        data: app.data,
         handler: handler2,
         artwork: NoArtwork(),
       );
@@ -246,10 +248,7 @@ void main() {
       expect(app2.isFavorite(app2.tracks.last), isFalse);
 
       await app2.toggleFavorite(app2.tracks.first);
-      expect(
-        PreferencesStore(await SharedPreferences.getInstance()).readFavorites(),
-        isEmpty,
-      );
+      expect((await app.data.loadAll()).favorites, isEmpty);
     });
   });
 }
