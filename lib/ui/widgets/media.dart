@@ -8,6 +8,13 @@ import '../../data/track.dart';
 import '../../design/design.dart';
 import '../../state/app_scope.dart';
 
+/// Largura de decodificação da capa. Arredondada para múltiplos de 128 px: tamanhos
+/// parecidos compartilham a mesma imagem decodificada (e o pré-carregamento da
+/// próxima capa acerta o tamanho). Com folga para capas 16:9, cujo corte quadrado
+/// usa a altura.
+int coverCacheWidth(double size, double dpr) =>
+    ((size * dpr * 16 / 9) / 128).ceil().clamp(1, 24) * 128;
+
 /// Capa quadrada com cantos contínuos e contorno fino. Sem imagem, mostra uma
 /// arte padrão feita de barras inclinadas (as da logo), única por álbum.
 class CoverArt extends StatelessWidget {
@@ -35,6 +42,9 @@ class CoverArt extends StatelessWidget {
         ? fallback
         : FutureBuilder<String?>(
             future: AppScope.of(context).artwork.pathFor(t),
+            // Capa já resolvida (do álbum ou da própria faixa): aparece no
+            // primeiro quadro, sem piscar a arte padrão.
+            initialData: AppScope.of(context).artwork.peek(t),
             builder: (context, snap) {
               final path = snap.data;
               if (path == null) return fallback;
@@ -42,7 +52,7 @@ class CoverArt extends StatelessWidget {
                 File(path),
                 fit: BoxFit.cover,
                 // Folga para capas 16:9: o corte quadrado usa a altura.
-                cacheWidth: (size * dpr * 16 / 9).round(),
+                cacheWidth: coverCacheWidth(size, dpr),
                 filterQuality: FilterQuality.medium,
                 gaplessPlayback: true,
                 frameBuilder: (context, child, frame, sync) => sync

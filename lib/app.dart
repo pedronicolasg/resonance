@@ -11,6 +11,7 @@ import 'state/app_scope.dart';
 import 'sync/phone_sync.dart';
 import 'ui/screens/shell_screen.dart';
 import 'ui/screens/splash_screen.dart';
+import 'ui/widgets/cover_preloader.dart';
 
 class ResonanceApp extends StatefulWidget {
   /// Com [host] o app abre a interface de computador (janela, bandeja, teclado);
@@ -100,15 +101,17 @@ class _ResonanceAppState extends State<ResonanceApp>
           ),
           child: child!,
         ),
-        home: host != null
-            ? DesktopShell(host: host, phoneSync: widget.phoneSync)
-            : AnimatedSwitcher(
-                duration: Motion.slow,
-                switchInCurve: Motion.out,
-                child: _splash
-                    ? const SplashScreen(key: ValueKey('splash'))
-                    : const ShellScreen(key: ValueKey('shell')),
-              ),
+        home: CoverPreloader(
+          child: host != null
+              ? DesktopShell(host: host, phoneSync: widget.phoneSync)
+              : AnimatedSwitcher(
+                  duration: Motion.slow,
+                  switchInCurve: Motion.out,
+                  child: _splash
+                      ? const SplashScreen(key: ValueKey('splash'))
+                      : const ShellScreen(key: ValueKey('shell')),
+                ),
+        ),
       ),
     );
   }

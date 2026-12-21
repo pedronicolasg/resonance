@@ -68,6 +68,13 @@ DownloadSheet ─► DownloadManager ─► AudioExtractor (plugin `extractor`: 
 - **Crossfade:** com duração maior que zero, perto do fim da faixa o motor abre um segundo player (com seus próprios efeitos), faz a rampa de volume e troca de player ao terminar.
 - Sem próxima, repetir uma ou timer "ao fim da faixa": nada é preparado e o fim da faixa segue o fluxo normal (`_onCompleted`).
 
+## Capas
+
+`ArtworkCache` resolve a capa de cada música (a personalizada, ou a embutida no arquivo, extraída pelo sistema para o cache do app) e a guarda **por álbum**: as outras músicas do álbum reaproveitam a capa da primeira, sem extrair o mesmo arquivo de novo, e pedidos simultâneos do mesmo álbum esperam uma única extração. Músicas sem álbum conhecido e as que têm capa própria (baixadas, editadas) seguem uma a uma.
+
+- `peek` devolve a capa já conhecida sem esperar, e `CoverArt` a usa como valor inicial: a capa aparece no primeiro quadro, sem piscar a arte padrão.
+- Pré-carregamento: a cada mudança de fila o `ResonanceHandler` manda resolver a capa da **próxima** música (`prefetch`), e o `CoverPreloader` (`lib/ui/widgets/cover_preloader.dart`) já decodifica a imagem nos tamanhos em que ela vai aparecer (a decodificação é arredondada para múltiplos de 128 px para os tamanhos parecidos dividirem a mesma imagem em memória).
+
 ## Dados locais
 
 - **SQLite** (`lib/data/app_database.dart`, mesmo banco no celular e no computador: `sqflite` no Android e `sqflite_common_ffi` no desktop): playlists (com a ordem das faixas), favoritas, contadores de reprodução, edições de metadados (com o caminho da capa personalizada) e letras. As faixas são sempre identificadas pela `Track.key`. O `AppController` fala com a interface `UserStore`; os testes de interface usam uma versão em memória.

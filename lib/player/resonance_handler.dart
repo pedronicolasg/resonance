@@ -61,6 +61,14 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   QueueModel get model => _q;
   Track? get currentTrack => _q.current;
+
+  /// A música que toca depois desta (null se a fila acaba ou repete a mesma).
+  Track? get nextTrack {
+    if (_q.isEmpty) return null;
+    final n = _q.nextIndex(auto: true);
+    return n == null || n == _q.index ? null : _q.items[n];
+  }
+
   Stream<String> get errors => _errors.stream;
   Stream<Duration> get positionStream => _engine.positionStream;
 
@@ -311,6 +319,9 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       if (n != null && n != _q.index) uri = _q.items[n].uri;
     }
     unawaited(_engine.prepareNext(uri));
+    // A capa da próxima já fica pronta para quando a troca acontecer.
+    final next = nextTrack;
+    if (next != null) _artwork.prefetch(next);
   }
 
   void _onAdvanced() {

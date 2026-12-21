@@ -109,6 +109,10 @@ class FakeLibrarySource implements LibrarySource {
 class NoArtwork implements ArtworkProvider {
   @override
   Future<String?> pathFor(Track track) async => null;
+  @override
+  String? peek(Track track) => null;
+  @override
+  void prefetch(Track track) {}
 }
 
 class FakeEngine implements PlayerEngine {
