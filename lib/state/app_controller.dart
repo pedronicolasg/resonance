@@ -133,7 +133,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
   int crossfadeSec = 0;
   bool gapless = true;
   AudioFx fx = const AudioFx();
-  bool coverColors = false;
+  bool coverColors = true;
   bool visualizer = true;
   Map<String, String> _lyrics = {};
   final Map<String, Lyrics> _lyricsParsed = {};

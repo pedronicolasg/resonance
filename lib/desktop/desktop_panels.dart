@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/formatters.dart';
 import '../design/design.dart';
 import '../state/app_scope.dart';
-import '../ui/screens/now_playing_screen.dart' show CoverTint;
 import '../ui/widgets/audio_bars.dart';
+import '../ui/widgets/cover_tint.dart';
 import '../ui/widgets/lyrics_panel.dart';
 import '../ui/widgets/media.dart';
 import 'desktop_dialogs.dart';
@@ -253,7 +253,7 @@ class _PlayingTab extends StatelessWidget {
             message: 'Escolha uma música na biblioteca.',
           );
         }
-        // "Tom da capa" (Ajustes): o painel ganha o brilho da capa, em cinza.
+        // "Tom da capa" (Ajustes): o painel se veste com as cores da capa.
         final art = item.artUri;
         final coverFile =
             track.coverPath ??

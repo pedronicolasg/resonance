@@ -43,7 +43,7 @@ class DesktopSettingsView extends StatelessWidget {
                   _Section('Aparência', [
                     _Row(
                       title: 'Tom da capa',
-                      description: 'O painel Tocando agora acompanha o brilho da capa do álbum.',
+                      description: 'O painel Tocando agora se veste com as cores da capa do álbum.',
                       control: Switch(
                         value: app.coverColors,
                         onChanged: app.setCoverColors,

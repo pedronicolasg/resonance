@@ -4,6 +4,7 @@ import '../design/design.dart';
 import '../data/models.dart';
 import '../state/app_controller.dart';
 import '../state/app_scope.dart';
+import '../ui/widgets/collection_hero.dart';
 import '../ui/widgets/track_sheets.dart';
 import 'desktop_nav.dart';
 
@@ -200,7 +201,11 @@ class _NavItem extends StatelessWidget {
     this.highlight = false,
     this.onSecondary,
     this.compact = false,
+    this.leading,
   });
+
+  /// Substitui o ícone (capa da playlist, por exemplo).
+  final Widget? leading;
   final IconData icon;
   final IconData? selectedIcon;
   final String label;
@@ -266,11 +271,12 @@ class _NavItem extends StatelessWidget {
                       ? MainAxisAlignment.center
                       : MainAxisAlignment.start,
                   children: [
-                    Icon(
-                      sel ? (selectedIcon ?? icon) : icon,
-                      size: 20,
-                      color: sel ? Tone.text : Tone.textDim,
-                    ),
+                    leading ??
+                        Icon(
+                          sel ? (selectedIcon ?? icon) : icon,
+                          size: 20,
+                          color: sel ? Tone.text : Tone.textDim,
+                        ),
                     if (!compact) ...[
                       const SizedBox(width: 12),
                       Expanded(
@@ -312,6 +318,7 @@ class _PlaylistItem extends StatelessWidget {
     final route = nav.current;
     final selected =
         route.page == DesktopPage.playlist && route.name == playlist.id;
+    final tracks = app.tracksOf(playlist);
     return DragTarget<List<String>>(
       onWillAcceptWithDetails: (_) => true,
       onAcceptWithDetails: (d) async {
@@ -326,9 +333,13 @@ class _PlaylistItem extends StatelessWidget {
       },
       builder: (context, candidate, _) => _NavItem(
         icon: Icons.queue_music_rounded,
+        // As capas das primeiras músicas, como no celular (playlist vazia: o ícone).
+        leading: tracks.isEmpty
+            ? null
+            : CollectionCover(tracks: tracks, size: 28, radius: 7),
         label: playlist.name,
         compact: compact,
-        count: app.tracksOf(playlist).length,
+        count: tracks.length,
         selected: selected,
         highlight: candidate.isNotEmpty,
         onTap: () => nav.go(DesktopRoute.playlist(playlist.id)),

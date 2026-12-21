@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:resonance/app.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/data/preferences_store.dart';
+import 'package:resonance/design/design.dart' show Pressable;
+import 'package:resonance/ui/widgets/media.dart' show CoverArt;
 import 'package:resonance/desktop/window_host.dart';
 import 'package:resonance/player/resonance_handler.dart';
 import 'package:resonance/state/app_controller.dart';
@@ -381,6 +383,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(rig.app.playlists, isEmpty);
     expect(find.text('30 MÚSICAS'), findsOneWidget); // voltou para Músicas
+    await finishDesktop(tester, rig);
+  });
+
+  testWidgets('playlists na lateral mostram as capas das primeiras músicas', (
+    tester,
+  ) async {
+    final rig = await pumpDesktop(tester);
+    final tracks = rig.app.tracks;
+    String key(int id) => tracks.firstWhere((t) => t.id == id).key;
+    // As quatro primeiras são de quatro álbuns diferentes; 1 e 5 são do mesmo.
+    await rig.app.createPlaylist(
+      'Mosaico',
+      keys: [key(1), key(2), key(3), key(4)],
+    );
+    await rig.app.createPlaylist('Uma capa', keys: [key(1), key(5)]);
+    await rig.app.createPlaylist('Vazia');
+    await settle(tester);
+
+    Finder covers(String name) => find.descendant(
+      of: find
+          .ancestor(of: find.text(name), matching: find.byType(Pressable))
+          .first,
+      matching: find.byType(CoverArt),
+    );
+    expect(covers('Mosaico'), findsNWidgets(4));
+    expect(covers('Uma capa'), findsOneWidget);
+    // Sem músicas, continua o ícone de playlist.
+    expect(covers('Vazia'), findsNothing);
+    expect(
+      find.descendant(
+        of: find
+            .ancestor(of: find.text('Vazia'), matching: find.byType(Pressable))
+            .first,
+        matching: find.byIcon(Icons.queue_music_rounded),
+      ),
+      findsOneWidget,
+    );
     await finishDesktop(tester, rig);
   });
 

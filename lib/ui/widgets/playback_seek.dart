@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
 import '../../design/design.dart';
+import 'cover_tint.dart';
 
 /// Barra de progresso do player expandido: posição, duração e busca por toque,
 /// arraste ou teclado.
@@ -42,6 +43,7 @@ class _PlaybackSeekState extends State<PlaybackSeek> {
               value: frac,
               enabled: can,
               height: 28,
+              activeColor: CoverAccent.maybeOf(context) ?? Tone.accent,
               semanticLabel: 'Progresso da música',
               semanticValue:
                   '${formatDuration(shown)} de ${formatDuration(widget.duration)}',

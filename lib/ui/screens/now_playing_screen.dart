@@ -1,12 +1,12 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/cover_color.dart';
 import '../../data/track.dart';
 import '../../design/design.dart';
 import '../../player/resonance_handler.dart';
 import '../../state/app_scope.dart';
 import '../widgets/audio_bars.dart';
+import '../widgets/cover_tint.dart';
 import '../widgets/lyrics_panel.dart';
 import '../widgets/media.dart';
 import '../widgets/playback_seek.dart';
@@ -367,71 +367,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Fundo que acompanha o brilho da capa (quando "Tom da capa" está ligado),
-/// sempre em tons de cinza: a interface continua preta e branca.
-class CoverTint extends StatefulWidget {
-  const CoverTint({super.key, required this.path, required this.child});
-  final String? path;
-  final Widget child;
-
-  @override
-  State<CoverTint> createState() => _CoverTintState();
-}
-
-class _CoverTintState extends State<CoverTint> {
-  Color? _accent;
-  String? _loaded;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(CoverTint old) {
-    super.didUpdateWidget(old);
-    if (old.path != widget.path) _load();
-  }
-
-  void _load() {
-    final p = widget.path;
-    if (p == null) {
-      _accent = null;
-      _loaded = null;
-      return;
-    }
-    if (p == _loaded) return;
-    _loaded = p;
-    accentFromFile(p).then((c) {
-      if (mounted && widget.path == p) setState(() => _accent = c);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = widget.path == null ? null : _accent;
-    Color bg = Tone.bg;
-    if (accent != null) {
-      final l = HSLColor.fromColor(accent).lightness;
-      final v = (l * 255).round();
-      bg = Color.lerp(Tone.bg, Color.fromARGB(255, v, v, v), 0.2)!;
-    }
-    return AnimatedContainer(
-      duration: Motion.of(context, const Duration(milliseconds: 600)),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [bg, Tone.bg],
-          stops: const [0, 0.85],
-        ),
-      ),
-      child: widget.child,
     );
   }
 }

@@ -36,8 +36,7 @@ class SettingsScreen extends StatelessWidget {
                   value: app.coverColors,
                   onChanged: app.setCoverColors,
                   title: 'Tom da capa',
-                  subtitle:
-                      'O fundo do player acompanha o brilho da capa do álbum.',
+                  subtitle: 'A tela Tocando agora se veste com as cores da capa do álbum.',
                 ),
                 SettingSwitch(
                   value: app.visualizer,

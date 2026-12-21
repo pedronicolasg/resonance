@@ -105,7 +105,7 @@ class PreferencesStore implements PlaybackPersistence {
   bool readGapless() => _prefs.getBool(_kGapless) ?? true;
   Future<void> saveGapless(bool v) => _prefs.setBool(_kGapless, v);
 
-  bool readCoverColors() => _prefs.getBool(_kCoverColors) ?? false;
+  bool readCoverColors() => _prefs.getBool(_kCoverColors) ?? true;
   Future<void> saveCoverColors(bool v) => _prefs.setBool(_kCoverColors, v);
 
   bool readVisualizer() => _prefs.getBool(_kVisualizer) ?? true;

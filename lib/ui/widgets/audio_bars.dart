@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
+import 'cover_tint.dart';
 
 /// Barras inclinadas animadas, na linguagem da logo, enquanto a música toca.
 ///
@@ -67,7 +68,9 @@ class _AudioBarsState extends State<AudioBars>
             painter: _BarsPainter(
               t: _ctrl.isAnimating ? _ctrl.value : null,
               bars: widget.bars,
-              color: Tone.white(0.34),
+              color:
+                  CoverAccent.maybeOf(context)?.withValues(alpha: 0.85) ??
+                  Tone.white(0.34),
               idle: Tone.s4,
             ),
           ),

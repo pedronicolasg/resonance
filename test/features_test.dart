@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/painting.dart' show Color, HSLColor;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonance/core/cover_color.dart';
 import 'package:resonance/core/eq_presets.dart';
@@ -570,6 +571,49 @@ void main() {
       ]);
       final blue = pickAccent(mixed)!;
       expect(blue.b, greaterThan(blue.r));
+    });
+  });
+
+  group('Paleta da capa', () {
+    Uint8List solid(int r, int g, int b, {int n = 64}) => Uint8List.fromList([
+      for (var i = 0; i < n; i++) ...[r, g, b, 255],
+    ]);
+
+    test('acha a cor dominante e uma segunda cor bem diferente', () {
+      final two = Uint8List.fromList([
+        ...solid(30, 30, 220, n: 40), // azul
+        ...solid(220, 30, 30, n: 20), // vermelho
+        ...solid(30, 220, 30, n: 2), // verde: pouco peso, fica de fora
+      ]);
+      final pal = pickPalette(two);
+      expect(pal.primary!.b, greaterThan(pal.primary!.r));
+      expect(pal.secondary!.r, greaterThan(pal.secondary!.b));
+    });
+
+    test('cores vizinhas não viram segunda cor', () {
+      final close = Uint8List.fromList([
+        ...solid(220, 30, 30, n: 40),
+        ...solid(220, 80, 30, n: 40), // laranja: matiz colado ao vermelho
+      ]);
+      expect(pickPalette(close).secondary, isNull);
+    });
+
+    test('capa em preto e branco: sem cor, só o brilho médio', () {
+      final gray = pickPalette(solid(200, 200, 200));
+      expect(gray.primary, isNull);
+      expect(gray.luma, closeTo(200 / 255, 0.01));
+      expect(pickPalette(solid(10, 10, 10)).luma, lessThan(0.1));
+    });
+
+    test('tons derivados: fundo escuro e vivo, destaque claro', () {
+      const red = Color(0xFFE02020);
+      final back = HSLColor.fromColor(backdropTone(red));
+      final bright = HSLColor.fromColor(brightTone(red));
+      expect(back.lightness, closeTo(0.28, 0.01));
+      expect(back.saturation, greaterThan(0.5));
+      expect(bright.lightness, inInclusiveRange(0.61, 0.75));
+      // Mantém o matiz da capa.
+      expect(back.hue, closeTo(HSLColor.fromColor(red).hue, 3));
     });
   });
 
