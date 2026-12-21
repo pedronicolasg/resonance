@@ -4,6 +4,13 @@
 
 O app converte o áudio de um link do YouTube em MP3 192 kbps, com título, artista (nome do canal) e capa quadrada (até 720×720, recorte central da miniatura).
 
+## Em segundo plano
+
+- Ao tocar em **Baixar**, a folha (ou o diálogo, no computador) se fecha e o download segue por conta própria: o resto do app fica livre. Enquanto baixa, um **ícone de música com um anel de progresso** flutua sobre qualquer tela (uma playlist mostra também "2/10"). Dá para arrastá-lo para outro canto; tocar nele abre os detalhes e o botão de cancelar.
+- Ao terminar (ou falhar), o app avisa com uma mensagem; se você saiu do app, no Android o aviso vai por notificação.
+- Android: o download continua com a tela apagada e **mesmo se você remover o app dos recentes**. O serviço em primeiro plano mantém o processo vivo e, enquanto baixa, o serviço de mídia também fica ligado (é nele que vive o motor do Flutter onde o download roda); remover o app dos recentes durante o download só pausa a música.
+- Computador: fechar a janela manda o app para a bandeja e o download continua.
+
 ## Android
 
 - Na Biblioteca, toque no ícone de download, cole um link do YouTube e, se quiser, escolha uma playlist.

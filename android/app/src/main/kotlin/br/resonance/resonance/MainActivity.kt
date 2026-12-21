@@ -94,6 +94,16 @@ class MainActivity : AudioServiceActivity() {
         if (action != null) channel?.invokeMethod("launchAction", action)
     }
 
+    override fun onStart() {
+        super.onStart()
+        DownloadService.appVisible = true
+    }
+
+    override fun onStop() {
+        DownloadService.appVisible = false
+        super.onStop()
+    }
+
     override fun onDestroy() {
         contentResolver.unregisterContentObserver(mediaObserver)
         try {
@@ -184,6 +194,7 @@ class MainActivity : AudioServiceActivity() {
                             call.argument<Int>("percent") ?: -1
                         )
                         "hide" -> DownloadService.hide(applicationContext)
+                        "done" -> DownloadService.done(applicationContext, call.argument<String>("text") ?: "")
                         "killChildren" -> DownloadService.killChildren(call.argument<String>("path") ?: "")
                         else -> return@setMethodCallHandler result.notImplemented()
                     }

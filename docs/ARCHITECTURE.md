@@ -57,6 +57,7 @@ DownloadSheet ─► DownloadManager ─► AudioExtractor (plugin `extractor`: 
 - Tudo é feito em `files/Downloads.partial`; só o MP3 pronto é movido para `files/Downloads`. Os próprios arquivos são o índice.
 - As baixadas entram na biblioteca como `Music/Downloads/<arquivo>`, com URI `file:` e id negativo.
 - Ao cancelar, o FFmpeg filho é encerrado por `DownloadService.killChildren` (a biblioteca só mata o Python).
+- O andamento aparece no `DownloadIndicator` (ícone flutuante com anel de progresso, montado em `app.dart` sobre qualquer tela). O download não prende a interface: `DownloadSheet` se fecha ao começar. `DownloadManager.progress` dá o andamento geral (uma playlist soma as faixas). Com o app removido dos recentes, `ResonanceHandler.keepAlive` impede que o serviço de mídia pare e derrube o motor do Flutter, e `DownloadService` o mantém ligado durante o download.
 - No Android o progresso chega pelos streams do plugin (canal Pigeon), não por um `EventChannel` próprio.
 - No computador, `DesktopExtractor` executa o yt-dlp como processo e `DesktopTools` acha ou baixa as ferramentas. As parciais ficam no diretório de suporte (fora de Music) e o MP3 pronto vai para `Music/Downloads`, onde a varredura normal o encontra.
 

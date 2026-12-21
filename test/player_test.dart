@@ -208,6 +208,35 @@ void main() {
     });
   });
 
+  group('Segundo plano com download', () {
+    test('com download em andamento, remover dos recentes só pausa', () async {
+      handler
+        ..keepPlayingWhenClosed = false
+        ..keepAlive = () => true;
+      await handler.playQueue(tracks, 0);
+      await handler.onTaskRemoved();
+      expect(handler.playbackState.value.playing, isFalse);
+      // O serviço de mídia continua de pé (o motor do Flutter vive nele).
+      expect(
+        handler.playbackState.value.processingState,
+        isNot(AudioProcessingState.idle),
+      );
+    });
+
+    test('sem download, volta a encerrar o serviço', () async {
+      var downloading = true;
+      handler.keepAlive = () => downloading;
+      await handler.playQueue(tracks, 0);
+      await handler.pause();
+      downloading = false;
+      await handler.onTaskRemoved();
+      expect(
+        handler.playbackState.value.processingState,
+        AudioProcessingState.idle,
+      );
+    });
+  });
+
   group('Restauração', () {
     test('restaura faixa e posição sem iniciar a reprodução', () async {
       await handler.restore(

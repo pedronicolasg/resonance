@@ -26,6 +26,9 @@ abstract class DownloadNotifier {
 
   /// Encerra o FFmpeg que sobra quando o yt-dlp (o processo pai) é cancelado.
   Future<void> killChildren(String workPath);
+
+  /// Avisa o resultado (concluído ou falhou) a quem não está olhando o app.
+  Future<void> finish(String text);
 }
 
 /// Computador: sem serviço nem notificação (o app continua na bandeja).
@@ -36,6 +39,8 @@ class NoDownloadNotifier implements DownloadNotifier {
   Future<void> hide() async {}
   @override
   Future<void> killChildren(String workPath) async {}
+  @override
+  Future<void> finish(String text) async {}
 }
 
 class ServiceDownloadNotifier implements DownloadNotifier {
@@ -51,6 +56,9 @@ class ServiceDownloadNotifier implements DownloadNotifier {
   @override
   Future<void> killChildren(String workPath) =>
       _call('killChildren', {'path': workPath});
+
+  @override
+  Future<void> finish(String text) => _call('done', {'text': text});
 
   Future<void> _call(String method, [Object? args]) async {
     try {
@@ -123,6 +131,20 @@ class DownloadManager extends ChangeNotifier {
 
   bool get cancelling => _cancelled && busy;
 
+  /// Andamento geral de 0 a 1 (uma playlist conta todas as faixas); null quando
+  /// ainda não dá para medir.
+  double? get progress {
+    final within = switch (status) {
+      DownloadStatus.downloading => percent / 100,
+      DownloadStatus.converting => 1.0,
+      _ => null,
+    };
+    if (within == null) {
+      return total > 0 && item > 1 ? (item - 1) / total : null;
+    }
+    return total > 0 ? ((item - 1) + within) / total : within;
+  }
+
   /// [wholePlaylist] só importa quando o link é de um vídeo dentro de uma playlist.
   Future<void> start(
     String input, {
@@ -171,6 +193,10 @@ class DownloadManager extends ChangeNotifier {
       _processId = null;
       if (_cancelled) _set(DownloadStatus.idle);
       await notifier.hide();
+      if (!_cancelled &&
+          (status == DownloadStatus.done || status == DownloadStatus.failed)) {
+        await notifier.finish(statusText);
+      }
     }
   }
 

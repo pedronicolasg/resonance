@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:resonance/design/design.dart';
+import 'package:resonance/downloads/download_indicator.dart';
 import 'package:resonance/downloads/download_sheet.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/downloads/audio_extractor.dart';
@@ -79,6 +80,10 @@ class _Extractor extends AudioExtractor {
 }
 
 class _Silent implements DownloadNotifier {
+  final List<String> finished = [];
+  @override
+  Future<void> finish(String text) async => finished.add(text);
+
   @override
   Future<void> show(String text, int percent) async {}
   @override
@@ -86,6 +91,27 @@ class _Silent implements DownloadNotifier {
   int kills = 0;
   @override
   Future<void> killChildren(String workPath) async => kills++;
+}
+
+/// Gerente com o estado controlado pelo teste (sem arquivos, sem relógio).
+class _Scripted extends DownloadManager {
+  _Scripted(String dir)
+    : super(extractor: _Extractor([null]), dir: dir, notifier: _Silent());
+
+  void emit(
+    DownloadStatus s, {
+    double percent = 0,
+    int item = 0,
+    int total = 0,
+    String? error,
+  }) {
+    status = s;
+    this.percent = percent;
+    this.item = item;
+    this.total = total;
+    this.error = error;
+    notifyListeners();
+  }
 }
 
 void main() {
@@ -350,5 +376,201 @@ void main() {
     expect(tracks.last.title, 'Oi!');
     expect(tracks.last.id, isNegative);
     expect(tracks.last.uri, startsWith('file:///'));
+  });
+
+  test('o andamento geral soma as faixas da playlist', () async {
+    final e = _Extractor([null, null])
+      ..listing = (ids: ['a', 'b'], error: null)
+      ..hold = Completer<void>();
+    final m = manager(e);
+    expect(m.progress, isNull);
+    final run = m.start(list);
+    await e.started.future;
+    // Primeira faixa, 40%: 40% de 1/2.
+    expect(m.item, 1);
+    expect(m.progress, closeTo(0.2, 0.001));
+    e.hold!.complete();
+    await run;
+  });
+
+  test(
+    'ao terminar, o resultado vai para quem saiu do app (mas não ao cancelar)',
+    () async {
+      final ok = manager(_Extractor([null]));
+      await ok.start(_url);
+      expect((ok.notifier as _Silent).finished, hasLength(1));
+      expect(
+        (ok.notifier as _Silent).finished.single,
+        contains('Download concluído'),
+      );
+
+      final bad = manager(_Extractor(['ERROR: Video unavailable']));
+      await bad.start(_url);
+      expect((bad.notifier as _Silent).finished, hasLength(1));
+
+      final e = _Extractor([null])..hold = Completer<void>();
+      final cancelled = manager(e);
+      final run = cancelled.start(_url);
+      await e.started.future;
+      await cancelled.cancel();
+      await run;
+      expect((cancelled.notifier as _Silent).finished, isEmpty);
+    },
+  );
+
+  group('ícone flutuante de download', () {
+    late _Scripted scripted;
+    late AppController app;
+    late int opened;
+    late List<String> notices;
+
+    Future<void> pumpIndicator(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesStore.open();
+      final source = FakeLibrarySource();
+      final handler = ResonanceHandler(
+        engine: FakeEngine(),
+        artwork: NoArtwork(),
+        persistence: prefs,
+      );
+      addTearDown(handler.dispose);
+      scripted = _Scripted('${root.path}/Downloads');
+      app = AppController(
+        source: source,
+        repository: LibraryRepository(source),
+        prefs: prefs,
+        data: MemoryUserStore(),
+        handler: handler,
+        artwork: NoArtwork(),
+        downloads: scripted,
+      );
+      opened = 0;
+      notices = [];
+      app.notices.listen(notices.add);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: Stack(
+            children: [
+              const SizedBox.expand(),
+              DownloadIndicator(app: app, onOpen: () => opened++),
+            ],
+          ),
+        ),
+      );
+    }
+
+    double? ring(WidgetTester tester) => tester
+        .widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        )
+        .value;
+
+    testWidgets(
+      'só aparece durante o download e mostra o progresso em volta do ícone',
+      (tester) async {
+        await pumpIndicator(tester);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+
+        scripted.emit(DownloadStatus.preparing);
+        await tester.pump();
+        expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+        expect(ring(tester), isNull); // ainda sem medida: indeterminado
+
+        scripted.emit(DownloadStatus.downloading, percent: 40);
+        await tester.pump();
+        expect(ring(tester), closeTo(0.4, 0.001));
+
+        // Playlist: o anel conta o conjunto e a legenda diz em qual faixa está.
+        scripted.emit(
+          DownloadStatus.downloading,
+          percent: 50,
+          item: 2,
+          total: 4,
+        );
+        await tester.pump();
+        expect(ring(tester), closeTo(0.375, 0.001));
+        expect(find.text('2/4'), findsOneWidget);
+
+        scripted.emit(DownloadStatus.done, total: 4, item: 4);
+        await tester.pump();
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        // O usuário é avisado do resultado mesmo estando em outra tela.
+        expect(notices, [contains('Playlist concluída')]);
+
+        scripted.emit(DownloadStatus.preparing);
+        scripted.emit(DownloadStatus.failed, error: 'sem internet');
+        await tester.pump();
+        expect(notices.last, contains('sem internet'));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('tocar abre os detalhes e dá para arrastar para outro canto', (
+      tester,
+    ) async {
+      await pumpIndicator(tester);
+      scripted.emit(DownloadStatus.downloading, percent: 10);
+      await tester.pump();
+
+      final before = tester.getCenter(find.byType(CircularProgressIndicator));
+      await tester.drag(
+        find.byType(CircularProgressIndicator),
+        const Offset(-120, -80),
+      );
+      await tester.pump();
+      final after = tester.getCenter(find.byType(CircularProgressIndicator));
+      expect(after.dx, lessThan(before.dx - 80));
+      expect(after.dy, lessThan(before.dy - 40));
+      expect(opened, 0);
+
+      await tester.tap(find.byType(CircularProgressIndicator));
+      await tester.pump();
+      expect(opened, 1);
+    });
+  });
+
+  testWidgets('computador: ao baixar, o diálogo se fecha e o app fica livre', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await PreferencesStore.open();
+    final source = FakeLibrarySource();
+    final handler = ResonanceHandler(
+      engine: FakeEngine(),
+      artwork: NoArtwork(),
+      persistence: prefs,
+    );
+    addTearDown(handler.dispose);
+    final app = AppController(
+      source: source,
+      repository: LibraryRepository(source),
+      prefs: prefs,
+      data: MemoryUserStore(),
+      handler: handler,
+      artwork: NoArtwork(),
+      downloads: _Scripted('${root.path}/Downloads'),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(desktop: true),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDownloadDialog(context, app),
+            child: const Text('abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Baixar para ouvir offline'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), _url);
+    await tester.tap(find.text('Baixar'));
+    await tester.pumpAndSettle();
+    // O download começou por conta própria e o diálogo não prende o usuário.
+    expect(find.text('Baixar para ouvir offline'), findsNothing);
+    expect(find.text('abrir'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/design.dart';
 import 'desktop/desktop_shell.dart';
+import 'downloads/download_indicator.dart';
+import 'downloads/download_sheet.dart';
 import 'desktop/window_host.dart';
 import 'state/app_controller.dart';
 import 'state/app_scope.dart';
@@ -35,6 +37,7 @@ class ResonanceApp extends StatefulWidget {
 class _ResonanceAppState extends State<ResonanceApp>
     with WidgetsBindingObserver {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  final _navigator = GlobalKey<NavigatorState>();
   late bool _splash = widget.host == null;
   Timer? _timer;
   StreamSubscription<String>? _errors;
@@ -88,6 +91,7 @@ class _ResonanceAppState extends State<ResonanceApp>
         title: 'RESONANCE',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: _messenger,
+        navigatorKey: _navigator,
         themeMode: ThemeMode.dark,
         theme: theme,
         darkTheme: theme,
@@ -99,7 +103,26 @@ class _ResonanceAppState extends State<ResonanceApp>
             statusBarIconBrightness: Brightness.light,
             systemNavigationBarIconBrightness: Brightness.light,
           ),
-          child: child!,
+          child: Stack(
+            children: [
+              Positioned.fill(child: child!),
+              // Download em andamento: ícone flutuante com o progresso, sobre
+              // qualquer tela, sem prender o usuário num popup.
+              DownloadIndicator(
+                app: widget.controller,
+                bottom: desktop ? 112 : 168,
+                onOpen: () {
+                  final ctx = _navigator.currentContext;
+                  if (ctx == null) return;
+                  if (desktop) {
+                    showDownloadDialog(ctx, widget.controller);
+                  } else {
+                    openDownloadSheet(ctx, widget.controller);
+                  }
+                },
+              ),
+            ],
+          ),
         ),
         home: CoverPreloader(
           child: host != null

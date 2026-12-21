@@ -55,6 +55,26 @@ class AppController extends ChangeNotifier implements SyncLibrary {
       }
       await scan();
     };
+    // Baixando em segundo plano, remover o app dos recentes não derruba o download.
+    handler.keepAlive = () => manager.busy;
+    manager.addListener(_onDownloadChange);
+  }
+
+  DownloadStatus _lastDownload = DownloadStatus.idle;
+
+  /// Avisa o usuário quando um download termina, já que ele pode estar em outra tela.
+  void _onDownloadChange() {
+    final manager = downloads;
+    if (manager == null || manager.status == _lastDownload) return;
+    _lastDownload = manager.status;
+    switch (manager.status) {
+      case DownloadStatus.done:
+        notice(manager.statusText);
+      case DownloadStatus.failed:
+        notice('Download não concluído: ${manager.statusText}');
+      default:
+        break;
+    }
   }
 
   /// "Baixar para ouvir offline"; null onde não existe (computador, testes).
@@ -902,6 +922,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
   @override
   void dispose() {
     _disposed = true;
+    downloads?.removeListener(_onDownloadChange);
     _changeTimer?.cancel();
     _notices.close();
     super.dispose();

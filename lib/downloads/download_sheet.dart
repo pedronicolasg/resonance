@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
@@ -50,11 +52,25 @@ class _DownloadSheetState extends State<DownloadSheet> {
     FocusScope.of(context).unfocus();
     await widget.app.source
         .requestPermission(); // inclui POST_NOTIFICATIONS (Android 13+)
-    await _manager.start(
-      _url.text,
-      playlistId: _playlistId,
-      wholePlaylist: _wholePlaylist,
+    if (!mounted) return;
+    // O download segue por conta própria: o andamento fica no ícone flutuante
+    // e o usuário volta a usar o app.
+    unawaited(
+      _manager.start(
+        _url.text,
+        playlistId: _playlistId,
+        wholePlaylist: _wholePlaylist,
+      ),
     );
+    _closeIfStarted();
+  }
+
+  /// Fecha a folha quando o download começou; com link inválido ela fica aberta
+  /// para mostrar o erro.
+  void _closeIfStarted() {
+    if (_manager.status != DownloadStatus.failed && mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -170,7 +186,10 @@ class _DownloadSheetState extends State<DownloadSheet> {
                     AppButton(
                       expand: true,
                       style: AppButtonStyle.outline,
-                      onPressed: _manager.retry,
+                      onPressed: () {
+                        unawaited(_manager.retry());
+                        _closeIfStarted();
+                      },
                       label: 'Tentar de novo',
                     ),
                   ],

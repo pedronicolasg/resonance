@@ -382,9 +382,19 @@ class ResonanceHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   /// não são afetados: a reprodução em segundo plano continua normalmente.
   bool keepPlayingWhenClosed = true;
 
+  /// Verdadeiro enquanto algo precisa do app vivo em segundo plano (um download).
+  /// Remover o app dos recentes então só pausa: parar o serviço de mídia derrubaria
+  /// o motor do Flutter e, com ele, o download.
+  bool Function()? keepAlive;
+
   @override
   Future<void> onTaskRemoved() async {
-    if (!keepPlayingWhenClosed || !_engine.state.playing) await stop();
+    if (keepPlayingWhenClosed && _engine.state.playing) return;
+    if (keepAlive?.call() ?? false) {
+      await pause();
+      return;
+    }
+    await stop();
   }
 
   /// Botão do fone/Bluetooth: 1 toque = tocar/pausar, 2 = próxima, 3 = anterior.
