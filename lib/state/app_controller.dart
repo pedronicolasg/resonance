@@ -208,7 +208,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
       }
       _base = await repository.load();
       _applyEdits();
-      unawaited(_publishSyncState());
+      await _publishSyncState();
       lastScan = DateTime.now();
       _lastAutoScan = lastScan!;
       await prefs.saveLastScan(lastScan!);
