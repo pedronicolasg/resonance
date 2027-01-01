@@ -60,7 +60,9 @@ class DesktopRoute {
 
 /// Histórico de navegação (voltar/avançar) e o painel lateral aberto.
 class DesktopNav extends ChangeNotifier {
-  DesktopNav({this._panel = ''});
+  DesktopNav({String panel = ''})
+    // A antiga aba "Letra" virou parte de "Tocando".
+    : _panel = panel == 'lyrics' ? 'playing' : panel;
 
   /// Campo de busca da biblioteca (Ctrl+F leva o foco para ele).
   final searchFocus = FocusNode(debugLabel: 'busca');
@@ -68,15 +70,26 @@ class DesktopNav extends ChangeNotifier {
   final List<DesktopRoute> _history = [DesktopRoute.home];
   int _pos = 0;
   String _panel;
+  bool _lyricsExpanded = false;
+
+  /// A letra ocupando a área de conteúdo.
+  bool get lyricsExpanded => _lyricsExpanded;
+
+  void setLyricsExpanded(bool value) {
+    if (value == _lyricsExpanded) return;
+    _lyricsExpanded = value;
+    notifyListeners();
+  }
 
   DesktopRoute get current => _history[_pos];
   bool get canBack => _pos > 0;
   bool get canForward => _pos < _history.length - 1;
 
-  /// 'queue', 'lyrics', 'playing' ou vazio (fechado).
+  /// 'queue', 'playing' ou vazio (fechado).
   String get panel => _panel;
 
   void go(DesktopRoute route) {
+    setLyricsExpanded(false);
     if (route == current) return;
     _history
       ..removeRange(_pos + 1, _history.length)
@@ -87,12 +100,14 @@ class DesktopNav extends ChangeNotifier {
 
   void back() {
     if (!canBack) return;
+    _lyricsExpanded = false;
     _pos--;
     notifyListeners();
   }
 
   void forward() {
     if (!canForward) return;
+    _lyricsExpanded = false;
     _pos++;
     notifyListeners();
   }

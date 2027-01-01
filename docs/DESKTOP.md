@@ -5,9 +5,9 @@ Mesmas funções do app de celular, com interface própria para mouse e teclado,
 - **Biblioteca:** `C:\Users\<usuário>\Music` no Windows, `~/Music` no Linux (respeita `XDG_MUSIC_DIR`) e no macOS, com subpastas. Lê as tags (mp3, flac, m4a, ogg, opus, wav, wma, aiff e outros) e usa a capa embutida ou `cover.jpg`/`folder.jpg` da pasta. Atualiza sozinha quando a pasta muda. Para testar com outra pasta: `RESONANCE_MUSIC_DIR`.
 - **Áudio:** mpv (via `media_kit`) com gapless, transição suave, velocidade, volume, equalizador de 5 bandas e reforço de volume.
 - **Segundo plano:** fechar a janela manda o app para a bandeja do sistema, e a música continua. O menu da bandeja tem Reproduzir/Pausar, Anterior, Próxima e Sair. Há instância única (abrir de novo traz a janela) e "Iniciar com o sistema" (Windows e Linux). As teclas de mídia do teclado funcionam pelo sistema (`audio_service`).
-- **Interface:** barra de título própria, navegação lateral (Músicas, Álbuns, Artistas, listas automáticas e playlists), tabela de músicas com seleção (Ctrl/Shift), duplo clique para tocar, botão direito, arrastar para uma playlist, painéis de fila/letra/Tocando agora e barra do player com busca e volume.
+- **Interface:** barra de título própria, navegação lateral (Músicas, Álbuns, Artistas, listas automáticas e playlists), tabela de músicas com seleção (Ctrl/Shift), duplo clique para tocar, botão direito, arrastar para uma playlist, painéis de fila e Tocando agora (com um trecho da letra, que pode ser maximizada sobre as cores da capa), barra do player com busca, volume e Loop Bubble.
 - **Celular (USB):** em Ajustes, sincroniza músicas e playlists com o celular pela depuração USB, sem duplicatas; pode rodar sozinho ao conectar o cabo. Veja [SYNC.md](SYNC.md).
-- **Atalhos:** Espaço (tocar/pausar), Ctrl+→/← (próxima/anterior), Ctrl+↑/↓ (volume), M (silenciar), Ctrl+F (buscar), Ctrl+L (letra), Ctrl+J (fila). No macOS, ⌘ no lugar de Ctrl.
+- **Atalhos:** Espaço (tocar/pausar), Ctrl+→/← (próxima/anterior), Ctrl+↑/↓ (volume), M (silenciar), Ctrl+F (buscar), Ctrl+L (letra em destaque; Esc volta), Ctrl+J (fila). No macOS, ⌘ no lugar de Ctrl.
 
 ## Limitações
 

@@ -6,23 +6,23 @@ import '../design/design.dart';
 import '../state/app_scope.dart';
 import '../ui/widgets/audio_bars.dart';
 import '../ui/widgets/cover_tint.dart';
-import '../ui/widgets/lyrics_panel.dart';
+import '../ui/widgets/lyrics_stage.dart';
 import '../ui/widgets/media.dart';
 import 'desktop_dialogs.dart';
 import 'desktop_nav.dart';
 
-/// Painel à direita: fila, letra ou o que está tocando.
+/// Painel à direita: a fila ou o que está tocando (com um trecho da letra).
 class DesktopRightPanel extends StatelessWidget {
   const DesktopRightPanel({super.key});
 
   static const width = 360.0;
-  static const _ids = ['queue', 'lyrics', 'playing'];
+  static const _ids = ['queue', 'playing'];
 
   @override
   Widget build(BuildContext context) {
     final nav = DesktopScope.of(context);
     final panel = nav.panel;
-    final index = _ids.indexOf(panel).clamp(0, 2);
+    final index = _ids.indexOf(panel).clamp(0, 1);
     return Container(
       width: width,
       decoration: const BoxDecoration(
@@ -39,7 +39,7 @@ class DesktopRightPanel extends StatelessWidget {
                 children: [
                   Expanded(
                     child: SegmentedTabs(
-                      labels: const ['Fila', 'Letra', 'Tocando'],
+                      labels: const ['Fila', 'Tocando'],
                       selected: index,
                       onChanged: (i) => nav.setPanel(_ids[i]),
                     ),
@@ -64,7 +64,6 @@ class DesktopRightPanel extends StatelessWidget {
               child: KeyedSubtree(
                 key: ValueKey(panel),
                 child: switch (panel) {
-                  'lyrics' => const _LyricsTab(),
                   'playing' => const _PlayingTab(),
                   _ => const _QueueTab(),
                 },
@@ -202,36 +201,6 @@ class _QueueTab extends StatelessWidget {
   }
 }
 
-class _LyricsTab extends StatelessWidget {
-  const _LyricsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final handler = AppScope.of(context).handler;
-    return StreamBuilder<MediaItem?>(
-      stream: handler.mediaItem,
-      builder: (context, _) {
-        final track = handler.currentTrack;
-        if (track == null) {
-          return const StateMessage(
-            compact: true,
-            icon: Icons.lyrics_outlined,
-            title: 'Nada tocando',
-            message: 'A letra aparece aqui quando você tocar uma música.',
-          );
-        }
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
-          child: LyricsPanel(
-            key: ValueKey('lyrics-${track.key}'),
-            track: track,
-          ),
-        );
-      },
-    );
-  }
-}
-
 class _PlayingTab extends StatelessWidget {
   const _PlayingTab();
 
@@ -307,6 +276,11 @@ class _PlayingTab extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text('${track.year}', style: Type.mono),
                   ),
+                const SizedBox(height: Sp.x4),
+                LyricsPeek(
+                  track: track,
+                  onExpand: () => nav.setLyricsExpanded(true),
+                ),
                 if (app.visualizer)
                   Padding(
                     padding: const EdgeInsets.only(top: Sp.x5),
@@ -370,4 +344,73 @@ class _Link extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A letra maximizada: toma a área entre a barra de título e o player, sobre as
+/// cores da capa. Esc ou o botão voltam.
+class DesktopLyricsView extends StatefulWidget {
+  const DesktopLyricsView({super.key});
+
+  @override
+  State<DesktopLyricsView> createState() => _DesktopLyricsViewState();
+}
+
+class _DesktopLyricsViewState extends State<DesktopLyricsView> {
+  final _focus = FocusNode(debugLabel: 'letra');
+
+  @override
+  void initState() {
+    super.initState();
+    // O foco vem para cá para os atalhos continuarem valendo.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final handler = app.handler;
+    final nav = DesktopScope.of(context);
+    void close() => nav.setLyricsExpanded(false);
+    return Focus(
+      focusNode: _focus,
+      child: StreamBuilder<MediaItem?>(
+        stream: handler.mediaItem,
+        builder: (context, snap) {
+          final track = handler.currentTrack;
+          if (track == null) {
+            return ColoredBox(
+              color: Tone.bg,
+              child: StateMessage(
+                icon: Icons.lyrics_outlined,
+                title: 'Nada tocando',
+                message: 'A letra aparece aqui quando você tocar uma música.',
+                actions: [
+                  AppButton(label: 'Voltar', compact: true, onPressed: close),
+                ],
+              ),
+            );
+          }
+          final art = snap.data?.artUri;
+          final cover =
+              track.coverPath ??
+              (art != null && art.scheme == 'file' ? art.toFilePath() : null);
+          return ListenableBuilder(
+            listenable: app,
+            builder: (context, _) => CoverTint(
+              path: app.coverColors ? cover : null,
+              child: LyricsStage(track: track, large: true, onCollapse: close),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

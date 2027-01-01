@@ -55,7 +55,9 @@ class CollectionScreen extends StatelessWidget {
         final summary =
             '${countLabel(tracks.length)} · '
             '${minutes < 1 ? 'menos de 1 min' : '$minutes min'}';
-        final albums = isAlbum ? const <TrackGroup>[] : groupAlbums(tracks);
+        final albums = isAlbum
+            ? const <TrackGroup>[]
+            : knownGroups(groupAlbums(tracks));
         final header = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

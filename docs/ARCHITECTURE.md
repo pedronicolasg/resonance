@@ -78,7 +78,7 @@ DownloadSheet ─► DownloadManager ─► AudioExtractor (plugin `extractor`: 
 
 ## Dados locais
 
-- **SQLite** (`lib/data/app_database.dart`, mesmo banco no celular e no computador: `sqflite` no Android e `sqflite_common_ffi` no desktop): playlists (com a ordem das faixas), favoritas, contadores de reprodução, edições de metadados (com o caminho da capa personalizada) e letras. As faixas são sempre identificadas pela `Track.key`. O `AppController` fala com a interface `UserStore`; os testes de interface usam uma versão em memória.
+- **SQLite** (`lib/data/app_database.dart`, mesmo banco no celular e no computador: `sqflite` no Android e `sqflite_common_ffi` no desktop): playlists (com a ordem das faixas), favoritas, contadores de reprodução, edições de metadados (com o caminho da capa personalizada), letras e bubbles salvas do Loop Bubble. As faixas são sempre identificadas pela `Track.key`. O `AppController` fala com a interface `UserStore`; os testes de interface usam uma versão em memória.
 - **`shared_preferences`**: só ajustes simples (volume, equalizador, tom da capa, janela, fila e posição salvas…).
 - **Migração**: até a 2.2 playlists, favoritas, contadores, edições e letras ficavam em JSON no `shared_preferences`. Na primeira abertura da versão nova, `migrateLegacyData` copia tudo para o SQLite e só então apaga o formato antigo. Se for interrompida, repete sem duplicar.
 - Capas personalizadas ficam em `<dados do app>/covers` (`filesDir/covers` no Android).

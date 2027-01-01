@@ -38,7 +38,8 @@ Lê somente a pasta `Music`, toca em segundo plano e não tem anúncios nem tele
 - Playlists com reordenação por arrastar e aviso de faixas indisponíveis.
 - Edição de título, artista, álbum, ano, nº da faixa e capa, sem alterar o arquivo de áudio.
 - Listas automáticas: Favoritas, Tocadas recentemente, Mais tocadas e Adicionadas recentemente.
-- Letras: importe um `.lrc` sincronizado ou cole o texto.
+- Letras: importe um `.lrc` sincronizado ou cole o texto. Um trecho aparece na tela Tocando, e o botão de maximizar deixa a letra tomar a tela.
+- **Loop Bubble:** repita só um trecho da música (o refrão, por exemplo). Arraste a bolha na linha do tempo, marque o início e o fim enquanto ouve ou escolha pela letra; a emenda pode ser seca, com fade, com mergulho de volume ou com uma pausa. Salve quantas bubbles quiser em cada música, com nome, e ligue com um toque; elas vão junto na sincronização.
 
 **Download offline:** link do YouTube para MP3 com tags e capa, em segundo plano (um ícone com o progresso flutua sobre o app e o download segue mesmo com o app fechado). Veja [docs/DOWNLOADS.md](docs/DOWNLOADS.md).
 

@@ -19,6 +19,13 @@ class TrackGroup {
   Track get cover => tracks.first;
 }
 
+/// Tira os grupos "Álbum desconhecido" e "Artista desconhecido": não são um
+/// álbum ou artista de verdade, então não aparecem nas listagens.
+List<TrackGroup> knownGroups(List<TrackGroup> groups) => [
+  for (final g in groups)
+    if (g.name != unknownAlbum && g.name != unknownArtist) g,
+];
+
 int _cmpAlbumOrder(Track a, Track b) {
   final n = a.trackNumber.compareTo(b.trackNumber);
   return n != 0 ? n : foldText(a.title).compareTo(foldText(b.title));
@@ -54,14 +61,21 @@ List<TrackGroup> groupArtists(Iterable<Track> tracks) {
 }
 
 TrackGroup _artistGroup(List<Track> list) {
-  final albums = list.map((t) => foldText(t.album)).toSet().length;
+  final albums =
+      (list.map((t) => foldText(t.album)).toSet()
+            ..remove(foldText(unknownAlbum)))
+          .length;
   list.sort((a, b) {
     final c = foldText(a.album).compareTo(foldText(b.album));
     return c != 0 ? c : _cmpAlbumOrder(a, b);
   });
   return TrackGroup(
     name: list.first.artist,
-    subtitle: albums == 1 ? '1 álbum' : '$albums álbuns',
+    subtitle: switch (albums) {
+      0 => list.length == 1 ? '1 música' : '${list.length} músicas',
+      1 => '1 álbum',
+      _ => '$albums álbuns',
+    },
     tracks: list,
   );
 }

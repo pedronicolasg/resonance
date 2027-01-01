@@ -1,4 +1,8 @@
 /// Letra de música: sincronizada (formato LRC) ou texto simples.
+library;
+
+import 'formatters.dart';
+
 class LyricLine {
   const LyricLine(this.time, this.text);
   final Duration time;
@@ -93,4 +97,75 @@ Lyrics parseLyrics(String raw) {
   return Lyrics([
     for (final l in plain) LyricLine(Duration.zero, l),
   ], synced: false);
+}
+
+/// Um trecho da letra que se repete na música (em geral, o refrão).
+class LyricBlock {
+  const LyricBlock(this.start, this.end);
+  final Duration start;
+
+  /// Onde começa o verso seguinte ([total] quando é o último).
+  final Duration end;
+}
+
+/// Acha o refrão de uma letra sincronizada: o maior bloco de versos seguidos que
+/// aparece mais de uma vez. Devolve cada vez que ele é cantado, em ordem; lista
+/// vazia se a letra não se repete.
+List<LyricBlock> findChorus(Lyrics lyrics, Duration total) {
+  if (!lyrics.synced) return const [];
+  // Só os versos com texto; as marcas vazias servem para saber onde acabam.
+  final verses = <int>[];
+  final text = <String>[];
+  for (var i = 0; i < lyrics.lines.length; i++) {
+    final t = foldText(lyrics.lines[i].text)
+        .replaceAll(RegExp(r'[^a-z0-9 ]'), '')
+        .trim();
+    if (t.isEmpty) continue;
+    verses.add(i);
+    text.add(t);
+  }
+
+  Duration endOf(int last) {
+    final next = verses[last] + 1;
+    return next < lyrics.lines.length ? lyrics.lines[next].time : total;
+  }
+
+  var best = const <LyricBlock>[];
+  var bestScore = 0;
+  final n = text.length;
+  for (var i = 0; i < n; i++) {
+    for (var len = 2; len <= 12 && i + len <= n; len++) {
+      final starts = [i];
+      var j = i + len;
+      while (j + len <= n) {
+        var k = 0;
+        while (k < len && text[i + k] == text[j + k]) {
+          k++;
+        }
+        if (k == len) {
+          starts.add(j);
+          j += len;
+        } else {
+          j++;
+        }
+      }
+      if (starts.length < 2) break; // um bloco maior também não se repetiria
+      final blocks = [
+        for (final s in starts)
+          LyricBlock(lyrics.lines[verses[s]].time, endOf(s + len - 1)),
+      ];
+      final size = blocks.first.end - blocks.first.start;
+      if (size < const Duration(seconds: 6) ||
+          size > const Duration(seconds: 75)) {
+        continue;
+      }
+      // Blocos maiores ganham; entre iguais, o que se repete mais.
+      final score = len * 10 + starts.length;
+      if (score > bestScore) {
+        bestScore = score;
+        best = blocks;
+      }
+    }
+  }
+  return best;
 }

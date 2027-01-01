@@ -426,7 +426,9 @@ class DesktopCollectionView extends StatelessWidget {
           );
         }
         final tracks = group.tracks;
-        final albums = album ? const <TrackGroup>[] : groupAlbums(tracks);
+        final albums = album
+            ? const <TrackGroup>[]
+            : knownGroups(groupAlbums(tracks));
         final summary =
             '${countLabel(tracks.length)} · ${_fmtTotal(group.total)}';
         return DesktopTrackTable(

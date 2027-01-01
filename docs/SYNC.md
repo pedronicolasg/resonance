@@ -21,7 +21,7 @@ Com **Computador → Celular**, o celular passa a ser igual ao computador. Com *
   - o mesmo tamanho e o mesmo conteúdo (MD5, calculado só nesse caso).
 
   Uma música igual que está em outra pasta ou com outro nome é só **movida/renomeada** no destino para ficar com o caminho da origem. Se o caminho é o mesmo mas o tamanho mudou, o arquivo é substituído. Duas cópias na origem continuam duas cópias no destino.
-- **Tudo o que você construiu no app:** playlists, favoritas, contadores de reprodução (mais tocadas e tocadas recentemente), edições de título/artista/álbum/ano/faixa, **capas personalizadas** e letras. O destino fica com exatamente os dados da origem (os dele são substituídos).
+- **Tudo o que você construiu no app:** playlists, favoritas, contadores de reprodução (mais tocadas e tocadas recentemente), edições de título/artista/álbum/ano/faixa, **capas personalizadas**, letras e bubbles salvas do Loop Bubble. O destino fica com exatamente os dados da origem (os dele são substituídos).
 - Só entram músicas dentro de `Music` (no celular, também as baixadas pelo app). Ajustes do aparelho (volume, equalizador, janela…) não são sincronizados.
 
 ### Proteções
@@ -56,7 +56,7 @@ Computador (PhoneSync)                         Celular (AppController + SyncInbo
 - Se o app do celular estiver aberto, ele recebe o aviso por broadcast, sem vir para a frente. Se estiver fechado, a sincronização manual e a feita ao conectar o abrem; nas automáticas seguintes o pedido fica guardado e é aplicado quando você abrir o app.
 - Depois de apagar ou mover arquivos no celular, o app pede ao sistema para reindexar esses caminhos (`MediaScannerConnection`), para a biblioteca refletir a mudança na hora.
 - `adb`: usa o que estiver no `PATH` ou no Android SDK; se não houver, baixa o *platform-tools* oficial do Google (`dl.google.com`) para a pasta do app.
-- Os dois apps precisam ser desta versão (formato 2 do protocolo). Com um app antigo no celular, o computador pede para atualizá-lo.
+- Os dois apps precisam ser desta versão (formato 4 do protocolo). Com um app antigo no celular, o computador pede para atualizá-lo.
 
 ## Código
 

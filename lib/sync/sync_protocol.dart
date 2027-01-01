@@ -8,7 +8,7 @@
 /// 1. O app publica `phone_state.json` (revisão dos dados + assinatura da biblioteca).
 /// 2. O computador deixa um pedido em `incoming.json`:
 ///    - `apply`: troca TODOS os dados do app (playlists, favoritas, contadores,
-///      edições, letras) pelos que vêm no pedido; as capas personalizadas vão
+///      edições, letras, bubbles salvas) pelos que vêm no pedido; as capas personalizadas vão
 ///      antes, na subpasta `covers/`;
 ///    - `export`: o app grava os próprios dados em `export.json` (e as capas
 ///      personalizadas em `covers/`) para o computador trazer.
@@ -25,7 +25,7 @@ import '../data/models.dart';
 import '../data/track.dart';
 import '../data/user_data.dart';
 
-const syncFormat = 2;
+const syncFormat = 4;
 const syncPackage = 'br.resonance.resonance';
 const syncAction = 'br.resonance.action.SYNC';
 
@@ -68,6 +68,7 @@ Map<String, Object?> userDataToJson(UserData d) {
   final stats = SplayTreeMap<String, PlayStat>.of(d.stats);
   final edits = SplayTreeMap<String, TrackEdit>.of(d.edits);
   final lyrics = SplayTreeMap<String, String>.of(d.lyrics);
+  final bubbles = SplayTreeMap<String, List<SavedBubble>>.of(d.bubbles);
   return {
     'playlists': [for (final pl in d.playlists) pl.toJson()],
     'favorites': d.favorites.toList()..sort(),
@@ -82,6 +83,12 @@ Map<String, Object?> userDataToJson(UserData d) {
           },
     },
     'lyrics': {for (final e in lyrics.entries) e.key: e.value},
+    // Fora quando vazio: a impressão digital dos dados não muda sem bubbles.
+    if (bubbles.isNotEmpty)
+      'bubbles': {
+        for (final e in bubbles.entries)
+          e.key: [for (final b in e.value) b.toJson()],
+      },
   };
 }
 
@@ -122,6 +129,13 @@ UserData userDataFromJson(
     },
     lyrics: {
       for (final e in obj(j['lyrics']).entries) e.key: e.value as String,
+    },
+    bubbles: {
+      for (final e in obj(j['bubbles']).entries)
+        e.key: [
+          for (final b in e.value as List)
+            SavedBubble.fromJson((b as Map).cast<String, dynamic>()),
+        ],
     },
   );
 }

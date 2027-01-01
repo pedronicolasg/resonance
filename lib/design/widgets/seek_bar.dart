@@ -19,6 +19,7 @@ class SeekBar extends StatefulWidget {
     this.semanticLabel,
     this.semanticValue,
     this.activeColor = Tone.accent,
+    this.range,
   });
 
   /// 0 a 1.
@@ -36,6 +37,9 @@ class SeekBar extends StatefulWidget {
   final String? semanticLabel;
   final String? semanticValue;
   final Color activeColor;
+
+  /// Trecho marcado na barra (frações de 0 a 1), como o do Loop Bubble.
+  final (double, double)? range;
 
   @override
   State<SeekBar> createState() => _SeekBarState();
@@ -130,6 +134,7 @@ class _SeekBarState extends State<SeekBar> {
                         t: t,
                         enabled: widget.enabled,
                         color: widget.activeColor,
+                        range: widget.range,
                       ),
                     ),
                   ),
@@ -149,10 +154,12 @@ class _SeekPainter extends CustomPainter {
     required this.t,
     required this.enabled,
     required this.color,
+    this.range,
   });
   final double value, t;
   final bool enabled;
   final Color color;
+  final (double, double)? range;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -181,6 +188,26 @@ class _SeekPainter extends CustomPainter {
         Paint()..color = color,
       );
     }
+    final loop = range;
+    if (loop != null) {
+      final a = size.width * loop.$1.clamp(0.0, 1.0);
+      final b = size.width * loop.$2.clamp(0.0, 1.0);
+      final band = RRect.fromLTRBR(
+        a,
+        y - 6,
+        b,
+        y + 6,
+        const Radius.circular(6),
+      );
+      canvas.drawRRect(band, Paint()..color = Tone.accentSoft(0.35));
+      canvas.drawRRect(
+        band,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = Tone.accent,
+      );
+    }
     if (t > 0.01) {
       canvas.drawCircle(
         Offset(x.clamp(0, size.width), y),
@@ -192,7 +219,11 @@ class _SeekPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SeekPainter o) =>
-      o.value != value || o.t != t || o.enabled != enabled || o.color != color;
+      o.value != value ||
+      o.t != t ||
+      o.enabled != enabled ||
+      o.color != color ||
+      o.range != range;
 }
 
 /// Linha fina de progresso para o mini player (sem interação).

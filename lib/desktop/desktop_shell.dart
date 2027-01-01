@@ -37,6 +37,14 @@ class _FocusSearchIntent extends Intent {
   const _FocusSearchIntent();
 }
 
+class _LyricsIntent extends Intent {
+  const _LyricsIntent();
+}
+
+class _CloseLyricsIntent extends Intent {
+  const _CloseLyricsIntent();
+}
+
 class _PanelIntent extends Intent {
   const _PanelIntent(this.panel);
   final String panel;
@@ -45,12 +53,16 @@ class _PanelIntent extends Intent {
 /// Ação de atalho que, se [guardText], não age enquanto o usuário digita num campo
 /// (senão a barra de espaço e o M deixariam de funcionar na busca).
 class _Act<T extends Intent> extends Action<T> {
-  _Act(this._fn, {this.guardText = false});
+  _Act(this._fn, {this.guardText = false, this.when});
   final void Function(T intent) _fn;
+
+  /// Se dado, o atalho só vale enquanto for verdadeiro.
+  final bool Function()? when;
   final bool guardText;
 
   @override
   bool isEnabled(T intent) {
+    if (when != null && !when!()) return false;
     if (!guardText) return true;
     final ctx = FocusManager.instance.primaryFocus?.context;
     return ctx == null ||
@@ -112,7 +124,9 @@ class _DesktopShellState extends State<DesktopShell> {
       mod(LogicalKeyboardKey.arrowDown): const _VolumeIntent(-0.05),
       const SingleActivator(LogicalKeyboardKey.keyM): const _MuteIntent(),
       mod(LogicalKeyboardKey.keyF): const _FocusSearchIntent(),
-      mod(LogicalKeyboardKey.keyL): const _PanelIntent('lyrics'),
+      mod(LogicalKeyboardKey.keyL): const _LyricsIntent(),
+      const SingleActivator(LogicalKeyboardKey.escape):
+          const _CloseLyricsIntent(),
       mod(LogicalKeyboardKey.keyJ): const _PanelIntent('queue'),
     };
   }
@@ -144,7 +158,7 @@ class _DesktopShellState extends State<DesktopShell> {
                   final sideWidth = compact
                       ? DesktopSidebar.compactWidth
                       : DesktopSidebar.defaultWidth;
-                  return Row(
+                  final row = Row(
                     children: [
                       AnimatedContainer(
                         duration: Motion.of(context, Motion.base),
@@ -169,6 +183,23 @@ class _DesktopShellState extends State<DesktopShell> {
                         child: nav.panel.isEmpty
                             ? const SizedBox.shrink()
                             : const DesktopRightPanel(),
+                      ),
+                    ],
+                  );
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ExcludeFocus(excluding: nav.lyricsExpanded, child: row),
+                      AnimatedSwitcher(
+                        duration: Motion.of(context, Motion.base),
+                        switchInCurve: Motion.out,
+                        layoutBuilder: (cur, prev) => Stack(
+                          fit: StackFit.expand,
+                          children: [...prev, ?cur],
+                        ),
+                        child: nav.lyricsExpanded
+                            ? const DesktopLyricsView()
+                            : const SizedBox.shrink(),
                       ),
                     ],
                   );
@@ -226,6 +257,13 @@ class _DesktopShellState extends State<DesktopShell> {
               );
             }),
             _PanelIntent: _Act<_PanelIntent>((i) => nav.togglePanel(i.panel)),
+            _LyricsIntent: _Act<_LyricsIntent>(
+              (_) => nav.setLyricsExpanded(!nav.lyricsExpanded),
+            ),
+            _CloseLyricsIntent: _Act<_CloseLyricsIntent>(
+              (_) => nav.setLyricsExpanded(false),
+              when: () => nav.lyricsExpanded,
+            ),
           },
           child: Focus(autofocus: true, child: content),
         ),

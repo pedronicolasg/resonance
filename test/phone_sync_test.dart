@@ -455,7 +455,7 @@ void main() {
 
     test('pedidos de versões antigas são recusados', () {
       expect(PhoneState.fromJson({'format': 1, 'revision': 3}), isNull);
-      expect(PhoneState.fromJson({'format': 2, 'revision': 3})!.revision, 3);
+      expect(PhoneState.fromJson({'format': 4, 'revision': 3})!.revision, 3);
       expect(
         () => SyncIncoming.fromJson({
           'format': 1,

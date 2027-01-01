@@ -1,8 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
+import '../../data/models.dart';
 import '../../design/design.dart';
 import 'cover_tint.dart';
+
+/// O trecho do loop como frações da faixa, para a [SeekBar].
+(double, double)? loopRange(LoopRegion? loop, Duration total) =>
+    loop == null || total <= Duration.zero
+    ? null
+    : (
+        loop.start.inMilliseconds / total.inMilliseconds,
+        loop.end.inMilliseconds / total.inMilliseconds,
+      );
 
 /// Barra de progresso do player expandido: posição, duração e busca por toque,
 /// arraste ou teclado.
@@ -13,11 +23,15 @@ class PlaybackSeek extends StatefulWidget {
     required this.positionStream,
     required this.onSeek,
     this.enabled = true,
+    this.loop,
   });
   final Duration duration;
   final Stream<Duration> positionStream;
   final ValueChanged<Duration> onSeek;
   final bool enabled;
+
+  /// Trecho em repetição, para aparecer na barra.
+  final LoopRegion? loop;
 
   @override
   State<PlaybackSeek> createState() => _PlaybackSeekState();
@@ -42,6 +56,7 @@ class _PlaybackSeekState extends State<PlaybackSeek> {
             SeekBar(
               value: frac,
               enabled: can,
+              range: loopRange(widget.loop, widget.duration),
               height: 28,
               activeColor: CoverAccent.maybeOf(context) ?? Tone.accent,
               semanticLabel: 'Progresso da música',

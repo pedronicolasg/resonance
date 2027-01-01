@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:resonance/ui/widgets/lyrics_stage.dart';
+import 'package:resonance/data/models.dart';
 import 'package:resonance/app.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/data/preferences_store.dart';
@@ -161,12 +163,9 @@ void main() {
     // Barras animadas ficam visíveis enquanto toca.
     expect(find.byType(AudioBars), findsOneWidget);
 
-    // Letra: sem letra → adicionar → aparece
-    await tester.tap(find.byTooltip('Mostrar letra'));
-    await settle(tester);
-    expect(find.text('Sem letra para esta música'), findsOneWidget);
-    expect(find.byType(AudioBars), findsNothing);
-    await tester.tap(find.text('Adicionar letra'));
+    // Letra: sem letra → adicionar → o trecho aparece junto da capa
+    expect(find.text('Sem letra para esta música.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Adicionar letra'));
     await settle(tester);
     await tester.enterText(
       find.byType(TextField).last,
@@ -179,6 +178,78 @@ void main() {
       rig.app.lyricsText(rig.handler.currentTrack!.key),
       contains('olá mundo'),
     );
+
+    // Maximizada, a letra toma a tela; "voltar" só minimiza.
+    await tester.tap(find.byTooltip('Maximizar letra'));
+    await settle(tester);
+    expect(find.byType(LyricsStage), findsOneWidget);
+    expect(find.byType(AudioBars), findsNothing);
+    expect(find.text('segundo verso'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(NowPlayingScreen), findsOneWidget);
+    expect(find.byType(LyricsStage), findsNothing);
+
+    // Loop Bubble: ligar, mudar a transição e desligar
+    await tester.tap(find.byTooltip('Loop Bubble'));
+    await settle(tester);
+    await tester.tap(find.text('Ativar loop'));
+    await settle(tester);
+    final key = rig.handler.currentTrack!.key;
+    expect(rig.handler.loop.value?.key, key);
+    // Ligar não salva: só vira bubble quando o usuário pede.
+    expect(rig.app.bubblesOf(key), isEmpty);
+    await tester.ensureVisible(find.text('Pausa'));
+    await tester.tap(find.text('Pausa'));
+    await settle(tester);
+    expect(rig.handler.loop.value!.region.transition, LoopTransition.pause);
+
+    await tester.ensureVisible(find.text('Salvar bubble'));
+    await tester.tap(find.text('Salvar bubble'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Meu trecho');
+    await tester.tap(find.text('Salvar'));
+    await settle(tester);
+    expect(rig.app.bubblesOf(key).single.name, 'Meu trecho');
+    expect(
+      rig.app.bubblesOf(key).single.region,
+      rig.handler.loop.value!.region,
+    );
+    expect(find.text('Bubble salva'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Desligar loop'));
+    await tester.tap(find.text('Desligar loop'));
+    await settle(tester);
+    expect(rig.handler.loop.value, isNull);
+
+    // Um toque na bubble salva liga o loop outra vez.
+    await tester.ensureVisible(find.text('Meu trecho'));
+    await tester.tap(find.text('Meu trecho'));
+    await settle(tester);
+    expect(
+      rig.handler.loop.value?.region,
+      rig.app.bubblesOf(key).single.region,
+    );
+
+    await tester.tap(find.byTooltip('Opções de Meu trecho'));
+    await settle(tester);
+    await tester.tap(find.text('Renomear'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).last, 'Ponte');
+    await tester.tap(find.text('Renomear'));
+    await settle(tester);
+    expect(rig.app.bubblesOf(key).single.name, 'Ponte');
+
+    await tester.tap(find.byTooltip('Opções de Ponte'));
+    await settle(tester);
+    await tester.tap(find.text('Excluir'));
+    await settle(tester);
+    await tester.tap(find.text('Excluir').last);
+    await settle(tester);
+    expect(rig.app.bubblesOf(key), isEmpty);
+    expect(find.text('Ponte'), findsNothing);
+    await tester.tapAt(const Offset(10, 10)); // fecha a sheet
+    await settle(tester);
 
     // Timer de sono
     await tester.tap(inPlayer(find.byTooltip('Mais ações')));

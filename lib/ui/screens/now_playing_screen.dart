@@ -3,11 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/track.dart';
 import '../../design/design.dart';
+import '../../player/loop_bubble.dart';
 import '../../player/resonance_handler.dart';
 import '../../state/app_scope.dart';
 import '../widgets/audio_bars.dart';
 import '../widgets/cover_tint.dart';
-import '../widgets/lyrics_panel.dart';
+import '../widgets/loop_sheet.dart';
+import '../widgets/lyrics_stage.dart';
 import '../widgets/media.dart';
 import '../widgets/playback_seek.dart';
 import '../widgets/playback_sheets.dart';
@@ -59,7 +61,7 @@ class NowPlayingScreen extends StatefulWidget {
 
 class _NowPlayingScreenState extends State<NowPlayingScreen>
     with SingleTickerProviderStateMixin {
-  bool _showLyrics = false;
+  bool _expanded = false;
   double _drag = 0;
   late final AnimationController _snap = AnimationController(vsync: this)
     ..addListener(() => setState(() => _drag = _snap.value));
@@ -103,27 +105,46 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
             (art != null && art.scheme == 'file' ? art.toFilePath() : null);
         return ListenableBuilder(
           listenable: app,
-          builder: (context, _) => CoverTint(
-            path: app.coverColors ? path : null,
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              body: Transform.translate(
-                offset: Offset(0, _drag),
-                child: Opacity(
-                  opacity: (1 - _drag / 700).clamp(0.4, 1.0),
-                  child: SafeArea(
-                    child: item == null || track == null
-                        ? _empty(context)
-                        : LayoutBuilder(
-                            builder: (context, box) {
-                              final wide =
-                                  box.maxWidth >= 720 ||
-                                  box.maxWidth > box.maxHeight * 1.1;
-                              return wide
-                                  ? _wide(context, item, track)
-                                  : _portrait(context, item, track);
-                            },
-                          ),
+          builder: (context, _) => PopScope(
+            // Com a letra maximizada, "voltar" só a minimiza.
+            canPop: !_expanded || track == null,
+            onPopInvokedWithResult: (popped, _) {
+              if (!popped) _setExpanded(false);
+            },
+            child: CoverTint(
+              path: app.coverColors ? path : null,
+              child: Scaffold(
+                backgroundColor: Colors.transparent,
+                body: Transform.translate(
+                  offset: Offset(0, _drag),
+                  child: Opacity(
+                    opacity: (1 - _drag / 700).clamp(0.4, 1.0),
+                    child: SafeArea(
+                      child: item == null || track == null
+                          ? _empty(context)
+                          : AnimatedSwitcher(
+                              duration: Motion.of(context, Motion.slow),
+                              switchInCurve: Motion.out,
+                              child: _expanded
+                                  ? _lyrics(context, item, track)
+                                  : LayoutBuilder(
+                                      key: const ValueKey('playing'),
+                                      builder: (context, box) {
+                                        final wide =
+                                            box.maxWidth >= 720 ||
+                                            box.maxWidth > box.maxHeight * 1.1;
+                                        return wide
+                                            ? _wide(context, item, track)
+                                            : _portrait(
+                                                context,
+                                                item,
+                                                track,
+                                                box.maxHeight,
+                                              );
+                                      },
+                                    ),
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -159,56 +180,49 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     ],
   );
 
-  Widget _stage(BuildContext context, Track track) {
-    return AnimatedSwitcher(
-      duration: Motion.of(context, Motion.base),
-      switchInCurve: Motion.out,
-      child: _showLyrics
-          ? LyricsPanel(key: ValueKey('lyrics-${track.key}'), track: track)
-          : LayoutBuilder(
-              key: const ValueKey('cover'),
-              builder: (context, box) {
-                final side = box.biggest.shortestSide;
-                return GestureDetector(
-                  onVerticalDragUpdate: _dragUpdate,
-                  onVerticalDragEnd: _dragEnd,
-                  child: Center(
-                    child: Hero(
-                      tag: 'np-cover',
-                      child: AnimatedSwitcher(
-                        duration: Motion.of(context, Motion.slow),
-                        switchInCurve: Motion.out,
-                        transitionBuilder: (child, anim) => FadeTransition(
-                          opacity: anim,
-                          child: ScaleTransition(
-                            scale: Tween(begin: 0.94, end: 1.0).animate(anim),
-                            child: child,
-                          ),
-                        ),
-                        child: DecoratedBox(
-                          key: ValueKey(track.key + (track.coverPath ?? '')),
-                          position: DecorationPosition.background,
-                          decoration: const BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: Color(0x80000000),
-                                blurRadius: 48,
-                                offset: Offset(0, 20),
-                              ),
-                            ],
-                          ),
-                          child: CoverArt(
-                            track: track,
-                            size: side,
-                            radius: side * 0.07 + 8,
-                          ),
-                        ),
-                      ),
-                    ),
+  Widget _cover(BuildContext context, Track track) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final side = box.biggest.shortestSide;
+        return GestureDetector(
+          onVerticalDragUpdate: _dragUpdate,
+          onVerticalDragEnd: _dragEnd,
+          child: Center(
+            child: Hero(
+              tag: 'np-cover',
+              child: AnimatedSwitcher(
+                duration: Motion.of(context, Motion.slow),
+                switchInCurve: Motion.out,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.94, end: 1.0).animate(anim),
+                    child: child,
                   ),
-                );
-              },
+                ),
+                child: DecoratedBox(
+                  key: ValueKey(track.key + (track.coverPath ?? '')),
+                  position: DecorationPosition.background,
+                  decoration: const BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x80000000),
+                        blurRadius: 48,
+                        offset: Offset(0, 20),
+                      ),
+                    ],
+                  ),
+                  child: CoverArt(
+                    track: track,
+                    size: side,
+                    radius: side * 0.07 + 8,
+                  ),
+                ),
+              ),
             ),
+          ),
+        );
+      },
     );
   }
 
@@ -259,6 +273,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                         ),
                       ),
                     ),
+                    _AlbumYear(track: track),
                   ],
                 ),
               ),
@@ -266,7 +281,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
             FavoriteButton(track: track),
           ],
         ),
-        if (app.visualizer && !_showLyrics)
+        if (app.visualizer)
           Padding(
             padding: const EdgeInsets.only(top: Sp.x2),
             child: StreamBuilder<bool>(
@@ -281,47 +296,96 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
   Widget _seek(BuildContext context, MediaItem item, Track track) {
     final handler = AppScope.of(context).handler;
-    return PlaybackSeek(
-      key: ValueKey(track.key),
-      duration: item.duration ?? track.duration,
-      positionStream: handler.positionStream,
-      onSeek: handler.seek,
-    );
-  }
-
-  void _toggleLyrics() => setState(() => _showLyrics = !_showLyrics);
-
-  Widget _portrait(BuildContext context, MediaItem item, Track track) {
-    final gut = gutterFor(MediaQuery.sizeOf(context).width) + 4;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: gut),
-      child: Column(
-        children: [
-          _TopBar(track: track),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Sp.x3),
-              child: _stage(context, track),
-            ),
-          ),
-          _info(context, item, track),
-          const SizedBox(height: Sp.x2),
-          _seek(context, item, track),
-          const SizedBox(height: Sp.x2),
-          const TransportRow(),
-          const SizedBox(height: Sp.x2),
-          _Utilities(
-            track: track,
-            showLyrics: _showLyrics,
-            onToggleLyrics: _toggleLyrics,
-          ),
-          const SizedBox(height: Sp.x2),
-        ],
+    return ValueListenableBuilder<ActiveLoop?>(
+      valueListenable: handler.loop,
+      builder: (context, loop, _) => PlaybackSeek(
+        key: ValueKey(track.key),
+        duration: item.duration ?? track.duration,
+        positionStream: handler.positionStream,
+        onSeek: handler.seek,
+        loop: loop?.region,
       ),
     );
   }
 
-  /// Paisagem, tablet e dobráveis abertos: capa/letra de um lado, controles do outro.
+  void _setExpanded(bool v) => setState(() {
+    _expanded = v;
+    _drag = 0;
+  });
+
+  Widget _peek(Track track) =>
+      LyricsPeek(track: track, onExpand: () => _setExpanded(true));
+
+  /// A letra maximizada, com o essencial para controlar a música.
+  Widget _lyrics(BuildContext context, MediaItem item, Track track) {
+    final gut = gutterFor(MediaQuery.sizeOf(context).width) + 4;
+    // Em paisagem falta altura: os controles encolhem.
+    final short = MediaQuery.sizeOf(context).height < 500;
+    return LyricsStage(
+      key: const ValueKey('expanded'),
+      track: track,
+      onCollapse: () => _setExpanded(false),
+      footer: Padding(
+        padding: EdgeInsets.fromLTRB(gut, Sp.x2, gut, Sp.x2),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _seek(context, item, track),
+              TransportRow(
+                playSize: short ? 44 : 56,
+                skipSize: short ? 26 : 30,
+                showShuffleRepeat: false,
+                dense: short,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _portrait(
+    BuildContext context,
+    MediaItem item,
+    Track track,
+    double height,
+  ) {
+    final gut = gutterFor(MediaQuery.sizeOf(context).width) + 4;
+    // Telas baixas rolam em vez de esmagar a capa.
+    final short = height < 680;
+    final column = Column(
+      children: [
+        const _TopBar(),
+        if (short)
+          SizedBox(height: 240, child: _padded(_cover(context, track)))
+        else
+          Expanded(child: _padded(_cover(context, track))),
+        _info(context, item, track),
+        const SizedBox(height: Sp.x2),
+        _seek(context, item, track),
+        const SizedBox(height: Sp.x1),
+        const TransportRow(),
+        const SizedBox(height: Sp.x1),
+        _Utilities(track: track),
+        const SizedBox(height: Sp.x2),
+        _peek(track),
+        const SizedBox(height: Sp.x2),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: gut),
+      child: short ? SingleChildScrollView(child: column) : column,
+    );
+  }
+
+  Widget _padded(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+    child: child,
+  );
+
+  /// Paisagem, tablet e dobráveis abertos: capa de um lado, controles do outro.
   Widget _wide(BuildContext context, MediaItem item, Track track) {
     return Center(
       child: ConstrainedBox(
@@ -334,7 +398,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                 flex: 5,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: Sp.x6),
-                  child: _stage(context, track),
+                  child: _cover(context, track),
                 ),
               ),
               const SizedBox(width: Sp.x10),
@@ -345,19 +409,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _TopBar(track: track),
-                        const SizedBox(height: Sp.x6),
+                        const _TopBar(),
+                        const SizedBox(height: Sp.x4),
                         _info(context, item, track),
                         const SizedBox(height: Sp.x3),
                         _seek(context, item, track),
-                        const SizedBox(height: Sp.x3),
+                        const SizedBox(height: Sp.x2),
                         const TransportRow(),
+                        const SizedBox(height: Sp.x2),
+                        _Utilities(track: track),
                         const SizedBox(height: Sp.x3),
-                        _Utilities(
-                          track: track,
-                          showLyrics: _showLyrics,
-                          onToggleLyrics: _toggleLyrics,
-                        ),
+                        _peek(track),
                       ],
                     ),
                   ),
@@ -371,13 +433,40 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   }
 }
 
-/// Fechar, contexto da música e menu.
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.track});
+/// Álbum (com link) e ano, abaixo do artista.
+class _AlbumYear extends StatelessWidget {
+  const _AlbumYear({required this.track});
   final Track track;
 
   @override
   Widget build(BuildContext context) {
+    final album = track.album == unknownAlbum ? null : track.album;
+    final year = track.year > 0 ? '${track.year}' : null;
+    if (album == null && year == null) return const SizedBox.shrink();
+    return Pressable(
+      onTap: album == null ? null : () => openAlbum(context, album),
+      semanticLabel: album == null ? null : 'Ir para o álbum $album',
+      scale: 0.98,
+      focusRadius: Rad.sm,
+      builder: (context, st) => Text(
+        [?album, ?year].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Type.small.copyWith(
+          color: st.hovered ? Tone.text : Tone.white(0.6),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fechar, contexto da música e menu.
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final track = AppScope.of(context).handler.currentTrack!;
     final dragger = context.findAncestorStateOfType<_NowPlayingScreenState>();
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -392,22 +481,7 @@ class _TopBar extends StatelessWidget {
             color: Tone.text,
             onPressed: () => Navigator.of(context).pop(),
           ),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Eyebrow('Tocando agora'),
-                const SizedBox(height: 2),
-                Text(
-                  track.album,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Type.small.copyWith(color: Tone.text),
-                ),
-              ],
-            ),
-          ),
+          const Expanded(child: Center(child: Eyebrow('Tocando agora'))),
           PopupMenuButton<String>(
             tooltip: 'Mais ações',
             icon: const Icon(Icons.more_horiz_rounded),
@@ -439,31 +513,37 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Letra, timer de sono, velocidade e fila.
+/// Loop Bubble, timer de sono, velocidade e fila.
 class _Utilities extends StatelessWidget {
-  const _Utilities({
-    required this.track,
-    required this.showLyrics,
-    required this.onToggleLyrics,
-  });
+  const _Utilities({required this.track});
   final Track track;
-  final bool showLyrics;
-  final VoidCallback onToggleLyrics;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final handler = app.handler;
-    return Row(
+    // Com loop, timer e velocidade ligados juntos, a fileira encolhe em vez
+    // de estourar numa tela estreita.
+    final row = Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        IconAction(
-          tooltip: showLyrics ? 'Mostrar capa' : 'Mostrar letra',
-          icon: Icons.lyrics_outlined,
-          selectedIcon: Icons.lyrics_rounded,
-          selected: showLyrics,
-          accentWhenSelected: true,
-          onPressed: onToggleLyrics,
+        ValueListenableBuilder<ActiveLoop?>(
+          valueListenable: handler.loop,
+          builder: (context, loop, _) => loop != null
+              ? _StatusPill(
+                  icon: Icons.all_inclusive_rounded,
+                  tooltip: 'Loop Bubble',
+                  onTap: () => showLoopBubble(context),
+                  child: Text(
+                    loopLabel(loop.region),
+                    style: Type.mono.copyWith(color: Tone.accent),
+                  ),
+                )
+              : IconAction(
+                  tooltip: 'Loop Bubble',
+                  icon: Icons.all_inclusive_rounded,
+                  onPressed: () => showLoopBubble(context),
+                ),
         ),
         ValueListenableBuilder<SleepState>(
           valueListenable: handler.sleep,
@@ -507,6 +587,15 @@ class _Utilities extends StatelessWidget {
           onPressed: () => openQueue(context),
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, c) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: c.maxWidth),
+          child: row,
+        ),
+      ),
     );
   }
 }

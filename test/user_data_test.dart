@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:resonance/data/app_database.dart';
@@ -10,6 +11,7 @@ import 'package:resonance/data/user_data.dart';
 import 'package:resonance/player/resonance_handler.dart';
 import 'package:resonance/state/app_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fakes.dart';
 
@@ -20,6 +22,62 @@ void main() {
   group('Banco SQLite', () {
     late AppDatabase db;
     setUp(() async => db = await openTestDb());
+
+    test('bubbles: várias por faixa, na ordem; lista vazia apaga', () async {
+      SavedBubble bubble(String name, int start) => SavedBubble(
+        name: name,
+        region: LoopRegion(
+          start: Duration(seconds: start),
+          end: Duration(seconds: start + 10),
+          transition: LoopTransition.pause,
+        ),
+      );
+      final list = [bubble('Refrão', 40), bubble('Solo', 5)];
+      await db.saveBubbles('Music/1.mp3', list);
+      expect((await db.loadAll()).bubbles, {'Music/1.mp3': list});
+
+      await db.saveBubbles('Music/1.mp3', [list[1]]);
+      expect((await db.loadAll()).bubbles['Music/1.mp3'], [list[1]]);
+      await db.saveBubbles('Music/1.mp3', const []);
+      expect((await db.loadAll()).isEmpty, isTrue);
+    });
+
+    test('o trecho único da versão 2 vira a "Bubble 1"', () async {
+      final dir = await Directory.systemTemp.createTemp('resonance_v2');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = '${dir.path}/dados.db';
+      final old = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onCreate: (db, _) async {
+            await db.execute('''
+              CREATE TABLE loops(
+                track_key TEXT PRIMARY KEY,
+                start_ms INTEGER NOT NULL,
+                end_ms INTEGER NOT NULL,
+                transition TEXT NOT NULL,
+                fade_ms INTEGER NOT NULL
+              )''');
+            await db.insert('loops', {
+              'track_key': 'Music/1.mp3',
+              'start_ms': 1000,
+              'end_ms': 9000,
+              'transition': 'dip',
+              'fade_ms': 500,
+            });
+          },
+        ),
+      );
+      await old.close();
+
+      final upgraded = await AppDatabase.open(databaseFactoryFfi, path);
+      addTearDown(upgraded.close);
+      final bubble = (await upgraded.loadBubbles())['Music/1.mp3']!;
+      expect(bubble.single.name, 'Bubble 1');
+      expect(bubble.single.region.end, const Duration(seconds: 9));
+      expect(bubble.single.region.transition, LoopTransition.dip);
+    });
 
     test('começa vazio', () async {
       expect((await db.loadAll()).isEmpty, isTrue);

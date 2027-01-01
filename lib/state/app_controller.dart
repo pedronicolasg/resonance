@@ -136,6 +136,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
   bool coverColors = true;
   bool visualizer = true;
   Map<String, String> _lyrics = {};
+  Map<String, List<SavedBubble>> _bubbles = {};
   final Map<String, Lyrics> _lyricsParsed = {};
 
   List<TrackGroup>? _albums;
@@ -150,6 +151,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
     edits = Map.of(saved.edits);
     stats = Map.of(saved.stats);
     _lyrics = Map.of(saved.lyrics);
+    _bubbles = Map.of(saved.bubbles);
     _syncRevision = prefs.readSyncRevision();
     lastScan = prefs.readLastScan();
     keepPlaying = prefs.readKeepPlaying();
@@ -345,12 +347,16 @@ class AppController extends ChangeNotifier implements SyncLibrary {
       if (favorites.contains(t.key)) t,
   ];
 
-  List<TrackGroup> get albums => _albums ??= groupAlbums(tracks);
-  List<TrackGroup> get artists => _artists ??= groupArtists(tracks);
+  /// Álbuns e artistas das listagens (sem os "desconhecidos").
+  List<TrackGroup> get albums => knownGroups(_allAlbums);
+  List<TrackGroup> get artists => knownGroups(_allArtists);
+
+  List<TrackGroup> get _allAlbums => _albums ??= groupAlbums(tracks);
+  List<TrackGroup> get _allArtists => _artists ??= groupArtists(tracks);
 
   TrackGroup? albumNamed(String name) {
     final k = foldText(name);
-    for (final g in albums) {
+    for (final g in _allAlbums) {
       if (foldText(g.name) == k) return g;
     }
     return null;
@@ -358,7 +364,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
 
   TrackGroup? artistNamed(String name) {
     final k = foldText(name);
-    for (final g in artists) {
+    for (final g in _allArtists) {
       if (foldText(g.name) == k) return g;
     }
     return null;
@@ -605,6 +611,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
     stats: stats,
     edits: edits,
     lyrics: _lyrics,
+    bubbles: _bubbles,
   );
 
   /// Avisa que os dados do usuário mudaram (a sincronização compara revisões).
@@ -640,6 +647,7 @@ class AppController extends ChangeNotifier implements SyncLibrary {
     stats = Map.of(incoming.stats);
     edits = Map.of(incoming.edits);
     _lyrics = Map.of(incoming.lyrics);
+    _bubbles = Map.of(incoming.bubbles);
     _lyricsParsed.clear();
     _pruneCovers();
     _applyEdits();
@@ -814,6 +822,20 @@ class AppController extends ChangeNotifier implements SyncLibrary {
     if (text == null || text.trim().isEmpty) return false;
     await setLyrics(key, text);
     return true;
+  }
+
+  // ----------------------------------------------------------- Loop Bubble
+
+  /// Bubbles que o usuário salvou nesta faixa, na ordem em que foram criadas.
+  List<SavedBubble> bubblesOf(String key) => _bubbles[key] ?? const [];
+
+  Future<void> saveBubbles(String key, List<SavedBubble> list) async {
+    _bubbles = list.isEmpty
+        ? (Map.of(_bubbles)..remove(key))
+        : {..._bubbles, key: List.unmodifiable(list)};
+    notifyListeners();
+    await data.saveBubbles(key, list);
+    await _dataChanged();
   }
 
   // ----------------------------------------------------------- segundo plano

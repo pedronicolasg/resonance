@@ -275,6 +275,7 @@ class MemoryUserStore implements UserStore {
   final Map<String, PlayStat> _stats = {};
   final Map<String, TrackEdit> _edits = {};
   final Map<String, String> _lyrics = {};
+  final Map<String, List<SavedBubble>> _bubbles = {};
 
   @override
   Future<UserData> loadAll() async => UserData(
@@ -283,6 +284,7 @@ class MemoryUserStore implements UserStore {
     stats: Map.of(_stats),
     edits: Map.of(_edits),
     lyrics: Map.of(_lyrics),
+    bubbles: Map.of(_bubbles),
   );
 
   @override
@@ -311,6 +313,10 @@ class MemoryUserStore implements UserStore {
       : _lyrics[key] = text;
 
   @override
+  Future<void> saveBubbles(String key, List<SavedBubble> list) async =>
+      list.isEmpty ? _bubbles.remove(key) : _bubbles[key] = List.of(list);
+
+  @override
   Future<void> replaceAll(UserData data) async {
     _playlists = List.of(data.playlists);
     _favorites
@@ -325,6 +331,9 @@ class MemoryUserStore implements UserStore {
     _lyrics
       ..clear()
       ..addAll(data.lyrics);
+    _bubbles
+      ..clear()
+      ..addAll(data.bubbles);
   }
 
   @override
@@ -337,6 +346,7 @@ class MemoryUserStore implements UserStore {
     _stats.addAll(data.stats);
     _edits.addAll(data.edits);
     _lyrics.addAll(data.lyrics);
+    _bubbles.addAll(data.bubbles);
   }
 
   @override

@@ -155,6 +155,8 @@ void main() {
     await tester.tap(find.byTooltip('Letra'));
     await tester.pump(const Duration(milliseconds: 400));
     await shot(tester, '04-letra');
+    await tester.tap(find.byTooltip('Minimizar letra'));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Tocando'));
     await tester.pump(const Duration(milliseconds: 400));
     await shot(tester, '05-tocando-agora');

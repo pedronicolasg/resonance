@@ -21,6 +21,9 @@ abstract class UserStore {
   /// [text] vazio ou nulo apaga a letra.
   Future<void> saveLyrics(String key, String? text);
 
+  /// Grava a lista de bubbles salvas da faixa (vazia apaga).
+  Future<void> saveBubbles(String key, List<SavedBubble> list);
+
   /// Troca TUDO pelo conteúdo de [data].
   Future<void> replaceAll(UserData data);
 
@@ -30,7 +33,7 @@ abstract class UserStore {
 }
 
 /// Banco SQLite do app (celular e computador): playlists, favoritas, contadores
-/// de reprodução, edições de metadados e letras. Os ajustes simples (volume,
+/// de reprodução, edições de metadados, letras e bubbles salvas. Os ajustes simples (volume,
 /// equalizador, janela…) continuam em `shared_preferences`.
 ///
 /// Os arquivos de áudio nunca entram aqui: as faixas são sempre identificadas
@@ -39,7 +42,7 @@ class AppDatabase implements UserStore {
   AppDatabase._(this._db);
   final Database _db;
 
-  static const schemaVersion = 1;
+  static const schemaVersion = 3;
 
   /// Abre (ou cria) o banco em [path]. Use [inMemoryDatabasePath] nos testes.
   static Future<AppDatabase> open(DatabaseFactory factory, String path) async {
@@ -50,9 +53,36 @@ class AppDatabase implements UserStore {
         singleInstance: path != inMemoryDatabasePath,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, _) => _create(db),
+        onUpgrade: (db, from, _) async {
+          if (from < 3) await _addBubbles(db, from);
+        },
       ),
     );
     return AppDatabase._(db);
+  }
+
+  /// Bubbles salvas (desde a versão 3).
+  static const _bubblesTable = '''
+      CREATE TABLE bubbles(
+        track_key TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER NOT NULL,
+        transition TEXT NOT NULL,
+        fade_ms INTEGER NOT NULL,
+        PRIMARY KEY(track_key, position)
+      )''';
+
+  /// A versão 2 guardava um trecho só por faixa (`loops`): vira a "Bubble 1".
+  static Future<void> _addBubbles(Database db, int from) async {
+    await db.execute(_bubblesTable);
+    if (from != 2) return;
+    await db.execute('''
+      INSERT INTO bubbles
+      SELECT track_key, 0, 'Bubble 1', start_ms, end_ms, transition, fade_ms
+      FROM loops''');
+    await db.execute('DROP TABLE loops');
   }
 
   static Future<void> _create(Database db) async {
@@ -93,6 +123,7 @@ class AppDatabase implements UserStore {
         track_key TEXT PRIMARY KEY,
         body TEXT NOT NULL
       )''');
+    batch.execute(_bubblesTable);
     await batch.commit(noResult: true);
   }
 
@@ -132,7 +163,27 @@ class AppDatabase implements UserStore {
         for (final r in await _db.query('lyrics'))
           r['track_key'] as String: r['body'] as String,
       },
+      bubbles: await loadBubbles(),
     );
+  }
+
+  Future<Map<String, List<SavedBubble>>> loadBubbles() async {
+    final map = <String, List<SavedBubble>>{};
+    for (final r in await _db.query(
+      'bubbles',
+      orderBy: 'track_key, position',
+    )) {
+      (map[r['track_key'] as String] ??= []).add(
+        SavedBubble.fromJson({
+          'name': r['name'],
+          'startMs': r['start_ms'],
+          'endMs': r['end_ms'],
+          'transition': r['transition'],
+          'fadeMs': r['fade_ms'],
+        }),
+      );
+    }
+    return map;
   }
 
   Future<List<Playlist>> _loadPlaylists() async {
@@ -278,6 +329,29 @@ class AppDatabase implements UserStore {
           'body': text,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
 
+  @override
+  Future<void> saveBubbles(String key, List<SavedBubble> list) =>
+      _db.transaction((txn) async {
+        await txn.delete('bubbles', where: 'track_key = ?', whereArgs: [key]);
+        final batch = txn.batch();
+        _writeBubbles(batch, key, list);
+        await batch.commit(noResult: true);
+      });
+
+  static void _writeBubbles(Batch batch, String key, List<SavedBubble> list) {
+    for (final (i, b) in list.indexed) {
+      batch.insert('bubbles', {
+        'track_key': key,
+        'position': i,
+        'name': b.name,
+        'start_ms': b.region.start.inMilliseconds,
+        'end_ms': b.region.end.inMilliseconds,
+        'transition': b.region.transition.name,
+        'fade_ms': b.region.fade.inMilliseconds,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+  }
+
   // ---------------------------------------------------------- escrita em bloco
 
   /// Troca TUDO pelo conteúdo de [data] (sincronização: o destino fica igual à origem).
@@ -291,6 +365,7 @@ class AppDatabase implements UserStore {
         'play_stats',
         'track_edits',
         'lyrics',
+        'bubbles',
       ]) {
         await txn.delete(table);
       }
@@ -343,6 +418,9 @@ class AppDatabase implements UserStore {
         'track_key': e.key,
         'body': e.value,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    for (final e in data.bubbles.entries) {
+      _writeBubbles(batch, e.key, e.value);
     }
   }
 }

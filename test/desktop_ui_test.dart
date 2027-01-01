@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:resonance/ui/widgets/lyrics_stage.dart';
 import 'package:resonance/app.dart';
 import 'package:resonance/data/library_repository.dart';
 import 'package:resonance/data/preferences_store.dart';
@@ -454,11 +455,29 @@ void main() {
     await settle(tester);
     expect(find.text('Fila'), findsOneWidget);
     expect(find.byTooltip('Remover da fila'), findsWidgets);
-    await tester.tap(find.text('Letra').last);
-    await settle(tester);
-    expect(find.text('Sem letra para esta música'), findsOneWidget);
     await tester.tap(find.text('Tocando'));
     await settle(tester);
+    expect(find.text('Sem letra para esta música.'), findsOneWidget);
+    await rig.app.setLyrics(
+      rig.handler.currentTrack!.key,
+      '[00:00.00]primeiro verso\n[00:30.00]segundo verso',
+    );
+    await settle(tester);
+    // A letra maximizada cobre o conteúdo; Esc volta e os atalhos continuam.
+    await tester.tap(find.byTooltip('Maximizar letra'));
+    await settle(tester);
+    expect(find.byType(LyricsStage), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(LyricsStage), findsNothing);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await settle(tester);
+    expect(find.byType(LyricsStage), findsOneWidget);
+    await tester.tap(find.byTooltip('Minimizar letra'));
+    await settle(tester);
+    expect(find.byType(LyricsStage), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Mostrar na pasta'),
       200,

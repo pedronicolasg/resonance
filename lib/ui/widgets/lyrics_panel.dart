@@ -9,8 +9,11 @@ import 'playback_sheets.dart';
 /// Letra da faixa atual. Sincronizada (LRC): destaca a linha da vez e acompanha;
 /// toque numa linha para ir até ali. Sem letra: convida a importar ou colar.
 class LyricsPanel extends StatelessWidget {
-  const LyricsPanel({super.key, required this.track});
+  const LyricsPanel({super.key, required this.track, this.large = false});
   final Track track;
+
+  /// Versos maiores (tela cheia no computador).
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +39,10 @@ class LyricsPanel extends StatelessWidget {
           );
         }
         return Stack(
+          fit: StackFit.expand,
           children: [
             lyrics.synced
-                ? _SyncedLyrics(lyrics: lyrics)
+                ? _SyncedLyrics(lyrics: lyrics, fontSize: large ? 36 : 26)
                 : _PlainLyrics(lyrics: lyrics),
             Positioned(
               right: 0,
@@ -78,8 +82,9 @@ class _PlainLyrics extends StatelessWidget {
 }
 
 class _SyncedLyrics extends StatefulWidget {
-  const _SyncedLyrics({required this.lyrics});
+  const _SyncedLyrics({required this.lyrics, required this.fontSize});
   final Lyrics lyrics;
+  final double fontSize;
 
   @override
   State<_SyncedLyrics> createState() => _SyncedLyricsState();
@@ -142,7 +147,7 @@ class _SyncedLyricsState extends State<_SyncedLyrics> {
                       duration: Motion.of(context, Motion.base),
                       curve: Motion.out,
                       style: Type.h2.copyWith(
-                        fontSize: 26,
+                        fontSize: widget.fontSize,
                         height: 1.25,
                         fontWeight: FontWeight.w700,
                         color: i == active

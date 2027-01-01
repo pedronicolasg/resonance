@@ -158,3 +158,114 @@ class AudioFx {
     loudnessDb: (j['loudnessDb'] as num?)?.toDouble() ?? 0,
   );
 }
+
+/// Como soa a emenda do Loop Bubble (a volta do fim ao começo do trecho).
+enum LoopTransition {
+  /// Corte direto.
+  none,
+
+  /// O som some no fim e volta no começo.
+  fade,
+
+  /// Igual ao fade, mas o som só abaixa, sem silêncio.
+  dip,
+
+  /// Um respiro de silêncio antes de recomeçar.
+  pause,
+}
+
+/// Trecho de uma música que toca em repetição: a "bolha" do Loop Bubble.
+class LoopRegion {
+  const LoopRegion({
+    required this.start,
+    required this.end,
+    this.transition = LoopTransition.fade,
+    this.fade = const Duration(seconds: 1),
+  });
+
+  /// Menor trecho que faz sentido repetir.
+  static const minLength = Duration(seconds: 2);
+
+  final Duration start;
+  final Duration end;
+  final LoopTransition transition;
+
+  /// Duração da transição ([LoopTransition.fade] e [LoopTransition.dip]).
+  final Duration fade;
+
+  Duration get length => end - start;
+
+  /// O mesmo trecho dentro de uma faixa de duração [total] (0 = desconhecida),
+  /// nunca menor que [minLength].
+  LoopRegion fit(Duration total) {
+    var a = start.isNegative ? Duration.zero : start;
+    var b = end < a + minLength ? a + minLength : end;
+    if (total > Duration.zero && b > total) {
+      b = total;
+      if (b - a < minLength) {
+        a = b > minLength ? b - minLength : Duration.zero;
+      }
+    }
+    return copyWith(start: a, end: b);
+  }
+
+  LoopRegion copyWith({
+    Duration? start,
+    Duration? end,
+    LoopTransition? transition,
+    Duration? fade,
+  }) => LoopRegion(
+    start: start ?? this.start,
+    end: end ?? this.end,
+    transition: transition ?? this.transition,
+    fade: fade ?? this.fade,
+  );
+
+  Map<String, Object?> toJson() => {
+    'startMs': start.inMilliseconds,
+    'endMs': end.inMilliseconds,
+    'transition': transition.name,
+    'fadeMs': fade.inMilliseconds,
+  };
+
+  factory LoopRegion.fromJson(Map<String, dynamic> j) => LoopRegion(
+    start: Duration(milliseconds: (j['startMs'] as num?)?.toInt() ?? 0),
+    end: Duration(milliseconds: (j['endMs'] as num?)?.toInt() ?? 0),
+    transition:
+        LoopTransition.values.asNameMap()[j['transition']] ??
+        LoopTransition.fade,
+    fade: Duration(milliseconds: (j['fadeMs'] as num?)?.toInt() ?? 1000),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is LoopRegion &&
+      other.start == start &&
+      other.end == end &&
+      other.transition == transition &&
+      other.fade == fade;
+
+  @override
+  int get hashCode => Object.hash(start, end, transition, fade);
+}
+
+/// Um trecho que o usuário salvou, com nome, para repetir quando quiser.
+class SavedBubble {
+  const SavedBubble({required this.name, required this.region});
+  final String name;
+  final LoopRegion region;
+
+  Map<String, Object?> toJson() => {'name': name, ...region.toJson()};
+
+  factory SavedBubble.fromJson(Map<String, dynamic> j) => SavedBubble(
+    name: j['name'] as String? ?? 'Bubble',
+    region: LoopRegion.fromJson(j),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SavedBubble && other.name == name && other.region == region;
+
+  @override
+  int get hashCode => Object.hash(name, region);
+}

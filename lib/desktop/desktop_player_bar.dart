@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/formatters.dart';
 import '../design/design.dart';
+import '../player/loop_bubble.dart';
 import '../state/app_scope.dart';
+import '../ui/widgets/loop_sheet.dart';
 import '../ui/widgets/media.dart';
+import '../ui/widgets/playback_seek.dart';
 import '../ui/widgets/playback_sheets.dart';
 import '../ui/widgets/transport.dart';
 import 'desktop_dialogs.dart';
@@ -241,18 +244,22 @@ class _SeekRowState extends State<_SeekRow> {
             ),
             const SizedBox(width: Sp.x2),
             Expanded(
-              child: SeekBar(
-                value: frac,
-                enabled: can,
-                height: 20,
-                semanticLabel: 'Progresso da música',
-                semanticValue:
-                    '${formatDuration(shown)} de ${formatDuration(widget.duration)}',
-                onChanged: (v) => setState(() => _drag = v),
-                onChangeEnd: (v) {
-                  handler.seek(Duration(milliseconds: (total * v).round()));
-                  setState(() => _drag = null);
-                },
+              child: ValueListenableBuilder<ActiveLoop?>(
+                valueListenable: handler.loop,
+                builder: (context, loop, _) => SeekBar(
+                  value: frac,
+                  enabled: can,
+                  height: 20,
+                  range: loopRange(loop?.region, widget.duration),
+                  semanticLabel: 'Progresso da música',
+                  semanticValue:
+                      '${formatDuration(shown)} de ${formatDuration(widget.duration)}',
+                  onChanged: (v) => setState(() => _drag = v),
+                  onChangeEnd: (v) {
+                    handler.seek(Duration(milliseconds: (total * v).round()));
+                    setState(() => _drag = null);
+                  },
+                ),
               ),
             ),
             const SizedBox(width: Sp.x2),
@@ -306,7 +313,25 @@ class _RightControlsState extends State<_RightControls> {
           return Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              panelToggle('lyrics', Icons.lyrics_outlined, 'Letra'),
+              ValueListenableBuilder<ActiveLoop?>(
+                valueListenable: app.handler.loop,
+                builder: (context, loop, _) => IconAction(
+                  tooltip: 'Loop Bubble',
+                  dense: true,
+                  icon: Icons.all_inclusive_rounded,
+                  selected: loop != null,
+                  accentWhenSelected: true,
+                  onPressed: () => showLoopBubble(context),
+                ),
+              ),
+              IconAction(
+                tooltip: 'Letra',
+                dense: true,
+                icon: Icons.lyrics_outlined,
+                selected: nav.lyricsExpanded,
+                accentWhenSelected: true,
+                onPressed: () => nav.setLyricsExpanded(!nav.lyricsExpanded),
+              ),
               panelToggle(
                 'queue',
                 Icons.queue_music_rounded,
